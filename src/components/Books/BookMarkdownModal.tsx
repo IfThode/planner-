@@ -185,15 +185,7 @@ export function BookMarkdownModal({
       aria-modal="true"
       aria-label={`Markdown reader: ${book.title}`}
       className="v-modal-backdrop"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1100,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'clamp(8px, 2vw, 24px)',
-      }}
+      style={{ zIndex: 1100 }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -203,53 +195,47 @@ export function BookMarkdownModal({
         style={{
           width: '100%',
           maxWidth: 960,
-          height: 'min(92vh, 900px)',
-          background: 'var(--surface)',
-          color: 'var(--text-primary)',
-          borderRadius: 18,
-          border: '1px solid var(--surface-border-bright)',
+          height: 'min(92dvh, 900px)',
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'hidden',
-          boxShadow: 'var(--shadow-spatial)',
         }}
       >
         {/* Seamless Header */}
         <header
           style={{
-            padding: '14px 18px',
-            background: 'var(--sage-bg)',
-            borderBottom: '1px solid var(--sage-border)',
+            padding: 'var(--space-4)',
+            background: 'var(--surface-2)',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            gap: 'var(--space-3)',
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0 }}>
             <span
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                background: 'var(--sage-surface)',
-                border: '1px solid var(--sage-border)',
+                width: 40,
+                height: 40,
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--accent-muted)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--sage-text)',
+                color: 'var(--accent)',
                 flexShrink: 0,
               }}
             >
-              <BookOpen size={17} />
+              <BookOpen size={18} aria-hidden="true" />
             </span>
             <div style={{ minWidth: 0 }}>
               <h2
                 style={{
                   margin: 0,
-                  fontSize: 16,
+                  fontSize: 'var(--text-base)',
                   fontWeight: 700,
+                  lineHeight: 'var(--leading-tight)',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -257,7 +243,7 @@ export function BookMarkdownModal({
               >
                 {book.title}
               </h2>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>
                 {book.author ? `${book.author} · ` : ''}
                 {rangeLabel}
                 {wordCount > 0 ? ` · ~${wordCount.toLocaleString()} words` : ''}
@@ -266,7 +252,7 @@ export function BookMarkdownModal({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             {onAskAi && markdown.trim() && (
               <button
                 type="button"
@@ -276,9 +262,8 @@ export function BookMarkdownModal({
                     `Explain the key concepts briefly and concisely from "${book.title}" (${rangeLabel}):\n\n${markdown.slice(0, 6000)}`,
                   );
                 }}
-                style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >
-                <Sparkles size={13} />
+                <Sparkles size={15} aria-hidden="true" />
                 <span>Ask AI (Concise Concepts)</span>
               </button>
             )}
@@ -287,9 +272,8 @@ export function BookMarkdownModal({
               className="v-pill-btn"
               disabled={!markdown || loading}
               onClick={() => void handleDownloadMarkdown()}
-              style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              <Download size={13} />
+              <Download size={15} aria-hidden="true" />
               <span>.md</span>
             </button>
             <button
@@ -297,13 +281,12 @@ export function BookMarkdownModal({
               className="v-pill-btn"
               disabled={reExtracting}
               onClick={() => void handleReExtract()}
-              style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               title="Re-run extract_order_pdf.py to regenerate Markdown and extracted images"
             >
               {reExtracting ? (
-                <Loader2 size={13} style={{ animation: 'sams-action-spin .8s linear infinite' }} />
+                <Loader2 size={15} className="ui-spin" aria-hidden="true" />
               ) : (
-                <RefreshCw size={13} />
+                <RefreshCw size={15} aria-hidden="true" />
               )}
               <span>{reExtracting ? 'Extracting…' : 'Re-extract'}</span>
             </button>
@@ -312,9 +295,8 @@ export function BookMarkdownModal({
               className="v-circle-btn"
               onClick={onClose}
               aria-label="Close Markdown reader"
-              style={{ width: 34, height: 34 }}
             >
-              <X size={16} />
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -322,33 +304,31 @@ export function BookMarkdownModal({
         {/* Sub-toolbar */}
         <div
           style={{
-            padding: '10px 18px',
-            borderBottom: '1px solid var(--sage-border)',
+            padding: 'var(--space-3) var(--space-4)',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
+            gap: 'var(--space-3)',
             flexWrap: 'wrap',
-            background: 'var(--sage-surface)',
+            background: 'var(--surface)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             <button
               type="button"
               className={`v-pill-btn ${viewMode === 'reader' ? 'v-pill-btn-primary' : ''}`}
               onClick={() => setViewMode('reader')}
-              style={{ padding: '5px 11px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <FileText size={12} />
+              <FileText size={15} aria-hidden="true" />
               <span>Markdown View</span>
             </button>
             <button
               type="button"
               className={`v-pill-btn ${viewMode === 'source' ? 'v-pill-btn-primary' : ''}`}
               onClick={() => setViewMode('source')}
-              style={{ padding: '5px 11px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <Code2 size={12} />
+              <Code2 size={15} aria-hidden="true" />
               <span>Raw .md</span>
             </button>
 
@@ -357,7 +337,6 @@ export function BookMarkdownModal({
                 type="button"
                 className="v-pill-btn"
                 onClick={() => setScope(prev => (prev === 'section' ? 'full' : 'section'))}
-                style={{ padding: '5px 11px', fontSize: 12 }}
               >
                 {scope === 'section' ? 'Show Full Book' : `Filter pp. ${initialFromPage}–${initialToPage}`}
               </button>
@@ -365,20 +344,13 @@ export function BookMarkdownModal({
           </div>
 
           {pages.length > 1 && viewMode === 'reader' && scope === 'full' && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--sage-text)', fontWeight: 600 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', fontWeight: 500 }}>
               <span>Jump to:</span>
               <select
                 value={jumpPage}
                 onChange={(e) => handleJumpPage(Number(e.target.value))}
-                style={{
-                  padding: '5px 8px',
-                  borderRadius: 8,
-                  border: '1px solid var(--sage-border-strong)',
-                  background: 'var(--surface)',
-                  color: 'var(--text-primary)',
-                  fontSize: 12,
-                  maxWidth: 220,
-                }}
+                className="v-input"
+                style={{ width: 'auto', maxWidth: 240 }}
               >
                 {pages.map(p => (
                   <option key={p.pdfPage} value={p.pdfPage}>
@@ -390,37 +362,43 @@ export function BookMarkdownModal({
           )}
         </div>
 
-        {/* Document Content (Sage Green Reading Surface) */}
+        {/* Document Content */}
         <div
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: 'clamp(14px, 3vw, 28px)',
-            lineHeight: 1.7,
-            fontSize: 15,
-            background: 'var(--sage-bg)',
+            padding: 'clamp(var(--space-4), 3vw, var(--space-8))',
+            lineHeight: 1.6,
+            fontSize: 'var(--text-base)',
+            background: 'var(--bg)',
           }}
         >
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--text-muted)' }}>
-              <Loader2 size={24} style={{ animation: 'sams-action-spin .8s linear infinite', margin: '0 auto 10px' }} />
-              <div style={{ fontSize: 13 }}>Loading Markdown document…</div>
+            <div
+              role="status"
+              aria-label="Loading Markdown document"
+              style={{ maxWidth: 760, margin: '0 auto', display: 'grid', gap: 'var(--space-3)' }}
+            >
+              <div className="ui-skeleton" style={{ height: 24, width: '58%' }} />
+              <div className="ui-skeleton" style={{ height: 16, width: '92%' }} />
+              <div className="ui-skeleton" style={{ height: 16, width: '100%' }} />
+              <div className="ui-skeleton" style={{ height: 16, width: '86%' }} />
+              <div className="ui-skeleton" style={{ height: 16, width: '68%' }} />
             </div>
           ) : error ? (
-            <div style={{ padding: '24px 12px', display: 'grid', gap: 12, justifyItems: 'start' }}>
-              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>{error}</p>
+            <div style={{ padding: 'var(--space-6) var(--space-3)', display: 'grid', gap: 'var(--space-3)', justifyItems: 'start' }}>
+              <p style={{ margin: 0, color: 'var(--danger)', fontSize: 'var(--text-sm)', fontWeight: 500 }}>{error}</p>
               <button
                 type="button"
                 className="v-pill-btn v-pill-btn-accent"
                 disabled={reExtracting}
                 onClick={() => void handleReExtract()}
-                style={{ padding: '8px 14px', fontSize: 13 }}
               >
                 {reExtracting ? 'Extracting Markdown…' : 'Run Markdown Extraction'}
               </button>
             </div>
           ) : !markdown.trim() ? (
-            <div style={{ padding: '32px 12px', color: 'var(--text-muted)', fontSize: 14 }}>
+            <div style={{ padding: 'var(--space-8) var(--space-3)', color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               No Markdown content has been extracted yet. Click <strong>Re-extract</strong> above to generate it from the PDF.
             </div>
           ) : viewMode === 'source' ? (
@@ -429,9 +407,9 @@ export function BookMarkdownModal({
                 margin: 0,
                 whiteSpace: 'pre-wrap',
                 overflowWrap: 'anywhere',
-                fontFamily: 'ui-monospace, Consolas, monospace',
-                fontSize: 13,
-                lineHeight: 1.65,
+                fontFamily: 'var(--font-mono)',
+                fontSize: 'var(--text-sm)',
+                lineHeight: 1.6,
                 color: 'var(--text-primary)',
               }}
             >
@@ -439,14 +417,12 @@ export function BookMarkdownModal({
             </pre>
           ) : (
             <article
+              className="v-card"
               style={{
                 maxWidth: 760,
                 margin: '0 auto',
                 width: '100%',
-                background: 'var(--surface)',
-                border: '1px solid var(--sage-border)',
-                borderRadius: 14,
-                padding: 'clamp(16px, 3vw, 26px)',
+                padding: 'clamp(var(--space-4), 3vw, var(--space-6))',
               }}
             >
               <FormattedMessage content={renderedMarkdown || markdown} />

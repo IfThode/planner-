@@ -13,7 +13,7 @@ import {
 } from '@/lib/export/notesDiaryExport';
 import { syncEngine } from '@/lib/sync/syncEngine';
 import {
-  Download, Upload, Shield, LogOut, Sparkles, Check, Bell, BellOff, Volume2, Clock, Send,
+  Download, Upload, LogOut, Sparkles, Check, Bell, Volume2, Clock, Send,
   Printer, StickyNote, NotebookPen, LoaderCircle
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/apiClient';
@@ -30,7 +30,6 @@ import {
   sendPomodoroNotification,
   type NotificationStatus
 } from '@/lib/notifications/notificationManager';
-import { formatEthiopianDate, formatEthiopianDateAmharic } from '@/lib/date/ethiopianCalendar';
 import { getEthiopianClock } from '@/lib/date/ethiopianTime';
 
 interface SettingsScreenProps {
@@ -90,9 +89,7 @@ export function SettingsScreen({
           diaryDays: diaryDays.length,
           diaryPhotos,
         });
-      } catch {
-        // Ignore IndexedDB unavailability during SSR
-      }
+      } catch {}
     };
 
     void refreshArchiveCounts();
@@ -186,117 +183,101 @@ export function SettingsScreen({
     }, source);
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%', maxWidth: 640 }}>
+  const sectionPad = isPhone ? 'var(--space-4)' : 'var(--space-6)';
 
+  return (
+    <div
+      className="ui-stagger-list"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-6)',
+        width: '100%',
+        maxWidth: 640,
+        paddingBottom: 'var(--safe-bottom)',
+      }}
+    >
       {message && (
         <div
-          className="v-card sage-section-card"
+          role="status"
+          className="v-card"
           style={{
-            padding: '12px 18px',
-            color: 'var(--text-primary)',
-            fontSize: 13,
+            padding: 'var(--space-3) var(--space-4)',
+            background: 'var(--success-muted)',
+            borderColor: 'var(--success-border)',
+            color: 'var(--success)',
+            fontSize: 'var(--text-sm)',
             fontWeight: 600,
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
+            gap: 'var(--space-2)',
           }}
         >
-          <Check size={16} />
+          <Check size={16} aria-hidden="true" />
           <span>{message}</span>
         </div>
       )}
 
       {/* Header */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-        }}
-      >
+      <div className="v-card" style={{ padding: sectionPad }}>
         <h1
           className="font-bloody"
           style={{
-            fontSize: isPhone ? 28 : 36,
+            fontSize: isPhone ? 'var(--text-2xl)' : 'var(--text-3xl)',
             margin: 0,
-            lineHeight: 1,
+            lineHeight: 'var(--leading-tight)',
             color: 'var(--text-primary)',
           }}
         >
           SETTINGS
         </h1>
-        <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
+        <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
           Visual system, cloud database sync, and data backup
         </p>
       </div>
 
       {/* ── 1. VISUAL DESIGN SYSTEM ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 14,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+      <div className="v-card" style={{ padding: sectionPad, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
           VISUAL DESIGN SYSTEM
         </div>
-
-        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
-          Sage Green &amp; Off-White
+        <div style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>
+          Adaptive Light &amp; Dark Tokens
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-          Off-white canvas and surfaces paired with calm sage green reading sections, long navigation tabs, and interactive action buttons across desktop and mobile.
+        <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
+          Single-accent design system with neutral elevation surfaces, automatic light/dark palette switching, and 44–48px touch targets across desktop and mobile.
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '6px 11px', borderRadius: 9, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
-            <span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--bg-void)', border: '1px solid var(--surface-border-bright)' }} aria-hidden="true" />
-            Off-White Surfaces
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <span className="v-status-badge">
+            <span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--bg)', border: '1px solid var(--border-strong)' }} aria-hidden="true" />
+            Neutral Surfaces
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '6px 11px', borderRadius: 9, background: 'var(--sage-bg)', border: '1px solid var(--sage-border)', fontSize: 12, fontWeight: 600, color: 'var(--sage-text)' }}>
-            <span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--sage-accent)' }} aria-hidden="true" />
-            Sage Reading &amp; Tabs
+          <span className="v-status-badge" style={{ background: 'var(--accent-muted)', borderColor: 'var(--accent-border)', color: 'var(--accent)' }}>
+            <span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--accent)' }} aria-hidden="true" />
+            Brand Accent
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '6px 11px', borderRadius: 9, background: 'var(--action-primary-soft)', border: '1px solid var(--action-primary-border)', fontSize: 12, fontWeight: 600, color: 'var(--action-primary-text)' }}>
-            <span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--action-primary)' }} aria-hidden="true" />
-            Deep Sage Actions
+          <span className="v-status-badge" style={{ background: 'var(--success-muted)', borderColor: 'var(--success-border)', color: 'var(--success)' }}>
+            <span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--success)' }} aria-hidden="true" />
+            WCAG AA Semantic
           </span>
         </div>
       </div>
 
-      {/* ── 2. POMODORO NOTIFICATIONS & AUDIO ALERTS ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+      {/* ── 2. POMODORO NOTIFICATIONS ── */}
+      <div className="v-card" style={{ padding: sectionPad, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
             POMODORO NOTIFICATIONS
           </div>
-
           <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: 6,
-              background:
-                notifStatus === 'granted'
-                  ? 'var(--sage-surface)'
-                  : 'var(--surface-elevated)',
-              border: `1px solid ${notifStatus === 'granted' ? 'var(--sage-border)' : 'var(--surface-border)'}`,
-              color:
-                notifStatus === 'granted'
-                  ? 'var(--sage-text)'
-                  : 'var(--text-muted)',
-            }}
+            className="v-status-badge"
+            style={
+              notifStatus === 'granted'
+                ? { background: 'var(--success-muted)', borderColor: 'var(--success-border)', color: 'var(--success)' }
+                : notifStatus === 'denied'
+                ? { background: 'var(--danger-muted)', borderColor: 'var(--danger-border)', color: 'var(--danger)' }
+                : { background: 'var(--warning-muted)', borderColor: 'var(--warning-border)', color: 'var(--warning)' }
+            }
           >
             {notifStatus === 'granted'
               ? 'Active (Online & Offline)'
@@ -306,43 +287,45 @@ export function SettingsScreen({
           </span>
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
           Notifications alert you when 25-minute Pomodoro focus blocks begin, when it is time for a 5-minute break, and when your task goal is completed. Both online and offline devices are supported.
         </p>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
           {notifStatus !== 'granted' && (
             <button
               type="button"
-              onClick={event => { void withActionFeedback('Enabling notifications', async () => {
-                const res = await requestNotificationPermission();
-                setNotifStatus(res);
-                if (res === 'granted') {
-                  showMsg('Notifications enabled successfully!');
-                  await sendPomodoroNotification('test', { taskTitle: 'Test Task' });
-                } else if (res === 'denied') {
-                  showMsg('Notifications were blocked. Please enable them in your browser site settings.');
-                }
-              }, event.currentTarget); }}
+              onClick={event => {
+                void withActionFeedback('Enabling notifications', async () => {
+                  const res = await requestNotificationPermission();
+                  setNotifStatus(res);
+                  if (res === 'granted') {
+                    showMsg('Notifications enabled successfully!');
+                    await sendPomodoroNotification('test', { taskTitle: 'Test Task' });
+                  } else if (res === 'denied') {
+                    showMsg('Notifications were blocked. Please enable them in your browser site settings.');
+                  }
+                }, event.currentTarget);
+              }}
               className="v-pill-btn v-pill-btn-primary"
-              style={{ padding: '8px 20px', fontSize: 13 }}
             >
-              <Bell size={15} />
+              <Bell size={16} aria-hidden="true" />
               <span>Enable Notifications</span>
             </button>
           )}
 
           <button
             type="button"
-            onClick={event => { void withActionFeedback('Testing sound and alert', async () => {
-              await sendPomodoroNotification('test', { taskTitle: 'Sample Task' });
-              showMsg('Played chime & sent test notification!');
-            }, event.currentTarget); }}
+            onClick={event => {
+              void withActionFeedback('Testing sound and alert', async () => {
+                await sendPomodoroNotification('test', { taskTitle: 'Sample Task' });
+                showMsg('Played chime & sent test notification!');
+              }, event.currentTarget);
+            }}
             className="v-pill-btn"
-            style={{ padding: '8px 18px', fontSize: 13 }}
           >
-            <Volume2 size={15} />
-            <span>Test Sound & Alert</span>
+            <Volume2 size={16} aria-hidden="true" />
+            <span>Test Sound &amp; Alert</span>
           </button>
         </div>
       </div>
@@ -351,38 +334,24 @@ export function SettingsScreen({
       <AIProviderSettingsSection showMsg={showMsg} isPhone={isPhone} />
 
       {/* ── 4. TELEGRAM AUTOMATION & DAILY BRIEFS ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
-            TELEGRAM AUTOMATION & DAILY BRIEFS
+      <div className="v-card" style={{ padding: sectionPad, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+            TELEGRAM AUTOMATION &amp; DAILY BRIEFS
           </div>
-          <span style={{ fontSize: 11, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-primary)', display: 'inline-block' }} />
+          <span className="v-status-badge" style={{ background: 'var(--success-muted)', borderColor: 'var(--success-border)', color: 'var(--success)' }}>
             Active (UTC+3 / EAT)
           </span>
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          Automatically sends your morning daily focus plan (08:00 EAT / ጠዋት 2:00) and evening reflection review (20:00 EAT / ማታ 2:00) directly to your Telegram channel. Supports Ethiopian calendar & Habesha clock displays, manual overrides, content attachments, and schedule skips.
+        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
+          Automatically sends your morning daily focus plan (08:00 EAT / ጠዋት 2:00) and evening reflection review (20:00 EAT / ማታ 2:00) directly to your Telegram channel. Supports Ethiopian calendar &amp; Habesha clock displays, manual overrides, content attachments, and schedule skips.
         </p>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button
-            type="button"
-            onClick={() => setIsBriefModalOpen(true)}
-            className="v-pill-btn v-pill-btn-primary"
-            style={{ padding: '8px 18px', fontSize: 13, gap: 6 }}
-          >
-            <Clock size={14} />
-            <span>Manage Daily Brief Schedules & Overrides</span>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" onClick={() => setIsBriefModalOpen(true)} className="v-pill-btn v-pill-btn-primary">
+            <Clock size={15} aria-hidden="true" />
+            <span>Manage Daily Brief Schedules &amp; Overrides</span>
           </button>
 
           <button
@@ -420,33 +389,33 @@ export function SettingsScreen({
               }
             }}
             className="v-pill-btn"
-            style={{ padding: '8px 16px', fontSize: 13, gap: 6 }}
           >
-            {verifyingTelegram ? <LoaderCircle size={14} style={{ animation: 'sams-action-spin .8s linear infinite' }} /> : <Send size={14} />}
+            {verifyingTelegram ? <LoaderCircle size={15} className="ui-spin" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
             <span>{verifyingTelegram ? 'Verifying Channel…' : 'Verify Channel Connection'}</span>
           </button>
         </div>
 
         {telegramVerification && (
           <div
+            role={telegramVerification.ok ? 'status' : 'alert'}
             style={{
-              padding: '10px 14px',
-              borderRadius: 10,
-              fontSize: 12,
-              background: telegramVerification.ok ? 'var(--sage-surface)' : 'var(--surface-elevated)',
-              border: `1px solid ${telegramVerification.ok ? 'var(--sage-border)' : 'var(--surface-border-bright)'}`,
-              color: 'var(--text-primary)',
+              padding: 'var(--space-3) var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              fontSize: 'var(--text-xs)',
+              background: telegramVerification.ok ? 'var(--success-muted)' : 'var(--danger-muted)',
+              border: `1px solid ${telegramVerification.ok ? 'var(--success-border)' : 'var(--danger-border)'}`,
+              color: telegramVerification.ok ? 'var(--success)' : 'var(--danger)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 4,
+              gap: 'var(--space-1)',
             }}
           >
             <div style={{ fontWeight: 700 }}>
               {telegramVerification.ok ? '✓ Channel Ready to Publish' : '⚠ Channel Verification Issue'}
             </div>
-            <div>{telegramVerification.message}</div>
+            <div style={{ color: 'var(--text-primary)' }}>{telegramVerification.message}</div>
             {(telegramVerification.channelTitle || telegramVerification.botUsername) && (
-              <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+              <div style={{ color: 'var(--text-muted)' }}>
                 {telegramVerification.channelTitle ? `Channel: ${telegramVerification.channelTitle}` : ''}
                 {telegramVerification.channelTitle && telegramVerification.botUsername ? ' · ' : ''}
                 {telegramVerification.botUsername ? `Bot: ${telegramVerification.botUsername}` : ''}
@@ -457,58 +426,44 @@ export function SettingsScreen({
       </div>
 
       {/* ── 5. ETHIOPIAN CALENDAR & TRADITIONAL HABESHA CLOCK ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
-            ETHIOPIAN CALENDAR & HABESHA CLOCK SYSTEM
+      <div className="v-card" style={{ padding: sectionPad, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+            ETHIOPIAN CALENDAR &amp; HABESHA CLOCK SYSTEM
           </div>
-          <span style={{ fontSize: 11, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-primary)', display: 'inline-block' }} />
-            Africa/Addis_Ababa (UTC+3)
-          </span>
+          <span className="v-status-badge">Africa/Addis_Ababa (UTC+3)</span>
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
           NightPlanner supports the traditional Ethiopian clock (12-hour cycle starting at 6:00 AM dawn as 12:00 am) and full Ethiopian calendar (all 13 months including Pagume, leap years, and New Year transitions).
         </p>
 
-        {/* Live dual clock pill */}
         <div
           style={{
-            padding: '12px 16px',
-            background: 'var(--surface-elevated)',
-            borderRadius: 12,
-            border: '1px solid var(--surface-border)',
+            padding: 'var(--space-3) var(--space-4)',
+            background: 'var(--surface-2)',
+            borderRadius: 'var(--radius-md)',
             display: 'flex',
             flexDirection: 'column',
-            gap: 6,
+            gap: 'var(--space-2)',
           }}
         >
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
-            Live Addis Ababa Clock & Dual Calendar:
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>
+            Live Addis Ababa Clock &amp; Dual Calendar
           </div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-            🕒 {liveClock.internationalTime} ({liveClock.internationalTime12h}) · <span style={{ color: 'var(--accent-color)' }}>🇪🇹 {liveClock.ethiopianTimeStr}</span>
+          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
+            🕒 {liveClock.internationalTime} ({liveClock.internationalTime12h}) · <span style={{ color: 'var(--accent)' }}>🇪🇹 {liveClock.ethiopianTimeStr}</span>
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            📅 {todayGreg} · <span style={{ color: 'var(--accent-color)', fontWeight: 600 }}>🇪🇹 {liveClock.ethiopianDateStr} ({liveClock.ethiopianDateAmStr})</span>
+          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+            📅 {todayGreg} · <span style={{ color: 'var(--accent)', fontWeight: 600 }}>🇪🇹 {liveClock.ethiopianDateStr} ({liveClock.ethiopianDateAmStr})</span>
           </div>
         </div>
 
-        {/* Boundary Selection */}
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 8 }}>
-            Daily Task Grouping & Boundary Mode:
+          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 'var(--space-2)' }}>
+            Daily Task Grouping &amp; Boundary Mode:
           </label>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => {
@@ -517,7 +472,6 @@ export function SettingsScreen({
                 showMsg('Ethiopian mode active: daily boundary is 6:00 AM dawn.');
               }}
               className={`v-pill-btn${calendarMode === 'ethiopian' ? ' v-pill-btn-primary' : ''}`}
-              style={{ padding: '8px 16px', fontSize: 13 }}
             >
               <span>🇪🇹 Ethiopian Day Boundary (6:00 AM Dawn)</span>
             </button>
@@ -529,12 +483,11 @@ export function SettingsScreen({
                 showMsg('Gregorian mode active: daily boundary is 12:00 AM midnight.');
               }}
               className={`v-pill-btn${calendarMode === 'gregorian' ? ' v-pill-btn-primary' : ''}`}
-              style={{ padding: '8px 16px', fontSize: 13 }}
             >
               <span>Standard Gregorian Midnight (12:00 AM)</span>
             </button>
           </div>
-          <p style={{ margin: '8px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>
+          <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
             {calendarMode === 'ethiopian'
               ? 'Tasks scheduled between 12:00 AM and 5:59 AM belong to the traditional Ethiopian day that started at 6:00 AM yesterday. At 6:00 AM, the new day starts.'
               : 'Tasks are grouped by standard midnight-to-midnight international calendar boundaries.'}
@@ -543,32 +496,23 @@ export function SettingsScreen({
       </div>
 
       {/* ── 6. ACCOUNT & CLOUD DATABASE SYNC ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+      <div className="v-card" style={{ padding: sectionPad, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
           CLOUD DATABASE SYNC
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          Sam'Space stores everything on your device first in IndexedDB, and automatically synchronizes with your Neon Postgres cloud database when online.
+        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
+          Sam&apos;Space stores everything on your device first in IndexedDB, and automatically synchronizes with your Neon Postgres cloud database when online.
         </p>
 
         <div
           style={{
-            padding: '10px 14px',
-            borderRadius: 12,
-            background: 'var(--sage-bg)',
-            border: '1px solid var(--sage-border)',
-            fontSize: 12,
+            padding: 'var(--space-3) var(--space-4)',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--surface-2)',
+            fontSize: 'var(--text-xs)',
             color: 'var(--text-secondary)',
-            lineHeight: 1.55,
+            lineHeight: 'var(--leading-body)',
           }}
         >
           <div>
@@ -580,93 +524,70 @@ export function SettingsScreen({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
           {onOpenLogin && (
-            <button
-              type="button"
-              onClick={onOpenLogin}
-              className="v-pill-btn v-pill-btn-primary"
-              style={{ padding: '8px 20px', fontSize: 13 }}
-            >
+            <button type="button" onClick={onOpenLogin} className="v-pill-btn v-pill-btn-primary">
               Sign In to Cloud
             </button>
           )}
 
           {onLogout && (
-            <button
-              type="button"
-              onClick={onLogout}
-              className="v-pill-btn"
-              style={{ padding: '8px 18px', fontSize: 13, color: 'var(--text-secondary)' }}
-            >
-              <LogOut size={14} />
+            <button type="button" onClick={onLogout} className="v-pill-btn v-pill-btn-danger">
+              <LogOut size={15} aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* ── 3. BACKUP & RESTORE ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
-          DATA BACKUP & RESTORE
+      {/* ── 7. BACKUP & RESTORE ── */}
+      <div className="v-card" style={{ padding: sectionPad, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+          DATA BACKUP &amp; RESTORE
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
           Export all your tasks, strategies, and Pomodoro time logs into a single portable JSON file, or restore them anytime.
         </p>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-              onClick={event => { void handleExport(event.currentTarget); }}
-            className="v-pill-btn"
-            style={{ padding: '8px 18px', fontSize: 13 }}
-          >
-            <Download size={14} />
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+          <button type="button" onClick={event => { void handleExport(event.currentTarget); }} className="v-pill-btn">
+            <Download size={15} aria-hidden="true" />
             <span>Export JSON</span>
           </button>
 
-          <label
-            className="v-pill-btn"
-            style={{ padding: '8px 18px', fontSize: 13, cursor: 'pointer' }}
-          >
-            <Upload size={14} />
+          <label className="v-pill-btn" style={{ cursor: 'pointer' }}>
+            <Upload size={15} aria-hidden="true" />
             <span>Import JSON</span>
             <input type="file" accept=".json" onChange={handleImport} style={{ display: 'none' }} />
           </label>
         </div>
 
         {importError && (
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          <div
+            role="alert"
+            style={{
+              padding: 'var(--space-3) var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--danger-muted)',
+              border: '1px solid var(--danger-border)',
+              color: 'var(--danger)',
+              fontSize: 'var(--text-xs)',
+              fontWeight: 500,
+            }}
+          >
             {importError}
           </div>
         )}
       </div>
 
-      {/* ── 8. DOWNLOAD NOTES & DIARY (CHRONOLOGICAL PDF & PRINT) ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: isPhone ? '18px 16px' : '22px 28px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+      {/* ── 8. DOWNLOAD NOTES & DIARY ── */}
+      <div className="v-card" style={{ padding: sectionPad, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
           DOWNLOAD NOTES &amp; DIARY (PDF &amp; PRINT)
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
           Download or print your complete Notes and Diary in chronological order by day. Notes and Diary each have their own separate document and space, with all Diary photos included.
         </p>
 
@@ -674,56 +595,45 @@ export function SettingsScreen({
           style={{
             display: 'grid',
             gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, minmax(0, 1fr))',
-            gap: 14,
+            gap: 'var(--space-4)',
           }}
         >
-          {/* Separate Notes Export Section */}
+          {/* Notes Export Section */}
           <div
             style={{
-              padding: 16,
-              borderRadius: 14,
-              background: 'var(--sage-bg)',
-              border: '1.5px solid var(--sage-border)',
+              padding: 'var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--surface-2)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
+              gap: 'var(--space-3)',
               justifyContent: 'space-between',
             }}
           >
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  <StickyNote size={16} color="var(--sage-text)" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <StickyNote size={16} color="var(--accent)" aria-hidden="true" />
                   <span>Notes Section</span>
                 </div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    background: 'var(--surface)',
-                    border: '1px solid var(--sage-border)',
-                    color: 'var(--sage-text)',
-                  }}
-                >
+                <span className="v-status-badge">
                   {archiveCounts.notesDays} day{archiveCounts.notesDays === 1 ? '' : 's'}
                 </span>
               </div>
-              <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
                 Chronological Quick Notes and Daily Reflections, separate from Diary entries.
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => { void runPdfOrPrintExport('notes-pdf'); }}
                 disabled={activeExport !== null}
                 className="v-pill-btn v-pill-btn-primary"
-                style={{ flex: '1 1 auto', minHeight: 38, padding: '8px 14px', fontSize: 12.5, justifyContent: 'center' }}
+                style={{ flex: '1 1 auto' }}
               >
-                {activeExport === 'notes-pdf' ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />}
+                {activeExport === 'notes-pdf' ? <LoaderCircle size={15} className="ui-spin" aria-hidden="true" /> : <Download size={15} aria-hidden="true" />}
                 <span>Download Notes PDF</span>
               </button>
               <button
@@ -731,61 +641,49 @@ export function SettingsScreen({
                 onClick={() => { void runPdfOrPrintExport('notes-print'); }}
                 disabled={activeExport !== null}
                 className="v-pill-btn"
-                style={{ minHeight: 38, padding: '8px 13px', fontSize: 12.5, justifyContent: 'center' }}
               >
-                {activeExport === 'notes-print' ? <LoaderCircle size={14} className="animate-spin" /> : <Printer size={14} />}
+                {activeExport === 'notes-print' ? <LoaderCircle size={15} className="ui-spin" aria-hidden="true" /> : <Printer size={15} aria-hidden="true" />}
                 <span>Print</span>
               </button>
             </div>
           </div>
 
-          {/* Separate Diary Export Section */}
+          {/* Diary Export Section */}
           <div
             style={{
-              padding: 16,
-              borderRadius: 14,
-              background: 'var(--sage-bg)',
-              border: '1.5px solid var(--sage-border)',
+              padding: 'var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--surface-2)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
+              gap: 'var(--space-3)',
               justifyContent: 'space-between',
             }}
           >
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  <NotebookPen size={16} color="var(--sage-text)" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <NotebookPen size={16} color="var(--accent)" aria-hidden="true" />
                   <span>Diary Section</span>
                 </div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 999,
-                    background: 'var(--surface)',
-                    border: '1px solid var(--sage-border)',
-                    color: 'var(--sage-text)',
-                  }}
-                >
+                <span className="v-status-badge">
                   {archiveCounts.diaryDays} day{archiveCounts.diaryDays === 1 ? '' : 's'} · {archiveCounts.diaryPhotos} photo{archiveCounts.diaryPhotos === 1 ? '' : 's'}
                 </span>
               </div>
-              <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
                 Chronological Diary entries with all attached photos embedded, separate from Notes.
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => { void runPdfOrPrintExport('diary-pdf'); }}
                 disabled={activeExport !== null}
                 className="v-pill-btn v-pill-btn-primary"
-                style={{ flex: '1 1 auto', minHeight: 38, padding: '8px 14px', fontSize: 12.5, justifyContent: 'center' }}
+                style={{ flex: '1 1 auto' }}
               >
-                {activeExport === 'diary-pdf' ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />}
+                {activeExport === 'diary-pdf' ? <LoaderCircle size={15} className="ui-spin" aria-hidden="true" /> : <Download size={15} aria-hidden="true" />}
                 <span>Download Diary PDF</span>
               </button>
               <button
@@ -793,9 +691,8 @@ export function SettingsScreen({
                 onClick={() => { void runPdfOrPrintExport('diary-print'); }}
                 disabled={activeExport !== null}
                 className="v-pill-btn"
-                style={{ minHeight: 38, padding: '8px 13px', fontSize: 12.5, justifyContent: 'center' }}
               >
-                {activeExport === 'diary-print' ? <LoaderCircle size={14} className="animate-spin" /> : <Printer size={14} />}
+                {activeExport === 'diary-print' ? <LoaderCircle size={15} className="ui-spin" aria-hidden="true" /> : <Printer size={15} aria-hidden="true" />}
                 <span>Print</span>
               </button>
             </div>
@@ -808,17 +705,17 @@ export function SettingsScreen({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
-              padding: '9px 12px',
-              borderRadius: 10,
-              background: 'var(--surface-elevated)',
-              border: '1px solid var(--sage-border)',
+              gap: 'var(--space-2)',
+              padding: 'var(--space-3) var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--accent-muted)',
+              border: '1px solid var(--accent-border)',
               color: 'var(--text-primary)',
-              fontSize: 12,
+              fontSize: 'var(--text-xs)',
               fontWeight: 600,
             }}
           >
-            <LoaderCircle size={14} className="animate-spin" />
+            <LoaderCircle size={15} className="ui-spin" color="var(--accent)" aria-hidden="true" />
             <span>{exportProgress}</span>
           </div>
         )}
@@ -827,12 +724,12 @@ export function SettingsScreen({
           <div
             role="alert"
             style={{
-              padding: '10px 12px',
-              borderRadius: 10,
-              background: 'var(--action-primary-soft)',
-              border: '1px solid var(--action-primary-border)',
-              color: 'var(--action-primary-text)',
-              fontSize: 12,
+              padding: 'var(--space-3) var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--danger-muted)',
+              border: '1px solid var(--danger-border)',
+              color: 'var(--danger)',
+              fontSize: 'var(--text-xs)',
               fontWeight: 600,
             }}
           >
@@ -922,124 +819,111 @@ function AIProviderSettingsSection({ showMsg, isPhone }: { showMsg: (msg: string
     <div
       className="v-card"
       style={{
-        padding: isPhone ? '18px 16px' : '22px 28px',
+        padding: isPhone ? 'var(--space-4)' : 'var(--space-6)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
+        gap: 'var(--space-4)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
-          AI PROVIDERS & MODEL CONFIGURATION
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+        <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+          AI PROVIDERS &amp; MODEL CONFIGURATION
         </div>
         <button
           type="button"
           onClick={loadConfig}
           className="v-circle-btn"
-          style={{ width: 28, height: 28 }}
+          aria-label="Refresh provider status"
           title="Refresh Provider Status"
         >
-          <Sparkles size={12} color="var(--accent-color)" />
+          <Sparkles size={16} color="var(--accent)" aria-hidden="true" />
         </button>
       </div>
 
-      <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-        Configure Groq Cloud (up to 3 keys) and Google Gemini (up to 3 keys). Groq provides instant, ultra-fast inference to eliminate limits and delays. Keys are stored safely in server environment variables (<code style={{ color: 'var(--accent-color)' }}>.env.local</code>) and are never exposed to the client.
+      <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
+        Configure Groq Cloud (up to 3 keys) and Google Gemini (up to 3 keys). Keys are stored safely in server environment variables (<code style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>.env.local</code>) and are never exposed to the client.
       </p>
 
-      {/* Provider Slots Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, 1fr)', gap: 10 }}>
-        {config?.providers?.map((p: any) => (
-          <div
-            key={p.id}
-            style={{
-              padding: '12px 14px',
-              borderRadius: 12,
-              background: p.configured ? 'var(--sage-bg)' : 'var(--surface-elevated)',
-              border: `1.5px solid ${p.configured ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                {p.name}
-              </span>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: p.configured ? 'var(--text-primary)' : 'var(--text-muted)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                {p.configured ? '● Configured' : '○ Missing Key'}
-              </span>
+      {loading && !config ? (
+        <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, 1fr)', gap: 'var(--space-3)' }}>
+          <div className="ui-skeleton" style={{ height: 72 }} />
+          <div className="ui-skeleton" style={{ height: 72 }} />
+        </div>
+      ) : (
+        <div className="ui-stagger-list" style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, 1fr)', gap: 'var(--space-3)' }}>
+          {config?.providers?.map((p: any) => (
+            <div
+              key={p.id}
+              style={{
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: p.configured ? 'var(--accent-muted)' : 'var(--surface-2)',
+                border: `1px solid ${p.configured ? 'var(--accent-border)' : 'transparent'}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-2)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {p.name}
+                </span>
+                <span
+                  style={{
+                    fontSize: 'var(--text-xs)',
+                    fontWeight: 600,
+                    color: p.configured ? 'var(--success)' : 'var(--text-muted)',
+                  }}
+                >
+                  {p.configured ? '● Configured' : '○ Missing Key'}
+                </span>
+              </div>
+
+              {p.id === 'groq-1' && (
+                <div>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-1)' }}>Model:</label>
+                  <select value={groqModel} onChange={e => setGroqModel(e.target.value)} className="v-input">
+                    <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Active &amp; Free - Ultra Fast)</option>
+                    <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Frontier 120B Reasoning)</option>
+                    <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option>
+                    <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+                    <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+                    <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
+                  </select>
+                </div>
+              )}
+
+              {p.id === 'gemini-1' && (
+                <div>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-1)' }}>Model:</label>
+                  <select value={geminiModel} onChange={e => setGeminiModel(e.target.value)} className="v-input">
+                    <option value="gemini-3.5-flash">gemini-3.5-flash (Fast &amp; Stable)</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash (Frontier Reasoning)</option>
+                    <option value="gemini-flash-latest">gemini-flash-latest (Auto-Updating)</option>
+                    <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Lightweight)</option>
+                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                    <option value="gemini-1.5-flash">gemini-1.5-flash (Legacy)</option>
+                  </select>
+                </div>
+              )}
+
+              {p.isRateLimited && (
+                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)' }}>
+                  ⏳ Rate limit cooldown active
+                </span>
+              )}
             </div>
+          ))}
+        </div>
+      )}
 
-            {p.id === 'groq-1' && (
-              <div style={{ marginTop: 4 }}>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>Model:</label>
-                <select
-                  value={groqModel}
-                  onChange={e => setGroqModel(e.target.value)}
-                  className="v-input"
-                  style={{ fontSize: 12, minHeight: 32, padding: '4px 8px' }}
-                >
-                  <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Active & Free - Ultra Fast)</option>
-                  <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Frontier 120B Reasoning)</option>
-                  <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option>
-                  <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
-                  <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
-                  <option value="mixtral-8x7b-32768">mixtral-8x7b-32768</option>
-                </select>
-              </div>
-            )}
-
-            {p.id === 'gemini-1' && (
-              <div style={{ marginTop: 4 }}>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>Model:</label>
-                <select
-                  value={geminiModel}
-                  onChange={e => setGeminiModel(e.target.value)}
-                  className="v-input"
-                  style={{ fontSize: 12, minHeight: 32, padding: '4px 8px' }}
-                >
-                  <option value="gemini-3.5-flash">gemini-3.5-flash (Fast & Stable)</option>
-                  <option value="gemini-3.8-flash">gemini-3.8-flash (Frontier Reasoning)</option>
-                  <option value="gemini-flash-latest">gemini-flash-latest (Auto-Updating)</option>
-                  <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra-Lightweight)</option>
-                  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                  <option value="gemini-1.5-flash">gemini-1.5-flash (Legacy)</option>
-                </select>
-              </div>
-            )}
-
-            {p.isRateLimited && (
-              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                ⏳ Rate limit cooldown active
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Active Provider & Fallback Settings */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 4 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         <div>
-          <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 'var(--space-2)' }}>
             Primary Active Provider
           </label>
-          <select
-            value={activeProvider}
-            onChange={e => setActiveProvider(e.target.value)}
-            className="v-input"
-            style={{ fontSize: 13 }}
-          >
-            <option value="auto">Auto (Smart Fallback across Groq & Gemini keys)</option>
+          <select value={activeProvider} onChange={e => setActiveProvider(e.target.value)} className="v-input">
+            <option value="auto">Auto (Smart Fallback across Groq &amp; Gemini keys)</option>
             <option value="groq-1">Groq Cloud (Key 1 - Ultra Fast)</option>
             <option value="groq-2">Groq Cloud (Key 2)</option>
             <option value="groq-3">Groq Cloud (Key 3)</option>
@@ -1049,36 +933,28 @@ function AIProviderSettingsSection({ showMsg, isPhone }: { showMsg: (msg: string
           </select>
         </div>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: 'var(--tap-min)', cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={fallbackEnabled}
             onChange={e => setFallbackEnabled(e.target.checked)}
-            style={{ width: 16, height: 16, accentColor: 'var(--accent-color)' }}
+            style={{ width: 'var(--tap-min)', height: 'var(--tap-min)', accentColor: 'var(--accent)', flexShrink: 0 }}
           />
-          <span style={{ fontSize: 13, color: 'var(--text-primary)' }}>
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
             Automatic fallback to another provider if primary is rate-limited or fails
           </span>
         </label>
       </div>
 
-      {/* Token Usage Stats */}
       {config?.totalTokensUsed && (
-        <div style={{ display: 'flex', gap: 16, fontSize: 12, color: 'var(--text-muted)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
           <span>Session Tokens: <strong style={{ color: 'var(--text-primary)' }}>{config.totalTokensUsed.total || 0}</strong></span>
           <span>(Prompt: {config.totalTokensUsed.prompt || 0} / Completion: {config.totalTokensUsed.completion || 0})</span>
         </div>
       )}
 
-      {/* Save Button */}
-      <div style={{ display: 'flex', gap: 10 }}>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="v-pill-btn v-pill-btn-primary"
-          style={{ padding: '8px 24px', fontSize: 13 }}
-        >
+      <div>
+        <button type="button" onClick={handleSave} disabled={saving} className="v-pill-btn v-pill-btn-primary">
           {saving ? 'Saving…' : 'Save AI Settings'}
         </button>
       </div>

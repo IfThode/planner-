@@ -10,7 +10,7 @@ import {
   Calendar, Clock, Sparkles, Star, ChevronLeft, ChevronRight,
   Edit2, Trash2, CheckSquare, Square, Plus, Coffee, Utensils,
   Phone, ShoppingBag, ListTodo, Play, Pause, X, ChevronUp, ChevronDown,
-  Tag as TagIcon, RotateCcw, AlertTriangle
+  Tag as TagIcon, AlertTriangle
 } from 'lucide-react';
 import type { Task, Section, Day, DaySheetData, PriorityLevel } from '@/types';
 import { detectScheduleConflicts } from '@/lib/plan/scheduleConflict';
@@ -44,7 +44,7 @@ export function PlanScreen({
   isPhone,
 }: PlanScreenProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [dayRecord, setDayRecord] = useState<Day | null>(null);
+  const [, setDayRecord] = useState<Day | null>(null);
   const [freeHours, setFreeHours] = useState<number>(8);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sheetData, setSheetData] = useState<DaySheetData>({
@@ -60,7 +60,6 @@ export function PlanScreen({
 
   const { activeTimer, isTimerRunning, startTimer, pauseTimer, resumeTimer } = useTimer();
 
-  // Flag to prevent background polling from clobbering inputs while user is typing
   const isTypingRef = useRef(false);
   const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const dbSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -71,31 +70,27 @@ export function PlanScreen({
     };
   }, []);
 
-  // Quick composer state for master TO DO
   const [newTodoTitle, setNewTodoTitle] = useState('');
   const [newTodoTime, setNewTodoTime] = useState<number>(30);
   const [newTodoPriority, setNewTodoPriority] = useState<PriorityLevel>('Medium');
 
-  // Quick inputs for Goals, Calls, Errands
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalTime, setNewGoalTime] = useState<number>(45);
   const [newGoalPriority, setNewGoalPriority] = useState<PriorityLevel>('High');
 
   const [newCallTitle, setNewCallTitle] = useState('');
-  const [newCallTime, setNewCallTime] = useState<number>(15);
+  const [newCallTime] = useState<number>(15);
 
   const [newErrandTitle, setNewErrandTitle] = useState('');
-  const [newErrandTime, setNewErrandTime] = useState<number>(30);
+  const [newErrandTime] = useState<number>(30);
 
-  // Rollover state
   const [prevUnfinished, setPrevUnfinished] = useState<Task[]>([]);
   const [prevDate, setPrevDate] = useState<string>('');
   const [yesterdayReflection, setYesterdayReflection] = useState<string | null>(null);
   const [showConflictModal, setShowConflictModal] = useState(false);
 
-  // 1. Initial Load & Non-intrusive Refresh
   const loadData = async () => {
-    if (isTypingRef.current) return; // Never overwrite while typing!
+    if (isTypingRef.current) return;
 
     const t = await db.tasks.filter(t => t.date === currentDate && !t.deleted).toArray();
     t.sort((a, b) => a.order - b.order);
@@ -137,7 +132,6 @@ export function PlanScreen({
     };
   }, [currentDate]);
 
-  // Handle typing activity to protect user input from polling reset
   const handleUserTyping = () => {
     isTypingRef.current = true;
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
@@ -146,7 +140,6 @@ export function PlanScreen({
     }, 2000);
   };
 
-  // Debounced persistence for sheet data to eliminate UI stuttering & DB thrashing
   const saveSheetData = (partial: Partial<DaySheetData>) => {
     handleUserTyping();
     const now = Date.now();
@@ -184,7 +177,6 @@ export function PlanScreen({
     saveSheetData({ waterGlasses: Math.max(0, newCount) });
   };
 
-  // Direct Inline Task Attribute Mutators (Time & Hard/Medium/Low)
   const handleUpdateTaskTime = async (taskId: string, minutes: number) => {
     await db.tasks.update(taskId, {
       estimatedMinutes: minutes,
@@ -258,7 +250,6 @@ export function PlanScreen({
     syncEngine.notifyLocalMutation();
   };
 
-  // Task Creation Helper
   const createQuickTask = async (
     title: string,
     estimatedMinutes: number,
@@ -327,19 +318,16 @@ export function PlanScreen({
   const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
   const isToday = currentDate === todayStr;
 
-  // Filter tasks by selected tag if set
   const filteredTasks = useMemo(() => {
     if (!selectedTag) return tasks;
     return tasks.filter(t => t.tags?.includes(selectedTag));
   }, [tasks, selectedTag]);
 
-  // Grouped task segments
   const goalTasks = useMemo(() => filteredTasks.filter(t => t.mustDo), [filteredTasks]);
   const callTasks = useMemo(() => filteredTasks.filter(t => !t.mustDo && (t.tags?.includes('call') || t.title.toLowerCase().includes('call'))), [filteredTasks]);
   const errandTasks = useMemo(() => filteredTasks.filter(t => !t.mustDo && (t.tags?.includes('errand') || t.title.toLowerCase().includes('errand') || t.title.toLowerCase().includes('buy'))), [filteredTasks]);
   const todoTasks = useMemo(() => filteredTasks.filter(t => !t.mustDo && !callTasks.includes(t) && !errandTasks.includes(t)), [filteredTasks, callTasks, errandTasks]);
 
-  // Unique tags for tag filter bar
   const allTags = useMemo(() => {
     const set = new Set<string>();
     tasks.forEach(t => t.tags?.forEach(tag => set.add(tag)));
@@ -351,9 +339,21 @@ export function PlanScreen({
   const isOverBudget = totalPlannedHrs > freeHours;
   const conflictAnalysis = useMemo(() => detectScheduleConflicts(tasks, freeHours), [tasks, freeHours]);
 
-  // ══════════════════════════════════════════════════════════════════
-  // REUSABLE TASK ITEM WITH INLINE TIME & HARD / MEDIUM / LOW SELECTORS
-  // ══════════════════════════════════════════════════════════════════
+  const boxHeaderStyle: React.CSSProperties = {
+    background: 'var(--surface-2)',
+    color: 'var(--text-primary)',
+    padding: 'var(--space-2) var(--space-3)',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 700,
+    letterSpacing: '0.1em',
+    textAlign: 'center',
+    borderBottom: '1px solid var(--border)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 'var(--space-2)',
+  };
+
   const renderTaskItem = (t: Task) => {
     const sec = sections.find(s => s.id === t.sectionId);
     const isThisTimerActive = activeTimer?.taskId === t.id;
@@ -362,47 +362,43 @@ export function PlanScreen({
       <div
         key={t.id}
         style={{
-          background: 'var(--surface-elevated)',
-          border: '1px solid var(--surface-border)',
-          borderRadius: 10,
-          padding: '8px 10px',
+          background: 'var(--surface-2)',
+          borderRadius: 'var(--radius-md)',
+          padding: 'var(--space-3)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 6,
-          transition: 'all 0.15s ease',
+          gap: 'var(--space-2)',
         }}
       >
-        {/* Top Line: Checkbox, Reorder Buttons, Title, Tags & Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {/* Reorder Up/Down arrows */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flexShrink: 0 }}>
             <button
               type="button"
               onClick={event => { void withActionFeedback('Reordering task', () => handleMoveTask(t.id, 'up'), event.currentTarget); }}
-              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, lineHeight: 1 }}
+              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2, lineHeight: 1 }}
               title="Move Up"
               aria-label="Move task up"
             >
-              <ChevronUp size={11} />
+              <ChevronUp size={13} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={event => { void withActionFeedback('Reordering task', () => handleMoveTask(t.id, 'down'), event.currentTarget); }}
-              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, lineHeight: 1 }}
+              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2, lineHeight: 1 }}
               title="Move Down"
               aria-label="Move task down"
             >
-              <ChevronDown size={11} />
+              <ChevronDown size={13} aria-hidden="true" />
             </button>
           </div>
 
-          {/* Checkbox */}
           <button
+            type="button"
             onClick={event => { void withActionFeedback(t.isCompleted ? 'Updating task' : 'Completing task', () => handleToggleTask(t), event.currentTarget); }}
             style={{
               background: 'none',
               border: 'none',
-              padding: 0,
+              padding: 'var(--space-1)',
               cursor: 'pointer',
               color: t.isCompleted ? 'var(--accent)' : 'var(--text-muted)',
               display: 'flex',
@@ -411,15 +407,14 @@ export function PlanScreen({
             }}
             aria-label={t.isCompleted ? 'Mark incomplete' : 'Mark complete'}
           >
-            {t.isCompleted ? <CheckSquare size={17} /> : <Square size={17} />}
+            {t.isCompleted ? <CheckSquare size={18} aria-hidden="true" /> : <Square size={18} aria-hidden="true" />}
           </button>
 
-          {/* Task Title */}
           <span
             onClick={() => onOpenTaskModal(t)}
             style={{
               flex: 1,
-              fontSize: 13,
+              fontSize: 'var(--text-sm)',
               fontWeight: 600,
               color: t.isCompleted ? 'var(--text-muted)' : (t.textColor && t.textColor.toLowerCase() !== '#ffffff' && t.textColor.toLowerCase() !== '#000000' ? t.textColor : 'var(--text-primary)'),
               textDecoration: t.isCompleted ? 'line-through' : 'none',
@@ -434,69 +429,42 @@ export function PlanScreen({
             {t.title}
           </span>
 
-          {/* Strategy / Done Means badge */}
           {(t.strategy || t.doneMeans) && (
             <span
               onClick={() => onOpenTaskModal(t)}
-              style={{
-                fontSize: 9,
-                padding: '1px 5px',
-                borderRadius: 4,
-                background: 'var(--accent-glow)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--surface-border-bright)',
-                cursor: 'pointer',
-                flexShrink: 0,
-              }}
+              className="v-status-badge"
+              style={{ cursor: 'pointer', background: 'var(--accent-muted)', borderColor: 'var(--accent-border)', color: 'var(--accent)', flexShrink: 0 }}
               title="Has Strategy / Done criteria"
             >
               🎯 Plan
             </span>
           )}
 
-          {/* Section badge */}
           {sec && (
-            <span
-              style={{
-                fontSize: 9,
-                color: 'var(--text-secondary)',
-                background: 'var(--surface)',
-                border: '1px solid var(--surface-border)',
-                borderRadius: 4,
-                padding: '1px 5px',
-                flexShrink: 0,
-              }}
-            >
+            <span className="v-status-badge" style={{ flexShrink: 0 }}>
               {sec.icon} {sec.name}
             </span>
           )}
 
-          {/* Collision Warning Badge */}
           {conflictAnalysis.conflictingTaskIds.has(t.id) && (
             <span
               onClick={() => setShowConflictModal(true)}
+              className="v-status-badge"
               style={{
-                fontSize: 9,
-                padding: '1px 6px',
-                borderRadius: 4,
-                background: 'var(--accent-glow)',
-                border: '1px solid var(--accent)',
-                color: 'var(--text-primary)',
+                background: 'var(--warning-muted)',
+                borderColor: 'var(--warning-border)',
+                color: 'var(--warning)',
                 cursor: 'pointer',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 3,
+                fontWeight: 600,
                 flexShrink: 0,
               }}
               title="Time overlap detected with another scheduled task. Click to resolve."
             >
-              <AlertTriangle size={10} style={{ color: 'var(--text-primary)' }} />
+              <AlertTriangle size={12} aria-hidden="true" />
               Overlap
             </span>
           )}
 
-          {/* Timer Button on Today */}
           {isToday && (
             <button
               type="button"
@@ -508,60 +476,53 @@ export function PlanScreen({
                   startTimer(t.id, t.title, sec?.color);
                 }
               }}
-              style={{
-                background: isThisTimerActive ? 'var(--accent)' : 'none',
-                border: isThisTimerActive ? '1px solid var(--accent)' : 'none',
-                borderRadius: 4,
-                padding: '2px 4px',
-                color: isThisTimerActive ? 'var(--ink)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2,
-                flexShrink: 0,
-              }}
+              className={`v-circle-btn${isThisTimerActive ? ' v-pill-btn-primary' : ''}`}
+              style={{ minWidth: 'var(--tap-min)', minHeight: 'var(--tap-min)' }}
               title={isThisTimerActive ? (isTimerRunning ? 'Pause timer' : 'Resume timer') : 'Start timer'}
+              aria-label={isThisTimerActive ? (isTimerRunning ? 'Pause timer' : 'Resume timer') : 'Start timer'}
             >
-              {isThisTimerActive && isTimerRunning ? <Pause size={11} /> : <Play size={11} />}
+              {isThisTimerActive && isTimerRunning ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
             </button>
           )}
 
-          {/* Edit & Delete Action Buttons */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', flexShrink: 0 }}>
             <button
+              type="button"
               onClick={() => onOpenTaskModal(t)}
-              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 2 }}
+              className="v-circle-btn"
+              style={{ minWidth: 'var(--tap-min)', minHeight: 'var(--tap-min)' }}
               title="Edit Task Strategy"
+              aria-label="Edit task"
             >
-              <Edit2 size={12} />
+              <Edit2 size={14} aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={event => { void withActionFeedback('Deleting task', () => handleDeleteTask(t.id), event.currentTarget); }}
-              style={{ background: 'none', border: 'none', color: 'var(--action-primary-text)', cursor: 'pointer', padding: 2 }}
+              className="v-circle-btn"
+              style={{ minWidth: 'var(--tap-min)', minHeight: 'var(--tap-min)', color: 'var(--danger)' }}
               title="Delete Task"
+              aria-label="Delete task"
             >
-              <Trash2 size={12} />
+              <Trash2 size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* ── BOTTOM CONTROLS: TIME & HARD, MEDIUM, LOW SELECTOR ── */}
+        {/* Bottom inline time & priority selectors */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 6,
-            paddingTop: 4,
-            borderTop: '1px solid var(--surface-border)',
+            gap: 'var(--space-2)',
+            paddingTop: 'var(--space-2)',
+            borderTop: '1px solid var(--border)',
             flexWrap: 'wrap',
           }}
         >
-          {/* Quick Time Selector Buttons at Bottom */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <span style={{ fontSize: 10, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 2, marginRight: 2 }}>
-              <Clock size={10} />
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
+            <Clock size={12} color="var(--text-muted)" aria-hidden="true" />
             {QUICK_TIMES.map(mins => {
               const isSelected = t.estimatedMinutes === mins;
               return (
@@ -570,15 +531,15 @@ export function PlanScreen({
                   type="button"
                   onClick={event => { void withActionFeedback('Updating task time', () => handleUpdateTaskTime(t.id, mins), event.currentTarget); }}
                   style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    padding: '2px 5px',
-                    borderRadius: 4,
-                    border: isSelected ? '1px solid var(--accent)' : '1px solid var(--surface-border)',
+                    fontSize: 'var(--text-xs)',
+                    fontWeight: 600,
+                    padding: '4px 8px',
+                    minHeight: 'var(--tap-min)',
+                    borderRadius: 'var(--radius-sm)',
+                    border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border)',
                     background: isSelected ? 'var(--accent)' : 'var(--surface)',
-                    color: isSelected ? 'var(--ink)' : 'var(--text-secondary)',
+                    color: isSelected ? 'var(--accent-contrast)' : 'var(--text-secondary)',
                     cursor: 'pointer',
-                    transition: 'all 0.15s',
                   }}
                   title={`Set duration to ${mins}m`}
                 >
@@ -588,36 +549,25 @@ export function PlanScreen({
             })}
           </div>
 
-          {/* Hard / Medium / Low Difficulty Buttons at Bottom */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
             {(['High', 'Medium', 'Low'] as PriorityLevel[]).map(lvl => {
               const label = lvl === 'High' ? 'Hard' : lvl;
               const isSelected = t.priority === lvl;
-              const color = isSelected
-                ? (lvl === 'High' ? 'var(--ink)' : 'var(--text-primary)')
-                : 'var(--text-secondary)';
-              const bgColor = isSelected
-                ? (lvl === 'High' ? 'var(--accent)' : lvl === 'Medium' ? 'var(--accent-glow)' : 'var(--surface-hover)')
-                : 'var(--surface)';
-              const borderColor = isSelected
-                ? (lvl === 'High' ? 'var(--accent)' : 'var(--surface-border-bright)')
-                : 'var(--surface-border)';
-
               return (
                 <button
                   key={lvl}
                   type="button"
                   onClick={event => { void withActionFeedback('Updating task priority', () => handleUpdateTaskPriority(t.id, lvl), event.currentTarget); }}
                   style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    padding: '2px 6px',
-                    borderRadius: 4,
-                    border: `1px solid ${borderColor}`,
-                    background: bgColor,
-                    color,
+                    fontSize: 'var(--text-xs)',
+                    fontWeight: 600,
+                    padding: '4px 8px',
+                    minHeight: 'var(--tap-min)',
+                    borderRadius: 'var(--radius-sm)',
+                    border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border)',
+                    background: isSelected ? (lvl === 'High' ? 'var(--accent)' : 'var(--accent-muted)') : 'var(--surface)',
+                    color: isSelected ? (lvl === 'High' ? 'var(--accent-contrast)' : 'var(--accent)') : 'var(--text-secondary)',
                     cursor: 'pointer',
-                    transition: 'all 0.15s',
                   }}
                   title={`Set difficulty to ${label}`}
                 >
@@ -632,118 +582,110 @@ export function PlanScreen({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-
-      {/* ══════════════════════════════════════════════════════════════════
-          1. PLANNER SHEET HEADER (DATE & DAY OF WEEK BANNER)
-         ══════════════════════════════════════════════════════════════════ */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', paddingBottom: 'var(--safe-bottom)' }}>
+      {/* ── 1. PLANNER SHEET HEADER ── */}
       <div
         style={{
-          borderBottom: '2.5px solid var(--surface-border-bright)',
-          paddingBottom: 12,
+          borderBottom: '2px solid var(--border-strong)',
+          paddingBottom: 'var(--space-3)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'flex-end',
           justifyContent: 'space-between',
-          gap: 16,
+          gap: 'var(--space-4)',
         }}
       >
-        {/* Date Selector Row */}
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--text-muted)', marginBottom: 4 }}>
-            DATE:
+          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>
+            DATE
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button onClick={() => shiftDate(-1)} className="v-circle-btn" style={{ width: 28, height: 28 }} aria-label="Previous Day">
-              <ChevronLeft size={14} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <button type="button" onClick={() => shiftDate(-1)} className="v-circle-btn" aria-label="Previous Day">
+              <ChevronLeft size={18} aria-hidden="true" />
             </button>
 
-            <div
-              className="v-pill-btn"
-              style={{ padding: '4px 12px', background: 'var(--surface-elevated)', cursor: 'pointer' }}
-            >
-              <Calendar size={13} style={{ color: 'var(--text-muted)' }} />
+            <div className="v-input" style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <Calendar size={15} color="var(--text-muted)" aria-hidden="true" />
               <input
                 type="date"
                 value={currentDate}
                 onChange={e => onChangeDate(e.target.value)}
+                aria-label="Select planner date"
                 style={{
                   background: 'transparent',
                   border: 'none',
                   color: 'var(--text-primary)',
-                  fontSize: 13,
+                  fontSize: 'var(--text-sm)',
                   fontWeight: 600,
-                  outline: 'none',
                   cursor: 'pointer',
                   fontFamily: 'inherit',
                 }}
               />
             </div>
 
-            <button onClick={() => shiftDate(1)} className="v-circle-btn" style={{ width: 28, height: 28 }} aria-label="Next Day">
-              <ChevronRight size={14} />
+            <button type="button" onClick={() => shiftDate(1)} className="v-circle-btn" aria-label="Next Day">
+              <ChevronRight size={18} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Large Day of Week Title (strictly matching MONDAY in reference image) */}
         <div style={{ textAlign: 'right' }}>
           <h2
             style={{
-              fontSize: isPhone ? 32 : 44,
-              fontWeight: 900,
+              fontSize: isPhone ? 'var(--text-2xl)' : 'var(--text-3xl)',
+              fontWeight: 700,
               letterSpacing: '0.04em',
               margin: 0,
-              lineHeight: 1,
+              lineHeight: 'var(--leading-tight)',
               color: 'var(--text-primary)',
               textTransform: 'uppercase',
             }}
           >
             {dayOfWeekName}
           </h2>
-          {/* Budget adjuster & progress bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
-            <span style={{ fontSize: 11, color: isOverBudget ? 'var(--text-primary)' : 'var(--text-muted)', fontFamily: 'monospace' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 'var(--text-xs)', color: isOverBudget ? 'var(--danger)' : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
               Planned: <strong>{totalPlannedHrs}h</strong>
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', borderRadius: 999, padding: '2px 6px' }}>
-              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Budget:</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 'var(--radius-pill)', padding: '2px var(--space-2)' }}>
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Budget:</span>
               <button
                 type="button"
                 onClick={event => { void withActionFeedback('Updating available hours', () => handleUpdateFreeHours(freeHours - 0.5), event.currentTarget); }}
-                style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', fontSize: 11, padding: '0 3px', fontWeight: 700 }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', minWidth: 'var(--tap-min)', minHeight: 'var(--tap-min)', fontWeight: 700 }}
                 title="Decrease budget by 0.5h"
+                aria-label="Decrease budget"
               >
                 -
               </button>
-              <span style={{ fontSize: 11, fontWeight: 700, fontFamily: 'monospace', color: 'var(--text-primary)' }}>
+              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                 {freeHours}h
               </span>
               <button
                 type="button"
                 onClick={event => { void withActionFeedback('Updating available hours', () => handleUpdateFreeHours(freeHours + 0.5), event.currentTarget); }}
-                style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', fontSize: 11, padding: '0 3px', fontWeight: 700 }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', minWidth: 'var(--tap-min)', minHeight: 'var(--tap-min)', fontWeight: 700 }}
                 title="Increase budget by 0.5h"
+                aria-label="Increase budget"
               >
                 +
               </button>
             </div>
           </div>
 
-          {/* Visual Budget Progress Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, marginTop: 4 }}>
-            <div style={{ width: 130, height: 4, borderRadius: 999, background: 'var(--surface-border)', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+            <div className="v-budget-bar" style={{ width: 140, height: 6 }}>
               <div
+                className="v-budget-bar-fill"
                 style={{
-                  height: '100%',
-                  width: `${Math.min(100, (totalPlannedHrs / (freeHours || 1)) * 100)}%`,
-                  background: isOverBudget ? 'var(--text-primary)' : 'var(--accent)',
-                  transition: 'width 0.3s ease',
+                  width: '100%',
+                  transform: `scaleX(${Math.min(1, totalPlannedHrs / (freeHours || 1))})`,
+                  background: isOverBudget ? 'var(--danger)' : 'var(--accent)',
                 }}
               />
             </div>
             {isOverBudget && (
-              <span style={{ fontSize: 10, color: 'var(--text-primary)', fontWeight: 700 }}>
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--danger)', fontWeight: 700 }}>
                 ⚠ OVER
               </span>
             )}
@@ -756,19 +698,19 @@ export function PlanScreen({
         <div
           className="v-card"
           style={{
-            padding: '10px 16px',
-            background: 'var(--accent-glow)',
-            borderColor: 'var(--surface-border-bright)',
+            padding: 'var(--space-3) var(--space-4)',
+            background: 'var(--warning-muted)',
+            borderColor: 'var(--warning-border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
+            gap: 'var(--space-3)',
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <AlertTriangle size={16} style={{ color: 'var(--text-primary)', flexShrink: 0 }} />
-            <div style={{ fontSize: 12, color: 'var(--text-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <AlertTriangle size={18} color="var(--warning)" style={{ flexShrink: 0 }} aria-hidden="true" />
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
               <strong>
                 {conflictAnalysis.timeCollisions.length > 0
                   ? `${conflictAnalysis.timeCollisions.length} Time Overlap${conflictAnalysis.timeCollisions.length > 1 ? 's' : ''}`
@@ -780,24 +722,14 @@ export function PlanScreen({
                   ? `${Math.round(conflictAnalysis.budgetOverflowMinutes / 6) / 10}h Over Focus Budget`
                   : ''}
               </strong>
-              <span style={{ color: 'var(--text-secondary)', marginLeft: 6 }}>
+              <span style={{ color: 'var(--text-secondary)', marginLeft: 'var(--space-2)' }}>
                 Schedule collisions detected on today&apos;s timeline.
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowConflictModal(true)}
-            className="v-pill-btn v-pill-btn-primary"
-            style={{
-              padding: '5px 14px',
-              fontSize: 11,
-              fontWeight: 700,
-              gap: 5,
-            }}
-          >
-            <Sparkles size={12} style={{ color: 'currentColor' }} />
-            Auto-Resolve Conflicts with AI
+          <button type="button" onClick={() => setShowConflictModal(true)} className="v-pill-btn v-pill-btn-primary">
+            <Sparkles size={14} aria-hidden="true" />
+            <span>Auto-Resolve Conflicts with AI</span>
           </button>
         </div>
       )}
@@ -807,29 +739,24 @@ export function PlanScreen({
         <div
           className="v-card"
           style={{
-            padding: '10px 16px',
-            background: 'var(--accent-glow)',
-            borderColor: 'var(--surface-border-bright)',
+            padding: 'var(--space-3) var(--space-4)',
+            background: 'var(--accent-muted)',
+            borderColor: 'var(--accent-border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
+            gap: 'var(--space-3)',
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={15} style={{ color: 'var(--text-primary)', flexShrink: 0 }} />
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Clock size={16} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
               You have <strong style={{ color: 'var(--text-primary)' }}>{prevUnfinished.length}</strong> unfinished tasks from {prevDate}.
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenAutoPlan(prevDate, prevUnfinished)}
-            className="v-pill-btn v-pill-btn-primary"
-            style={{ padding: '4px 12px', fontSize: 11 }}
-          >
-            Review & Rollover →
+          <button type="button" onClick={() => onOpenAutoPlan(prevDate, prevUnfinished)} className="v-pill-btn v-pill-btn-primary">
+            Review &amp; Rollover →
           </button>
         </div>
       )}
@@ -839,16 +766,15 @@ export function PlanScreen({
         <div
           className="v-card"
           style={{
-            padding: '10px 16px',
-            background: 'var(--surface-elevated)',
-            borderColor: 'var(--surface-border-bright)',
+            padding: 'var(--space-3) var(--space-4)',
+            background: 'var(--surface-2)',
             display: 'flex',
             alignItems: 'center',
-            gap: 10,
+            gap: 'var(--space-3)',
           }}
         >
-          <Sparkles size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          <Sparkles size={16} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
             <strong style={{ color: 'var(--text-primary)' }}>One Change Promised Yesterday:</strong> {yesterdayReflection}
           </div>
         </div>
@@ -856,23 +782,15 @@ export function PlanScreen({
 
       {/* Tag Filter Bar */}
       {allTags.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-            <TagIcon size={11} /> Filter:
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', overflowX: 'auto', paddingBottom: 'var(--space-1)' }}>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <TagIcon size={12} aria-hidden="true" /> Filter:
           </span>
           <button
             type="button"
             onClick={() => setSelectedTag(null)}
-            style={{
-              fontSize: 10,
-              fontWeight: 600,
-              padding: '2px 8px',
-              borderRadius: 999,
-              border: !selectedTag ? '1px solid var(--accent)' : '1px solid var(--surface-border)',
-              background: !selectedTag ? 'var(--accent)' : 'var(--surface-elevated)',
-              color: !selectedTag ? 'var(--ink)' : 'var(--text-secondary)',
-              cursor: 'pointer',
-            }}
+            className={`v-pill-btn${!selectedTag ? ' v-pill-btn-primary' : ''}`}
+            style={{ fontSize: 'var(--text-xs)' }}
           >
             All ({tasks.length})
           </button>
@@ -884,16 +802,8 @@ export function PlanScreen({
                 key={tag}
                 type="button"
                 onClick={() => setSelectedTag(isSel ? null : tag)}
-                style={{
-                  fontSize: 10,
-                  fontWeight: 600,
-                  padding: '2px 8px',
-                  borderRadius: 999,
-                  border: isSel ? '1px solid var(--accent)' : '1px solid var(--surface-border)',
-                  background: isSel ? 'var(--accent)' : 'var(--surface-elevated)',
-                  color: isSel ? 'var(--ink)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                }}
+                className={`v-pill-btn${isSel ? ' v-pill-btn-primary' : ''}`}
+                style={{ fontSize: 'var(--text-xs)' }}
               >
                 #{tag} ({count})
               </button>
@@ -902,44 +812,20 @@ export function PlanScreen({
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════════════
-          2. THREE-COLUMN DAILY PLANNER SHEET GRID
-         ══════════════════════════════════════════════════════════════════ */}
+      {/* ── 2. THREE-COLUMN DAILY PLANNER SHEET GRID ── */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: isPhone ? '1fr' : '1.1fr 1.3fr 1fr',
-          gap: 14,
+          gap: 'var(--space-4)',
           alignItems: 'start',
         }}
       >
-        {/* ── COLUMN 1: NOTES & TODAY'S SCHEDULE ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* 1. NOTES BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-              }}
-            >
-              NOTES
-            </div>
-            <div style={{ padding: '10px 14px', background: 'var(--surface)' }}>
+        {/* COLUMN 1: NOTES & TODAY'S SCHEDULE */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>NOTES</div>
+            <div style={{ padding: 'var(--space-3) var(--space-4)', background: 'var(--surface)' }}>
               <textarea
                 value={sheetData.notes || ''}
                 onChange={e => saveSheetData({ notes: e.target.value })}
@@ -951,43 +837,19 @@ export function PlanScreen({
                   background: 'transparent',
                   border: 'none',
                   color: 'var(--text-primary)',
-                  fontSize: 12,
+                  fontSize: 'var(--text-sm)',
                   lineHeight: '24px',
                   resize: 'vertical',
-                  outline: 'none',
                   fontFamily: 'inherit',
-                  backgroundImage: 'repeating-linear-gradient(transparent, transparent 23px, var(--divider) 23px, var(--divider) 24px)',
+                  backgroundImage: 'repeating-linear-gradient(transparent, transparent 23px, var(--border) 23px, var(--border) 24px)',
                 }}
               />
             </div>
           </div>
 
-          {/* 2. TODAY'S SCHEDULE BOX (6:00 AM to 10:00 PM) */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-              }}
-            >
-              TODAY&apos;S SCHEDULE
-            </div>
-
-            <div style={{ padding: '8px 12px', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>TODAY&apos;S SCHEDULE</div>
+            <div style={{ padding: 'var(--space-2) var(--space-3)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
               {SCHEDULE_HOURS.map(hour => {
                 const val = (sheetData.schedule && sheetData.schedule[hour]) || '';
                 return (
@@ -996,17 +858,17 @@ export function PlanScreen({
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 6,
-                      borderBottom: '1px solid var(--surface-border)',
-                      paddingBottom: 2,
+                      gap: 'var(--space-2)',
+                      borderBottom: '1px solid var(--border)',
+                      minHeight: 'var(--tap-min)',
                     }}
                   >
                     <span
                       style={{
-                        fontSize: 10,
-                        fontFamily: 'monospace',
+                        fontSize: 'var(--text-xs)',
+                        fontFamily: 'var(--font-mono)',
                         color: 'var(--text-muted)',
-                        width: 58,
+                        width: 66,
                         flexShrink: 0,
                         textAlign: 'right',
                       }}
@@ -1024,19 +886,19 @@ export function PlanScreen({
                         background: 'transparent',
                         border: 'none',
                         color: 'var(--text-primary)',
-                        fontSize: 12,
-                        outline: 'none',
-                        padding: '2px 4px',
+                        fontSize: 'var(--text-sm)',
+                        padding: 'var(--space-1)',
                       }}
                     />
                     {val && (
                       <button
                         type="button"
                         onClick={() => handleClearScheduleHour(hour)}
-                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2 }}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 'var(--space-1)' }}
                         title="Clear slot"
+                        aria-label={`Clear ${hour}`}
                       >
-                        <X size={11} />
+                        <X size={14} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -1046,48 +908,25 @@ export function PlanScreen({
           </div>
         </div>
 
-        {/* ── COLUMN 2: GOALS, NEED TO CALL, ERRANDS TO RUN, MASTER TO DO ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* 1. GOALS BOX (Top 3 Must-Dos) */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-            >
-              <Star size={12} style={{ color: 'var(--accent)', fill: 'var(--accent)' }} />
+        {/* COLUMN 2: GOALS, CALLS, ERRANDS, TO DO */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>
+              <Star size={14} style={{ color: 'var(--accent)', fill: 'var(--accent)' }} aria-hidden="true" />
               <span>GOALS (TOP 3)</span>
             </div>
 
-            <div style={{ padding: '8px 10px', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {goalTasks.length === 0 ? (
-                <div style={{ padding: '6px 0', fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
+                <div style={{ padding: 'var(--space-2) 0', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
                   No top goals set for today (max 3)
                 </div>
               ) : (
-                goalTasks.map(t => renderTaskItem(t))
+                <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  {goalTasks.map(t => renderTaskItem(t))}
+                </div>
               )}
 
-              {/* Quick Goal Input with Time & Priority at Bottom */}
               {goalTasks.length < 3 && (
                 <form
                   onSubmit={e => {
@@ -1100,46 +939,41 @@ export function PlanScreen({
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 6,
-                    marginTop: 4,
-                    borderTop: '1px dashed var(--surface-border-bright)',
-                    paddingTop: 6,
+                    gap: 'var(--space-2)',
+                    marginTop: 'var(--space-1)',
+                    borderTop: '1px dashed var(--border-strong)',
+                    paddingTop: 'var(--space-2)',
                   }}
                 >
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                     <input
                       type="text"
                       value={newGoalTitle}
                       onChange={e => setNewGoalTitle(e.target.value)}
                       onFocus={handleUserTyping}
                       placeholder="+ Add Must-Do Goal..."
-                      style={{ flex: 1, background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                      className="v-input"
+                      style={{ flex: 1 }}
                     />
-                    <button
-                      type="submit"
-                      disabled={!newGoalTitle.trim()}
-                      className="v-pill-btn v-pill-btn-primary"
-                      style={{ padding: '3px 10px', fontSize: 10 }}
-                    >
+                    <button type="submit" disabled={!newGoalTitle.trim()} className="v-pill-btn v-pill-btn-primary">
                       Add
                     </button>
                   </div>
 
-                  {/* Time and Priority Picker at bottom of goal creator */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                    <div style={{ display: 'flex', gap: 2 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
                       {QUICK_TIMES.slice(0, 4).map(m => (
                         <button
                           key={m}
                           type="button"
                           onClick={() => setNewGoalTime(m)}
                           style={{
-                            fontSize: 9,
-                            padding: '1px 4px',
-                            borderRadius: 3,
-                            border: newGoalTime === m ? '1px solid var(--accent)' : '1px solid var(--surface-border)',
-                            background: newGoalTime === m ? 'var(--accent)' : 'var(--surface-elevated)',
-                            color: newGoalTime === m ? 'var(--ink)' : 'var(--text-secondary)',
+                            fontSize: 'var(--text-xs)',
+                            padding: '4px 8px',
+                            borderRadius: 'var(--radius-sm)',
+                            border: newGoalTime === m ? '1px solid var(--accent)' : '1px solid var(--border)',
+                            background: newGoalTime === m ? 'var(--accent)' : 'var(--surface-2)',
+                            color: newGoalTime === m ? 'var(--accent-contrast)' : 'var(--text-secondary)',
                             cursor: 'pointer',
                           }}
                         >
@@ -1147,19 +981,19 @@ export function PlanScreen({
                         </button>
                       ))}
                     </div>
-                    <div style={{ display: 'flex', gap: 2 }}>
+                    <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
                       {(['High', 'Medium', 'Low'] as PriorityLevel[]).map(lvl => (
                         <button
                           key={lvl}
                           type="button"
                           onClick={() => setNewGoalPriority(lvl)}
                           style={{
-                            fontSize: 9,
-                            padding: '1px 4px',
-                            borderRadius: 3,
-                            border: newGoalPriority === lvl ? '1px solid var(--accent)' : '1px solid var(--surface-border)',
-                            background: newGoalPriority === lvl ? 'var(--accent)' : 'var(--surface-elevated)',
-                            color: newGoalPriority === lvl ? 'var(--ink)' : 'var(--text-secondary)',
+                            fontSize: 'var(--text-xs)',
+                            padding: '4px 8px',
+                            borderRadius: 'var(--radius-sm)',
+                            border: newGoalPriority === lvl ? '1px solid var(--accent)' : '1px solid var(--border)',
+                            background: newGoalPriority === lvl ? 'var(--accent)' : 'var(--surface-2)',
+                            color: newGoalPriority === lvl ? 'var(--accent-contrast)' : 'var(--text-secondary)',
                             cursor: 'pointer',
                           }}
                         >
@@ -1173,37 +1007,13 @@ export function PlanScreen({
             </div>
           </div>
 
-          {/* 2. NEED TO CALL BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-            >
-              <Phone size={12} />
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>
+              <Phone size={14} aria-hidden="true" />
               <span>NEED TO CALL</span>
             </div>
 
-            <div style={{ padding: '8px 10px', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {callTasks.map(t => renderTaskItem(t))}
 
               <form
@@ -1214,7 +1024,7 @@ export function PlanScreen({
                     setNewCallTitle('');
                   }, e.currentTarget);
                 }}
-                style={{ display: 'flex', gap: 6, marginTop: 4, borderTop: '1px dashed var(--surface-border-bright)', paddingTop: 6 }}
+                style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-1)', borderTop: '1px dashed var(--border-strong)', paddingTop: 'var(--space-2)' }}
               >
                 <input
                   type="text"
@@ -1222,46 +1032,23 @@ export function PlanScreen({
                   onChange={e => setNewCallTitle(e.target.value)}
                   onFocus={handleUserTyping}
                   placeholder="+ Add person to call..."
-                  style={{ flex: 1, background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                  className="v-input"
+                  style={{ flex: 1 }}
                 />
-                <button type="submit" disabled={!newCallTitle.trim()} style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer' }}>
-                  <Plus size={14} />
+                <button type="submit" disabled={!newCallTitle.trim()} className="v-circle-btn" aria-label="Add call">
+                  <Plus size={16} aria-hidden="true" />
                 </button>
               </form>
             </div>
           </div>
 
-          {/* 3. ERRANDS TO RUN BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-            >
-              <ShoppingBag size={12} />
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>
+              <ShoppingBag size={14} aria-hidden="true" />
               <span>ERRANDS TO RUN</span>
             </div>
 
-            <div style={{ padding: '8px 10px', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {errandTasks.map(t => renderTaskItem(t))}
 
               <form
@@ -1272,7 +1059,7 @@ export function PlanScreen({
                     setNewErrandTitle('');
                   }, e.currentTarget);
                 }}
-                style={{ display: 'flex', gap: 6, marginTop: 4, borderTop: '1px dashed var(--surface-border-bright)', paddingTop: 6 }}
+                style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-1)', borderTop: '1px dashed var(--border-strong)', paddingTop: 'var(--space-2)' }}
               >
                 <input
                   type="text"
@@ -1280,55 +1067,33 @@ export function PlanScreen({
                   onChange={e => setNewErrandTitle(e.target.value)}
                   onFocus={handleUserTyping}
                   placeholder="+ Add errand to run..."
-                  style={{ flex: 1, background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                  className="v-input"
+                  style={{ flex: 1 }}
                 />
-                <button type="submit" disabled={!newErrandTitle.trim()} style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer' }}>
-                  <Plus size={14} />
+                <button type="submit" disabled={!newErrandTitle.trim()} className="v-circle-btn" aria-label="Add errand">
+                  <Plus size={16} aria-hidden="true" />
                 </button>
               </form>
             </div>
           </div>
 
-          {/* 4. MASTER TO DO BOX (The Main Daily Task List) */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-            >
-              <ListTodo size={13} />
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>
+              <ListTodo size={14} aria-hidden="true" />
               <span>TO DO</span>
             </div>
 
-            <div style={{ padding: '8px 10px', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
               {todoTasks.length === 0 ? (
-                <div style={{ padding: '12px 0', fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
+                <div style={{ padding: 'var(--space-3) 0', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
                   No tasks on to-do list. Add below or configure details.
                 </div>
               ) : (
-                todoTasks.map(t => renderTaskItem(t))
+                <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                  {todoTasks.map(t => renderTaskItem(t))}
+                </div>
               )}
 
-              {/* ── QUICK TO-DO CREATION BOX WITH TIME & HARD/MEDIUM/LOW AT BOTTOM ── */}
               <form
                 onSubmit={e => {
                   e.preventDefault();
@@ -1340,48 +1105,43 @@ export function PlanScreen({
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
-                  marginTop: 6,
-                  borderTop: '1px dashed var(--surface-border-bright)',
-                  paddingTop: 8,
+                  gap: 'var(--space-2)',
+                  marginTop: 'var(--space-1)',
+                  borderTop: '1px dashed var(--border-strong)',
+                  paddingTop: 'var(--space-3)',
                 }}
               >
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                   <input
                     type="text"
                     value={newTodoTitle}
                     onChange={e => setNewTodoTitle(e.target.value)}
                     onFocus={handleUserTyping}
                     placeholder="+ Add new task to daily to-do..."
-                    style={{ flex: 1, background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                    className="v-input"
+                    style={{ flex: 1 }}
                   />
-                  <button
-                    type="submit"
-                    disabled={!newTodoTitle.trim()}
-                    className="v-pill-btn v-pill-btn-primary"
-                    style={{ padding: '3px 12px', fontSize: 11 }}
-                  >
+                  <button type="submit" disabled={!newTodoTitle.trim()} className="v-pill-btn v-pill-btn-primary">
                     Add
                   </button>
                 </div>
 
-                {/* Quick Time and Hard/Med/Low Pickers */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                    <span style={{ fontSize: 9, color: 'var(--text-muted)', marginRight: 2 }}>Time:</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Time:</span>
                     {QUICK_TIMES.map(m => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => setNewTodoTime(m)}
                         style={{
-                          fontSize: 9,
-                          fontWeight: 700,
-                          padding: '2px 5px',
-                          borderRadius: 4,
-                          border: newTodoTime === m ? '1px solid var(--accent)' : '1px solid var(--surface-border)',
-                          background: newTodoTime === m ? 'var(--accent)' : 'var(--surface-elevated)',
-                          color: newTodoTime === m ? 'var(--ink)' : 'var(--text-secondary)',
+                          fontSize: 'var(--text-xs)',
+                          fontWeight: 600,
+                          padding: '4px 8px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: newTodoTime === m ? '1px solid var(--accent)' : '1px solid var(--border)',
+                          background: newTodoTime === m ? 'var(--accent)' : 'var(--surface-2)',
+                          color: newTodoTime === m ? 'var(--accent-contrast)' : 'var(--text-secondary)',
                           cursor: 'pointer',
                         }}
                       >
@@ -1390,34 +1150,24 @@ export function PlanScreen({
                     ))}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                    <span style={{ fontSize: 9, color: 'var(--text-muted)', marginRight: 2 }}>Difficulty:</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Difficulty:</span>
                     {(['High', 'Medium', 'Low'] as PriorityLevel[]).map(lvl => {
                       const label = lvl === 'High' ? 'Hard' : lvl;
                       const isSelected = newTodoPriority === lvl;
-                      const color = isSelected
-                        ? (lvl === 'High' ? 'var(--ink)' : 'var(--text-primary)')
-                        : 'var(--text-secondary)';
-                      const bgColor = isSelected
-                        ? (lvl === 'High' ? 'var(--accent)' : lvl === 'Medium' ? 'var(--accent-glow)' : 'var(--surface-hover)')
-                        : 'var(--surface-elevated)';
-                      const borderColor = isSelected
-                        ? (lvl === 'High' ? 'var(--accent)' : 'var(--surface-border-bright)')
-                        : 'var(--surface-border)';
-
                       return (
                         <button
                           key={lvl}
                           type="button"
                           onClick={() => setNewTodoPriority(lvl)}
                           style={{
-                            fontSize: 9,
-                            fontWeight: 700,
-                            padding: '2px 6px',
-                            borderRadius: 4,
-                            border: `1px solid ${borderColor}`,
-                            background: bgColor,
-                            color,
+                            fontSize: 'var(--text-xs)',
+                            fontWeight: 600,
+                            padding: '4px 8px',
+                            borderRadius: 'var(--radius-sm)',
+                            border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border)',
+                            background: isSelected ? (lvl === 'High' ? 'var(--accent)' : 'var(--accent-muted)') : 'var(--surface-2)',
+                            color: isSelected ? (lvl === 'High' ? 'var(--accent-contrast)' : 'var(--accent)') : 'var(--text-secondary)',
                             cursor: 'pointer',
                           }}
                         >
@@ -1432,285 +1182,113 @@ export function PlanScreen({
           </div>
         </div>
 
-        {/* ── COLUMN 3: MEALS, WATER & EXERCISE ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* 1. BREAKFAST BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 5,
-              }}
-            >
-              <Coffee size={12} />
+        {/* COLUMN 3: MEALS, WATER & EXERCISE */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>
+              <Coffee size={14} aria-hidden="true" />
               <span>BREAKFAST</span>
             </div>
-            <div style={{ padding: '8px 12px', background: 'var(--surface)' }}>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)' }}>
               <input
                 type="text"
                 value={sheetData.breakfast || ''}
                 onChange={e => saveSheetData({ breakfast: e.target.value })}
                 onFocus={handleUserTyping}
                 placeholder="e.g. Eggs, toast & avocado"
-                style={{ width: '100%', background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                className="v-input"
+                style={{ border: 'none', padding: 0, minHeight: 'var(--tap-min)' }}
               />
             </div>
           </div>
 
-          {/* 2. LUNCH BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 5,
-              }}
-            >
-              <Utensils size={12} />
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>
+              <Utensils size={14} aria-hidden="true" />
               <span>LUNCH</span>
             </div>
-            <div style={{ padding: '8px 12px', background: 'var(--surface)' }}>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)' }}>
               <input
                 type="text"
                 value={sheetData.lunch || ''}
                 onChange={e => saveSheetData({ lunch: e.target.value })}
                 onFocus={handleUserTyping}
                 placeholder="e.g. Chicken bowl & salad"
-                style={{ width: '100%', background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                className="v-input"
+                style={{ border: 'none', padding: 0, minHeight: 'var(--tap-min)' }}
               />
             </div>
           </div>
 
-          {/* 3. DINNER BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-              }}
-            >
-              DINNER
-            </div>
-            <div style={{ padding: '8px 12px', background: 'var(--surface)' }}>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>DINNER</div>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)' }}>
               <input
                 type="text"
                 value={sheetData.dinner || ''}
                 onChange={e => saveSheetData({ dinner: e.target.value })}
                 onFocus={handleUserTyping}
                 placeholder="e.g. Grilled salmon & rice"
-                style={{ width: '100%', background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                className="v-input"
+                style={{ border: 'none', padding: 0, minHeight: 'var(--tap-min)' }}
               />
             </div>
           </div>
 
-          {/* 4. SNACKS BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-              }}
-            >
-              SNACKS
-            </div>
-            <div style={{ padding: '8px 12px', background: 'var(--surface)' }}>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>SNACKS</div>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)' }}>
               <input
                 type="text"
                 value={sheetData.snacks || ''}
                 onChange={e => saveSheetData({ snacks: e.target.value })}
                 onFocus={handleUserTyping}
                 placeholder="e.g. Protein shake, fruit"
-                style={{ width: '100%', background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}
+                className="v-input"
+                style={{ border: 'none', padding: 0, minHeight: 'var(--tap-min)' }}
               />
             </div>
           </div>
 
-          {/* 5. WATER TRACKER BOX (10 Glass Tumbler Cups) */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-            >
-              <span>WATER ({sheetData.waterGlasses || 0}/10)</span>
-            </div>
-
-            <div style={{ padding: '12px 10px', background: 'var(--surface)' }}>
-              {/* Row 1: Cups 1 to 5 */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, marginBottom: 8 }}>
-                {[1, 2, 3, 4, 5].map(num => {
-                  const isFilled = (sheetData.waterGlasses || 0) >= num;
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleToggleWater(num)}
-                      style={{
-                        height: 42,
-                        clipPath: 'polygon(10% 0%, 90% 0%, 80% 100%, 20% 100%)', // realistic tumbler cup silhouette
-                        borderRadius: '2px 2px 4px 4px',
-                        border: `1.5px solid ${isFilled ? 'var(--accent)' : 'var(--surface-border-bright)'}`,
-                        background: isFilled ? 'var(--accent)' : 'var(--surface-elevated)',
-                        color: isFilled ? 'var(--ink)' : 'var(--text-secondary)',
-                        fontSize: 11,
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease',
-                        boxShadow: isFilled ? '0 0 10px var(--accent-glow)' : 'none',
-                      }}
-                      title={`Glass ${num} - click to toggle`}
-                    >
-                      {num}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Row 2: Cups 6 to 10 */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
-                {[6, 7, 8, 9, 10].map(num => {
-                  const isFilled = (sheetData.waterGlasses || 0) >= num;
-                  return (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleToggleWater(num)}
-                      style={{
-                        height: 42,
-                        clipPath: 'polygon(10% 0%, 90% 0%, 80% 100%, 20% 100%)',
-                        borderRadius: '2px 2px 4px 4px',
-                        border: `1.5px solid ${isFilled ? 'var(--accent)' : 'var(--surface-border-bright)'}`,
-                        background: isFilled ? 'var(--accent)' : 'var(--surface-elevated)',
-                        color: isFilled ? 'var(--ink)' : 'var(--text-secondary)',
-                        fontSize: 11,
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'all 0.15s ease',
-                        boxShadow: isFilled ? '0 0 10px var(--accent-glow)' : 'none',
-                      }}
-                      title={`Glass ${num} - click to toggle`}
-                    >
-                      {num}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>WATER ({sheetData.waterGlasses || 0}/10)</div>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)', display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 'var(--space-2)' }}>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => {
+                const isFilled = (sheetData.waterGlasses || 0) >= num;
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => handleToggleWater(num)}
+                    style={{
+                      height: 44,
+                      clipPath: 'polygon(10% 0%, 90% 0%, 80% 100%, 20% 100%)',
+                      borderRadius: '2px 2px 4px 4px',
+                      border: `1.5px solid ${isFilled ? 'var(--accent)' : 'var(--border-strong)'}`,
+                      background: isFilled ? 'var(--accent)' : 'var(--surface-2)',
+                      color: isFilled ? 'var(--accent-contrast)' : 'var(--text-secondary)',
+                      fontSize: 'var(--text-xs)',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'transform var(--dur-press) var(--ease-out)',
+                    }}
+                    title={`Glass ${num} - click to toggle`}
+                    aria-label={`Water glass ${num}`}
+                    aria-pressed={isFilled}
+                  >
+                    {num}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* 6. EXERCISE BOX */}
-          <div
-            className="v-card"
-            style={{
-              padding: 0,
-              borderRadius: 14,
-              border: '1.5px solid var(--surface-border-bright)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                background: 'var(--surface-elevated)',
-                color: 'var(--text-primary)',
-                padding: '6px 12px',
-                fontSize: 11,
-                fontWeight: 900,
-                letterSpacing: '0.12em',
-                textAlign: 'center',
-                borderBottom: '1.5px solid var(--surface-border-bright)',
-              }}
-            >
-              EXERCISE
-            </div>
-            <div style={{ padding: '8px 12px', background: 'var(--surface)' }}>
+          <div className="v-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={boxHeaderStyle}>EXERCISE</div>
+            <div style={{ padding: 'var(--space-3)', background: 'var(--surface)' }}>
               <textarea
                 value={sheetData.exercise || ''}
                 onChange={e => saveSheetData({ exercise: e.target.value })}
@@ -1722,8 +1300,7 @@ export function PlanScreen({
                   background: 'transparent',
                   border: 'none',
                   color: 'var(--text-primary)',
-                  fontSize: 12,
-                  outline: 'none',
+                  fontSize: 'var(--text-sm)',
                   resize: 'vertical',
                   fontFamily: 'inherit',
                 }}

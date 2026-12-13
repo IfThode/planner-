@@ -76,24 +76,17 @@ export function DayPlannerScreen({ currentDate, onChangeDate, isPhone }: Props) 
       {previewUrl && (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label="Image preview"
+          className="v-modal-backdrop"
           onClick={() => setPreviewUrl(null)}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 90,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: 16,
-            background: 'rgba(24, 32, 25, 0.42)',
-            cursor: 'zoom-out',
-          }}
+          style={{ zIndex: 90, cursor: 'zoom-out' }}
         >
           <div
-            className="sage-media-frame"
+            className="v-modal-dialog sage-media-frame"
             onClick={e => e.stopPropagation()}
             style={{
-              padding: 8,
-              borderRadius: 16,
-              background: 'var(--sage-bg)',
-              boxShadow: 'var(--shadow-spatial)',
+              padding: 'var(--space-2)',
               cursor: 'default',
             }}
           >
@@ -103,7 +96,7 @@ export function DayPlannerScreen({ currentDate, onChangeDate, isPhone }: Props) 
               style={{
                 maxWidth: 'min(90vw, 900px)',
                 maxHeight: '85dvh',
-                borderRadius: 10,
+                borderRadius: 'var(--radius-md)',
                 display: 'block',
               }}
             />

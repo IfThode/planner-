@@ -26,6 +26,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { WeekOption } from '@/lib/plan/weeklyPlanUtils';
+import { useCardTilt } from '@/lib/hooks/useCardTilt';
 import styles from './FullScreenDailyGraphModal.module.css';
 
 interface FullScreenDailyGraphModalProps {
@@ -81,6 +82,11 @@ export function FullScreenDailyGraphModal({
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const tiltFocus = useCardTilt(6);
+  const tiltTasks = useCardTilt(6);
+  const tiltPomodoro = useCardTilt(6);
+  const tiltTop = useCardTilt(6);
 
   useEffect(() => {
     setPortalTarget(document.body);
@@ -182,22 +188,22 @@ export function FullScreenDailyGraphModal({
 
       <main className={styles.main}>
         <section className={styles.summary} aria-label="Weekly summary">
-          <div className={styles.metricCard}>
+          <div {...tiltFocus} className={`${styles.metricCard} ui-tilt-card`}>
             <Clock aria-hidden="true" />
             <span>FOCUS</span>
             <strong>{summary.hours}h</strong>
           </div>
-          <div className={styles.metricCard}>
+          <div {...tiltTasks} className={`${styles.metricCard} ui-tilt-card`}>
             <CheckCircle2 aria-hidden="true" />
             <span>TASKS</span>
             <strong>{summary.tasks}</strong>
           </div>
-          <div className={styles.metricCard}>
+          <div {...tiltPomodoro} className={`${styles.metricCard} ui-tilt-card`}>
             <Flame aria-hidden="true" />
             <span>POMODORO</span>
             <strong>{summary.pomodoros}</strong>
           </div>
-          <div className={styles.metricCard}>
+          <div {...tiltTop} className={`${styles.metricCard} ui-tilt-card`}>
             <Target aria-hidden="true" />
             <span>TOP DAY</span>
             <strong>{summary.peakLabel ? `${summary.peakLabel} · ${summary.peakHours}h` : `${summary.peakHours}h`}</strong>
@@ -286,31 +292,31 @@ export function FullScreenDailyGraphModal({
                   <AreaChart data={chartData} margin={{ top: 18, right: 20, left: isPhone ? -22 : -8, bottom: 4 }}>
                     <defs>
                       <linearGradient id="fullscreenFocusFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="4%" stopColor="var(--accent-color)" stopOpacity={0.3} />
-                        <stop offset="96%" stopColor="var(--accent-color)" stopOpacity={0.015} />
+                        <stop offset="4%" stopColor="var(--accent)" stopOpacity={0.3} />
+                        <stop offset="96%" stopColor="var(--accent)" stopOpacity={0.015} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 5" stroke="var(--surface-border)" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: isPhone ? 10 : 12 }} axisLine={{ stroke: 'var(--surface-border)' }} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: isPhone ? 10 : 12 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
                     <YAxis tick={{ fill: 'var(--text-muted)', fontSize: isPhone ? 10 : 12 }} axisLine={false} tickLine={false} unit="h" width={48} />
                     <Tooltip content={<FullScreenTooltip />} />
                     <Area
                       type="monotone"
                       dataKey="hours"
                       name="Focus hours"
-                      stroke="var(--accent-color)"
+                      stroke="var(--accent)"
                       strokeWidth={3}
                       fill="url(#fullscreenFocusFill)"
-                      activeDot={{ r: 6, fill: 'var(--accent-color)', stroke: 'var(--surface)', strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: 'var(--accent)', stroke: 'var(--surface)', strokeWidth: 2 }}
                     />
                   </AreaChart>
                 ) : (
                   <BarChart data={chartData} margin={{ top: 18, right: 20, left: isPhone ? -22 : -8, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 5" stroke="var(--surface-border)" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: isPhone ? 10 : 12 }} axisLine={{ stroke: 'var(--surface-border)' }} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: isPhone ? 10 : 12 }} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
                     <YAxis tick={{ fill: 'var(--text-muted)', fontSize: isPhone ? 10 : 12 }} axisLine={false} tickLine={false} allowDecimals={false} width={48} />
                     <Tooltip content={<FullScreenTooltip />} />
-                    <Bar dataKey="tasks" name="Completed tasks" fill="var(--accent-color)" radius={[7, 7, 0, 0]} maxBarSize={88} />
+                    <Bar dataKey="tasks" name="Completed tasks" fill="var(--accent)" radius={[7, 7, 0, 0]} maxBarSize={88} />
                   </BarChart>
                 )}
               </ResponsiveContainer>

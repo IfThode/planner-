@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { db } from '@/lib/db';
 import { syncEngine } from '@/lib/sync/syncEngine';
+import { useCardTilt } from '@/lib/hooks/useCardTilt';
 import styles from './AnalyticsScreen.module.css';
 import {
   ResponsiveContainer, ComposedChart, BarChart, Bar, Line,
@@ -11,7 +12,7 @@ import {
 import {
   Clock, CheckCircle2, Flame, Target, TrendingUp,
   Maximize2, Minimize2, Calendar, ChevronDown, ChevronUp,
-  Trophy, Medal, Award, Star, BarChart3, Layers, ChevronLeft, ChevronRight,
+  Trophy, Medal, Award, BarChart3, Layers, ChevronLeft, ChevronRight,
   RotateCcw
 } from 'lucide-react';
 import {
@@ -43,41 +44,91 @@ export interface RankedDay extends DayBreakdown {
   hasData: boolean;
 }
 
+function MetricTiltCard({
+  label,
+  value,
+  sub,
+  icon,
+  isPhone,
+}: {
+  label: string;
+  value: string | number;
+  sub: string;
+  icon: React.ReactNode;
+  isPhone: boolean;
+}) {
+  const tilt = useCardTilt(6);
+  return (
+    <div
+      {...tilt}
+      className="v-card v-card--interactive ui-tilt-card"
+      style={{
+        padding: isPhone ? 'var(--space-4)' : 'var(--space-6)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-2)',
+        borderLeft: '4px solid var(--accent)',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--accent)' }}>
+        {icon}
+        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+          {label}
+        </span>
+      </div>
+      <div
+        className="font-bloody"
+        style={{
+          fontSize: isPhone ? 'var(--text-xl)' : 'var(--text-2xl)',
+          fontWeight: 700,
+          color: 'var(--text-primary)',
+          lineHeight: 'var(--leading-tight)',
+        }}
+      >
+        {value}
+      </div>
+      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+        {sub}
+      </div>
+    </div>
+  );
+}
+
 const GlassTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null;
   return (
     <div
       style={{
         background: 'var(--surface)',
-        border: '1.5px solid var(--sage-border-strong)',
-        borderRadius: 12,
-        padding: '12px 16px',
-        boxShadow: 'var(--shadow-spatial)',
+        border: '1px solid var(--border-strong)',
+        borderRadius: 'var(--radius-md)',
+        padding: 'var(--space-3) var(--space-4)',
+        boxShadow: 'var(--shadow-lg)',
         color: 'var(--text-primary)',
         minWidth: 150,
       }}
     >
-      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>
+      <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>
         {label}
       </div>
       {payload.map((p: any, i: number) => (
         <div
           key={i}
           style={{
-            fontSize: 13,
-            fontWeight: 700,
+            fontSize: 'var(--text-sm)',
+            fontWeight: 600,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: 12,
-            marginTop: 3,
+            gap: 'var(--space-3)',
+            marginTop: 'var(--space-1)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: p.color }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <span style={{ width: 8, height: 8, borderRadius: 'var(--radius-pill)', background: p.color }} />
             <span style={{ color: 'var(--text-secondary)' }}>{p.name}:</span>
           </div>
-          <span style={{ color: p.color, fontFamily: 'monospace', fontSize: 14 }}>
+          <span style={{ color: p.color, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-sm)' }}>
             {p.value}
           </span>
         </div>
@@ -87,24 +138,20 @@ const GlassTooltip = ({ active, payload, label }: any) => {
 };
 
 export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
-  // Active timeframe selection
   const [activeTab, setActiveTab] = useState<TimeframeMode>('days');
   const [isSectionOpen, setIsSectionOpen] = useState<boolean>(true);
   const [isExpandedGraphs, setIsExpandedGraphs] = useState<boolean>(true);
 
-  // Week navigation state for daily graph & daily ranking
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
   const initialMonday = useMemo(() => getWeekBounds(todayStr).startDate, [todayStr]);
   const [selectedWeekStart, setSelectedWeekStart] = useState<string>(initialMonday);
   const [availableWeeks, setAvailableWeeks] = useState<WeekOption[]>([]);
   const [isFullScreenGraph, setIsFullScreenGraph] = useState<boolean>(false);
 
-  // Ranking sub-tab: 'weekly' or 'daily'
   const [rankingSubTab, setRankingSubTab] = useState<'weekly' | 'daily'>('weekly');
   const [dailyRankingScope, setDailyRankingScope] = useState<'week' | 'all_time'>('week');
   const [dailyRankingWeekStart, setDailyRankingWeekStart] = useState<string>(initialMonday);
 
-  // Expanded state for individual days in the daily list
   const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
 
   const [chartData, setChartData] = useState<any[]>([]);
@@ -123,7 +170,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
     const allLogs = await db.timeLogs.filter(l => !l.deleted).toArray();
     const allTasks = await db.tasks.filter(t => !t.deleted).toArray();
 
-    // 1. Compute available weeks from all actual stored dates
     const recordedDates = Array.from(
       new Set([...allLogs.map(l => l.date), ...allTasks.map(t => t.date), todayStr])
     ).filter(Boolean);
@@ -132,7 +178,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
 
     const now = new Date();
 
-    // 2. Compute All-Time Top Days (across entire stored history)
     const allUniqueDates = Array.from(new Set([...allLogs.map(l => l.date), ...allTasks.map(t => t.date)])).filter(Boolean);
     const historicalDays: DayBreakdown[] = allUniqueDates.map(iso => {
       const dayLogs = allLogs.filter(l => l.date === iso);
@@ -193,7 +238,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
     });
     setAllTimeTopDays(rankedAllTime);
 
-    // 3. Generate Daily Breakdowns for the selected week
     const currentWeekStart = activeTab === 'days' ? selectedWeekStart : initialMonday;
     const weekDates = getDaysInWeek(currentWeekStart);
 
@@ -239,19 +283,16 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
       };
     });
 
-    // Requirement 1 & 2: order should be current/latest day FIRST for display list
     const orderedForDisplay = [...weekDaysList].sort((a, b) => b.date.localeCompare(a.date));
     setDailyBreakdowns(orderedForDisplay);
 
-    // 4. Aggregate chart data depending on activeTab
     let points: { label: string; dateKeys: string[] }[] = [];
 
     if (activeTab === 'days') {
-      // 7 days of the selected week in chronological order for graph (Mon -> Sun)
       points = weekDaysList.map(d => {
         const parts = d.dayName.split(' ');
         const dayShort = parts[0]?.slice(0, 3) || 'DAY';
-        const dateShort = d.date.slice(5); // MM-DD
+        const dateShort = d.date.slice(5);
         return {
           label: `${dayShort} (${dateShort})`,
           dateKeys: [d.date],
@@ -282,7 +323,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
         points.push({ label: monthStr, dateKeys: daysInMonth });
       }
     } else {
-      // Year view
       for (let i = 2; i >= 0; i--) {
         const year = now.getFullYear() - i;
         const yearDays: string[] = [];
@@ -350,7 +390,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
     return () => unsubscribe();
   }, [activeTab, selectedWeekStart]);
 
-  // Tab click handler
   const handleTabClick = (tab: TimeframeMode | 'daily_ranking') => {
     if (tab === 'daily_ranking') {
       setActiveTab('ranking');
@@ -376,14 +415,11 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
     }
   };
 
-  // Weekly Ranking calculation (Top productive days in the past 7 days)
   const weeklyRanking = useMemo(() => {
-    // Take past 7 days, sorted by hours then tasks
     const last7 = dailyBreakdowns.slice(0, 7);
     return [...last7].sort((a, b) => b.hours - a.hours || b.completedTasks - a.completedTasks);
   }, [dailyBreakdowns]);
 
-  // Daily Ranking calculation for the selected week
   const [dailyRankingDays, setDailyRankingDays] = useState<RankedDay[]>([]);
   useEffect(() => {
     async function loadDailyRankingWeek() {
@@ -432,7 +468,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
         };
       });
 
-      // Sort descending by hours, then completed tasks
       const sorted = [...daysList].sort((a, b) => b.hours - a.hours || b.completedTasks - a.completedTasks);
       let rank = 1;
       const ranked: RankedDay[] = sorted.map((day, idx, arr) => {
@@ -456,7 +491,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
     loadDailyRankingWeek();
   }, [dailyRankingWeekStart]);
 
-  // Week navigation index calculations
   const currentWeekIdx = availableWeeks.findIndex(w => w.startDate === selectedWeekStart);
   const canGoPrevWeek = currentWeekIdx < availableWeeks.length - 1;
   const canGoNextWeek = currentWeekIdx > 0;
@@ -484,29 +518,25 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
       label: 'HOURS TAKEN',
       value: `${summary.hours}h`,
       sub: 'Total focused work',
-      icon: <Clock size={20} />,
-      color: 'var(--text-primary)',
+      icon: <Clock size={18} aria-hidden="true" />,
     },
     {
       label: 'TASKS COMPLETED',
       value: summary.tasks,
       sub: `${summary.completion}% completion rate`,
-      icon: <CheckCircle2 size={20} />,
-      color: 'var(--text-primary)',
+      icon: <CheckCircle2 size={18} aria-hidden="true" />,
     },
     {
       label: 'POMODORO SESSIONS',
       value: `${summary.pomodoros} 🍅`,
       sub: '25m Focus blocks',
-      icon: <Flame size={20} />,
-      color: 'var(--text-primary)',
+      icon: <Flame size={18} aria-hidden="true" />,
     },
     {
       label: 'PEAK FOCUS',
       value: `${summary.peakHours}h`,
       sub: summary.peakLabel ? `On ${summary.peakLabel}` : 'Best period',
-      icon: <Target size={20} />,
-      color: 'var(--text-primary)',
+      icon: <Target size={18} aria-hidden="true" />,
     },
   ];
 
@@ -514,11 +544,9 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
   const chartHeightSecondary = isExpandedGraphs ? (isPhone ? 240 : 300) : (isPhone ? 160 : 200);
 
   const selectedWeekObj = availableWeeks.find(w => w.startDate === selectedWeekStart) || availableWeeks[0];
-  const dailyRankWeekObj = availableWeeks.find(w => w.startDate === dailyRankingWeekStart) || availableWeeks[0];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
-
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', width: '100%' }}>
       {/* ── 1. HEADER & CONTROLS ── */}
       <div className={`v-card ${styles.toolbar}`}>
         <div className={styles.toolbarTop}>
@@ -531,7 +559,7 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
               aria-label="Open full-screen analytics graph"
               aria-haspopup="dialog"
             >
-              <Maximize2 size={17} aria-hidden="true" />
+              <Maximize2 size={18} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -540,7 +568,7 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
               aria-label={isExpandedGraphs ? 'Compress analytics graphs' : 'Expand analytics graphs'}
               aria-pressed={isExpandedGraphs}
             >
-              {isExpandedGraphs ? <Minimize2 size={17} aria-hidden="true" /> : <Maximize2 size={17} aria-hidden="true" />}
+              {isExpandedGraphs ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -552,127 +580,98 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
             className={`v-pill-btn ${styles.viewButton}${activeTab === 'days' && isSectionOpen ? ' v-pill-btn-primary' : ''}`}
             aria-label="Daily analytics"
             aria-pressed={activeTab === 'days' && isSectionOpen}
-          ><Calendar size={17} aria-hidden="true" /></button>
+          ><Calendar size={18} aria-hidden="true" /></button>
           <button
             type="button"
             onClick={() => handleTabClick('weeks')}
             className={`v-pill-btn ${styles.viewButton}${activeTab === 'weeks' && isSectionOpen ? ' v-pill-btn-primary' : ''}`}
             aria-label="Weekly analytics"
             aria-pressed={activeTab === 'weeks' && isSectionOpen}
-          ><Layers size={17} aria-hidden="true" /></button>
+          ><Layers size={18} aria-hidden="true" /></button>
           <button
             type="button"
             onClick={() => handleTabClick('months')}
             className={`v-pill-btn ${styles.viewButton}${activeTab === 'months' && isSectionOpen ? ' v-pill-btn-primary' : ''}`}
             aria-label="Monthly analytics"
             aria-pressed={activeTab === 'months' && isSectionOpen}
-          ><BarChart3 size={17} aria-hidden="true" /></button>
+          ><BarChart3 size={18} aria-hidden="true" /></button>
           <button
             type="button"
             onClick={() => handleTabClick('year')}
             className={`v-pill-btn ${styles.viewButton}${activeTab === 'year' && isSectionOpen ? ' v-pill-btn-primary' : ''}`}
             aria-label="Yearly analytics"
             aria-pressed={activeTab === 'year' && isSectionOpen}
-          ><Award size={17} aria-hidden="true" /></button>
+          ><Award size={18} aria-hidden="true" /></button>
           <button
             type="button"
             onClick={() => handleTabClick('ranking')}
             className={`v-pill-btn ${styles.viewButton}${activeTab === 'ranking' && rankingSubTab === 'weekly' && isSectionOpen ? ' v-pill-btn-primary' : ''}`}
             aria-label="Weekly ranking"
             aria-pressed={activeTab === 'ranking' && rankingSubTab === 'weekly' && isSectionOpen}
-          ><Trophy size={17} aria-hidden="true" /></button>
+          ><Trophy size={18} aria-hidden="true" /></button>
           <button
             type="button"
             onClick={() => handleTabClick('daily_ranking')}
             className={`v-pill-btn ${styles.viewButton}${activeTab === 'ranking' && rankingSubTab === 'daily' && isSectionOpen ? ' v-pill-btn-primary' : ''}`}
             aria-label="Daily ranking"
             aria-pressed={activeTab === 'ranking' && rankingSubTab === 'daily' && isSectionOpen}
-          ><Medal size={17} aria-hidden="true" /></button>
+          ><Medal size={18} aria-hidden="true" /></button>
         </div>
       </div>
 
-      {/* ── 3. FOUR SUMMARY METRIC CARDS ── */}
+      {/* ── 2. FOUR SUMMARY METRIC CARDS (3D TILT + TOUCH FALLBACK) ── */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: isPhone ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)',
-          gap: 14,
+          gridTemplateColumns: isPhone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))',
+          gap: 'var(--space-4)',
         }}
       >
         {cards.map(c => (
-          <div
+          <MetricTiltCard
             key={c.label}
-            className="v-card"
-            style={{
-              padding: isPhone ? '16px 14px' : '20px 22px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              borderLeft: `4px solid ${c.color}`,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: c.color }}>
-              {c.icon}
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-                {c.label}
-              </span>
-            </div>
-            <div
-              className="font-bloody"
-              style={{
-                fontSize: isPhone ? 26 : 32,
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                lineHeight: 1.1,
-              }}
-            >
-              {c.value}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-              {c.sub}
-            </div>
-          </div>
+            label={c.label}
+            value={c.value}
+            sub={c.sub}
+            icon={c.icon}
+            isPhone={isPhone}
+          />
         ))}
       </div>
 
-      {/* ── 4. EXPANDABLE SECTION (COMPRESSED WHEN BUTTON CLICKED AGAIN) ── */}
+      {/* ── 3. EXPANDABLE SECTION ── */}
       {isSectionOpen && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-          {/* ── RANKING DASHBOARD (WEEKLY & DAILY RANKING TOGGLE) ── */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
           {activeTab === 'ranking' && (
             <div
               className="v-card"
               style={{
-                padding: isPhone ? '20px 16px' : '28px 32px',
+                padding: isPhone ? 'var(--space-4)' : 'var(--space-6)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 18,
-                border: '1.5px solid var(--surface-border-bright)',
-                boxShadow: 'var(--shadow-spatial)',
+                gap: 'var(--space-4)',
               }}
             >
-              {/* Ranking Header with Sub-Tabs */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
                   {rankingSubTab === 'weekly' ? (
-                    <Trophy size={26} style={{ color: 'var(--text-primary)' }} />
+                    <Trophy size={24} color="var(--accent)" aria-hidden="true" />
                   ) : (
-                    <Medal size={26} style={{ color: 'var(--text-primary)' }} />
+                    <Medal size={24} color="var(--accent)" aria-hidden="true" />
                   )}
                   <div>
                     <h2
                       className="font-bloody"
                       style={{
-                        fontSize: isPhone ? 22 : 28,
+                        fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)',
                         margin: 0,
                         color: 'var(--text-primary)',
-                        letterSpacing: '0.02em',
+                        lineHeight: 'var(--leading-tight)',
                       }}
                     >
                       {rankingSubTab === 'weekly' ? 'WEEKLY PRODUCTIVITY RANKING' : 'DAILY PRODUCTIVITY RANKING'}
                     </h2>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
                       {rankingSubTab === 'weekly'
                         ? 'Leaderboard of your most focused days in the past 7 days'
                         : 'Leaderboard of individual days across weeks with tie-breaking and historical navigation'}
@@ -680,32 +679,28 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                   </div>
                 </div>
 
-                {/* Sub-tab switcher */}
-                <div style={{ display: 'flex', gap: 6, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', padding: 4, borderRadius: 12 }}>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', background: 'var(--surface-2)', padding: 'var(--space-1)', borderRadius: 'var(--radius-md)' }}>
                   <button
                     type="button"
                     onClick={() => setRankingSubTab('weekly')}
-                    className={`v-pill-btn${rankingSubTab === 'weekly' ? ' v-pill-btn-primary' : ''}`}
-                    style={{ padding: 0, width: 40, minWidth: 40, height: 40 }}
+                    className={`v-pill-btn ${styles.iconButton}${rankingSubTab === 'weekly' ? ' v-pill-btn-primary' : ''}`}
                     aria-label="Weekly ranking"
                     aria-pressed={rankingSubTab === 'weekly'}
                   >
-                    <Trophy size={16} aria-hidden="true" />
+                    <Trophy size={17} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setRankingSubTab('daily')}
-                    className={`v-pill-btn${rankingSubTab === 'daily' ? ' v-pill-btn-primary' : ''}`}
-                    style={{ padding: 0, width: 40, minWidth: 40, height: 40 }}
+                    className={`v-pill-btn ${styles.iconButton}${rankingSubTab === 'daily' ? ' v-pill-btn-primary' : ''}`}
                     aria-label="Daily ranking"
                     aria-pressed={rankingSubTab === 'daily'}
                   >
-                    <Medal size={16} aria-hidden="true" />
+                    <Medal size={17} aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
-              {/* ── DAILY RANKING CONTROLS (Week selector & All-Time toggle) ── */}
               {rankingSubTab === 'daily' && (
                 <div
                   style={{
@@ -713,68 +708,54 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     flexWrap: 'wrap',
-                    gap: 10,
-                    padding: '12px 16px',
-                    borderRadius: 12,
-                    background: 'var(--sage-bg)',
-                    border: '1px solid var(--sage-border)',
+                    gap: 'var(--space-3)',
+                    padding: 'var(--space-3) var(--space-4)',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--surface-2)',
                   }}
                 >
-                  {/* Left: Scope Selector */}
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                     <button
                       type="button"
                       onClick={() => setDailyRankingScope('week')}
-                      className={`v-pill-btn${dailyRankingScope === 'week' ? ' v-pill-btn-primary' : ''}`}
-                      style={{ padding: 0, width: 40, minWidth: 40, height: 40 }}
+                      className={`v-pill-btn ${styles.iconButton}${dailyRankingScope === 'week' ? ' v-pill-btn-primary' : ''}`}
                       aria-label="Selected week"
                       aria-pressed={dailyRankingScope === 'week'}
                     >
-                      <Calendar size={16} aria-hidden="true" />
+                      <Calendar size={17} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setDailyRankingScope('all_time')}
-                      className={`v-pill-btn${dailyRankingScope === 'all_time' ? ' v-pill-btn-primary' : ''}`}
-                      style={{ padding: 0, width: 40, minWidth: 40, height: 40 }}
+                      className={`v-pill-btn ${styles.iconButton}${dailyRankingScope === 'all_time' ? ' v-pill-btn-primary' : ''}`}
                       aria-label="All-time top ten days"
                       aria-pressed={dailyRankingScope === 'all_time'}
                     >
-                      <Trophy size={16} aria-hidden="true" />
+                      <Trophy size={17} aria-hidden="true" />
                     </button>
                   </div>
 
-                  {/* Right: Week Navigator (when scope is 'week') */}
                   {dailyRankingScope === 'week' && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         onClick={() => handleDailyRankingShift(-1)}
                         disabled={!canGoPrevDailyRank}
-                        className="v-pill-btn"
-                        style={{ padding: 0, width: 40, minWidth: 40, height: 40, opacity: canGoPrevDailyRank ? 1 : 0.4 }}
+                        className={`v-pill-btn ${styles.iconButton}`}
                         aria-label="Previous week"
                       >
-                        <ChevronLeft size={16} aria-hidden="true" />
+                        <ChevronLeft size={17} aria-hidden="true" />
                       </button>
 
                       <select
                         value={dailyRankingWeekStart}
                         onChange={e => setDailyRankingWeekStart(e.target.value)}
                         aria-label="Choose ranking week"
-                        style={{
-                          padding: '5px 10px',
-                          borderRadius: 8,
-                          background: 'var(--surface)',
-                          color: 'var(--text-primary)',
-                          border: '1.5px solid var(--surface-border-bright)',
-                          fontSize: 12,
-                          fontWeight: 700,
-                          outline: 'none',
-                        }}
+                        className="v-input"
+                        style={{ width: 'auto' }}
                       >
                         {availableWeeks.map(w => (
-                          <option key={w.startDate} value={w.startDate} style={{ background: 'var(--surface)', color: 'var(--text-primary)' }}>
+                          <option key={w.startDate} value={w.startDate}>
                             {w.isCurrentWeek ? `⭐ Current: ${w.weekLabel}` : w.weekLabel}
                           </option>
                         ))}
@@ -784,21 +765,18 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                         type="button"
                         onClick={() => handleDailyRankingShift(1)}
                         disabled={!canGoNextDailyRank}
-                        className="v-pill-btn"
-                        style={{ padding: 0, width: 40, minWidth: 40, height: 40, opacity: canGoNextDailyRank ? 1 : 0.4 }}
+                        className={`v-pill-btn ${styles.iconButton}`}
                         aria-label="Next week"
                       >
-                        <ChevronRight size={16} aria-hidden="true" />
+                        <ChevronRight size={17} aria-hidden="true" />
                       </button>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Leaderboard Items */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
+              <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
                 {rankingSubTab === 'weekly' ? (
-                  // Weekly Ranking list
                   weeklyRanking.map((day, idx) => {
                     const rankIcons = ['🥇', '🥈', '🥉', '#4', '#5', '#6', '#7'];
                     const isTop3 = idx < 3;
@@ -808,78 +786,75 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                       <div
                         key={day.date}
                         style={{
-                          padding: '14px 18px',
-                          borderRadius: 14,
-                          background: isTop3 ? 'var(--sage-bg)' : 'var(--surface-elevated)',
-                          border: `1.5px solid ${isTop3 ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
+                          padding: 'var(--space-4)',
+                          borderRadius: 'var(--radius-md)',
+                          background: isTop3 ? 'var(--accent-muted)' : 'var(--surface-2)',
+                          border: `1px solid ${isTop3 ? 'var(--accent-border)' : 'transparent'}`,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           flexWrap: 'wrap',
-                          gap: 12,
+                          gap: 'var(--space-3)',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <span style={{ fontSize: 20, width: 28, textAlign: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                          <span style={{ fontSize: 'var(--text-lg)', width: 32, textAlign: 'center', fontWeight: 700 }}>
                             {rankIcons[idx] || `#${idx + 1}`}
                           </span>
                           <div>
-                            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
+                            <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
                               {day.dayName}
                             </div>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                               Peak Task: <strong>{day.peakTaskName}</strong> {day.peakTaskMinutes > 0 ? `(${day.peakTaskMinutes}m)` : ''}
                             </div>
                           </div>
                         </div>
 
-                        {/* Rank Metrics */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
                           <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'monospace' }}>
+                            <div style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                               {day.hours}h
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Hours Taken</div>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Hours Taken</div>
                           </div>
 
                           <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'monospace' }}>
+                            <div style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                               {day.completedTasks} / {day.totalTasks} ({completionPct}%)
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Tasks Done</div>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Tasks Done</div>
                           </div>
 
                           <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'monospace' }}>
+                            <div style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                               {day.pomodoros} 🍅
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Sessions</div>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Sessions</div>
                           </div>
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  // Daily Ranking List
                   (() => {
                     const listToRender = dailyRankingScope === 'week' ? dailyRankingDays : allTimeTopDays;
                     if (listToRender.length === 0 || !listToRender.some(d => d.hours > 0 || d.completedTasks > 0)) {
                       return (
                         <div
                           style={{
-                            padding: '24px',
+                            padding: 'var(--space-6)',
                             textAlign: 'center',
                             color: 'var(--text-muted)',
-                            background: 'var(--sage-bg)',
-                            border: '1px solid var(--sage-border)',
-                            borderRadius: 12,
+                            background: 'var(--surface-2)',
+                            borderRadius: 'var(--radius-md)',
                           }}
                         >
-                          <Calendar size={28} style={{ color: 'var(--text-primary)', margin: '0 auto 8px' }} />
-                          <div style={{ fontSize: 14, fontWeight: 700 }}>
+                          <Calendar size={28} color="var(--accent)" style={{ margin: '0 auto var(--space-2)' }} aria-hidden="true" />
+                          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
                             No activity recorded to rank for this week
                           </div>
-                          <div style={{ fontSize: 12, marginTop: 4 }}>
+                          <div style={{ fontSize: 'var(--text-xs)', marginTop: 'var(--space-1)' }}>
                             Complete tasks or log focus timer blocks to see daily leaderboard rankings.
                           </div>
                         </div>
@@ -896,68 +871,54 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                         <div
                           key={day.date}
                           style={{
-                            padding: '14px 18px',
-                            borderRadius: 14,
-                            background: isTop3 ? 'var(--sage-bg)' : 'var(--surface-elevated)',
-                            border: `1.5px solid ${isTop3 ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
+                            padding: 'var(--space-4)',
+                            borderRadius: 'var(--radius-md)',
+                            background: isTop3 ? 'var(--accent-muted)' : 'var(--surface-2)',
+                            border: `1px solid ${isTop3 ? 'var(--accent-border)' : 'transparent'}`,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             flexWrap: 'wrap',
-                            gap: 12,
+                            gap: 'var(--space-3)',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <span style={{ fontSize: 20, width: 32, textAlign: 'center', fontWeight: 800 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                            <span style={{ fontSize: 'var(--text-lg)', width: 32, textAlign: 'center', fontWeight: 700 }}>
                               {rankBadge}
                             </span>
                             <div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                                <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
                                   {day.dayName}
                                 </span>
-                                {day.isTie && (
-                                  <span
-                                    style={{
-                                      fontSize: 10,
-                                      fontWeight: 800,
-                                      padding: '1px 6px',
-                                      borderRadius: 4,
-                                      background: 'var(--surface-elevated)',
-                                      color: 'var(--text-secondary)',
-                                    }}
-                                  >
-                                    Tie
-                                  </span>
-                                )}
+                                {day.isTie && <span className="v-status-badge">Tie</span>}
                               </div>
-                              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                                 Peak Task: <strong>{day.peakTaskName}</strong> {day.peakTaskMinutes > 0 ? `(${day.peakTaskMinutes}m)` : ''}
                               </div>
                             </div>
                           </div>
 
-                          {/* Rank Metrics */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'monospace' }}>
+                              <div style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                                 {day.hours}h
                               </div>
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Focus Time</div>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Focus Time</div>
                             </div>
 
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'monospace' }}>
+                              <div style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                                 {day.completedTasks} / {day.totalTasks} ({completionPct}%)
                               </div>
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Tasks Done</div>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Tasks Done</div>
                             </div>
 
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'monospace' }}>
+                              <div style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                                 {day.pomodoros} 🍅
                               </div>
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Sessions</div>
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Sessions</div>
                             </div>
                           </div>
                         </div>
@@ -969,63 +930,49 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
             </div>
           )}
 
-          {/* ── IF "DAYS" SELECTED: DAILY ANALYTICS BARS WITH WEEK NAVIGATION ── */}
           {activeTab === 'days' && (
             <div
               className="v-card"
               style={{
-                padding: isPhone ? '18px 16px' : '24px 28px',
+                padding: isPhone ? 'var(--space-4)' : 'var(--space-6)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 16,
+                gap: 'var(--space-4)',
               }}
             >
-              {/* Header and Week Navigation Bar */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  <h2
-                    className="font-bloody"
-                    style={{
-                      fontSize: isPhone ? 20 : 24,
-                      margin: 0,
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    DAILY ANALYTICS BREAKDOWN ({selectedWeekObj?.weekLabel || 'Current Week'})
-                  </h2>
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+                <h2
+                  className="font-bloody"
+                  style={{
+                    fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)',
+                    margin: 0,
+                    color: 'var(--text-primary)',
+                    lineHeight: 'var(--leading-tight)',
+                  }}
+                >
+                  DAILY ANALYTICS BREAKDOWN ({selectedWeekObj?.weekLabel || 'Current Week'})
+                </h2>
 
-                {/* Week Navigator Controls Bar */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     onClick={() => handleShiftWeek(-1)}
                     disabled={!canGoPrevWeek}
-                    className="v-pill-btn"
-                    style={{ padding: 0, width: 40, minWidth: 40, height: 40, opacity: canGoPrevWeek ? 1 : 0.4 }}
+                    className={`v-pill-btn ${styles.iconButton}`}
                     aria-label="Previous week"
                   >
-                    <ChevronLeft size={16} aria-hidden="true" />
+                    <ChevronLeft size={17} aria-hidden="true" />
                   </button>
 
                   <select
                     value={selectedWeekStart}
                     onChange={e => setSelectedWeekStart(e.target.value)}
                     aria-label="Choose analytics week"
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: 8,
-                      background: 'var(--surface)',
-                      color: 'var(--text-primary)',
-                      border: '1.5px solid var(--sage-border-strong)',
-                      fontSize: 12,
-                      fontWeight: 700,
-                      outline: 'none',
-                      cursor: 'pointer',
-                    }}
+                    className="v-input"
+                    style={{ width: 'auto' }}
                   >
                     {availableWeeks.map(w => (
-                      <option key={w.startDate} value={w.startDate} style={{ background: 'var(--surface)', color: 'var(--text-primary)' }}>
+                      <option key={w.startDate} value={w.startDate}>
                         {w.isCurrentWeek ? `⭐ Current: ${w.weekLabel}` : w.weekLabel}
                       </option>
                     ))}
@@ -1035,29 +982,27 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                     type="button"
                     onClick={() => handleShiftWeek(1)}
                     disabled={!canGoNextWeek}
-                    className="v-pill-btn"
-                    style={{ padding: 0, width: 40, minWidth: 40, height: 40, opacity: canGoNextWeek ? 1 : 0.4 }}
+                    className={`v-pill-btn ${styles.iconButton}`}
                     aria-label="Next week"
                   >
-                    <ChevronRight size={16} aria-hidden="true" />
+                    <ChevronRight size={17} aria-hidden="true" />
                   </button>
 
                   {!selectedWeekObj?.isCurrentWeek && (
                     <button
                       type="button"
                       onClick={() => setSelectedWeekStart(initialMonday)}
-                      className="v-pill-btn"
-                      style={{ padding: 0, width: 40, minWidth: 40, height: 40, borderColor: 'var(--accent-color)', color: 'var(--accent-color)' }}
+                      className={`v-pill-btn ${styles.iconButton}`}
+                      style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
                       aria-label="Jump to current week"
                     >
-                      <RotateCcw size={15} aria-hidden="true" />
+                      <RotateCcw size={16} aria-hidden="true" />
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Day-by-Day Expandable List (ORDER: Current day first) */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
                 {dailyBreakdowns.map(day => {
                   const isDayExpanded = expandedDayId === day.date;
                   const completionPct = day.totalTasks > 0 ? Math.round((day.completedTasks / day.totalTasks) * 100) : 0;
@@ -1066,14 +1011,12 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                     <div
                       key={day.date}
                       style={{
-                        borderRadius: 14,
-                        background: isDayExpanded ? 'var(--sage-bg)' : 'var(--surface-elevated)',
-                        border: `1.5px solid ${isDayExpanded ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
+                        borderRadius: 'var(--radius-md)',
+                        background: isDayExpanded ? 'var(--accent-muted)' : 'var(--surface-2)',
+                        border: `1px solid ${isDayExpanded ? 'var(--accent-border)' : 'transparent'}`,
                         overflow: 'hidden',
-                        transition: 'all 0.2s ease',
                       }}
                     >
-                      {/* Main Bar / Header for this day */}
                       <button
                         type="button"
                         className={styles.dayToggle}
@@ -1081,103 +1024,90 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                         aria-expanded={isDayExpanded}
                         aria-label={`${day.dayName}: ${day.hours} focus hours, ${day.completedTasks} of ${day.totalTasks} tasks completed, ${day.pomodoros} pomodoro sessions. ${isDayExpanded ? 'Collapse' : 'Expand'} details.`}
                         style={{
-                          padding: isPhone ? '14px 14px' : '16px 20px',
+                          padding: isPhone ? 'var(--space-3)' : 'var(--space-4)',
                         }}
                       >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
                             {day.dayName}
                           </span>
                           {day.hours > 0 && (
                             <span
-                              style={{
-                                fontSize: 11,
-                                fontWeight: 700,
-                                padding: '2px 8px',
-                                borderRadius: 6,
-                                background: 'var(--sage-surface)',
-                                color: 'var(--sage-text)',
-                              }}
+                              className="v-status-badge"
+                              style={{ background: 'var(--accent-muted)', borderColor: 'var(--accent-border)', color: 'var(--accent)' }}
                             >
                               {day.hours}h focus
                             </span>
                           )}
                         </span>
 
-                        {/* Four Key Metrics Pills in Bar: shows completed/total task count and % */}
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 700 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-primary)', fontWeight: 600 }}>
                             ⏱️ {day.hours}h
                           </span>
-                          <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                             ✓ {day.completedTasks}/{day.totalTasks} ({completionPct}%)
                           </span>
-                          <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                             🍅 {day.pomodoros}
                           </span>
-                          <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 500 }}>
                             🎯 {day.peakTaskName}
                           </span>
 
                           <span className={`v-circle-btn ${styles.dayChevron}`} aria-hidden="true">
-                            {isDayExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            {isDayExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                           </span>
                         </span>
                       </button>
 
-                      {/* Expanded View for this single day */}
                       {isDayExpanded && (
                         <div
                           id={`analytics-day-${day.date}`}
                           style={{
-                            padding: isPhone ? '14px' : '16px 20px',
-                            borderTop: '1px solid var(--sage-border)',
-                            background: 'var(--sage-bg)',
+                            padding: 'var(--space-4)',
+                            borderTop: '1px solid var(--border)',
                             display: 'grid',
                             gridTemplateColumns: isPhone ? '1fr' : 'repeat(4, 1fr)',
-                            gap: 12,
+                            gap: 'var(--space-3)',
                           }}
                         >
-                          {/* 1. Hours Taken */}
-                          <div style={{ padding: '12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--sage-border)' }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>HOURS TAKEN</div>
-                            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4, fontFamily: 'monospace' }}>
+                          <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)' }}>
+                            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)' }}>HOURS TAKEN</div>
+                            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, marginTop: 'var(--space-1)', fontFamily: 'var(--font-mono)' }}>
                               {day.hours} hours
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
                               Actual focus recorded
                             </div>
                           </div>
 
-                          {/* 2. Tasks Completed */}
-                          <div style={{ padding: '12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--sage-border)' }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>TASKS COMPLETED</div>
-                            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4, fontFamily: 'monospace', color: 'var(--text-primary)' }}>
+                          <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)' }}>
+                            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)' }}>TASKS COMPLETED</div>
+                            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, marginTop: 'var(--space-1)', fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                               {day.completedTasks} of {day.totalTasks}
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
                               {completionPct}% completion rate
                             </div>
                           </div>
 
-                          {/* 3. Pomodoro Sessions */}
-                          <div style={{ padding: '12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--sage-border)' }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>POMODORO SESSIONS</div>
-                            <div style={{ fontSize: 20, fontWeight: 800, marginTop: 4, fontFamily: 'monospace', color: 'var(--text-primary)' }}>
+                          <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)' }}>
+                            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)' }}>POMODORO SESSIONS</div>
+                            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, marginTop: 'var(--space-1)', fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                               {day.pomodoros} blocks
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
                               25m focus + 5m break
                             </div>
                           </div>
 
-                          {/* 4. Peak Focus */}
-                          <div style={{ padding: '12px', borderRadius: 10, background: 'var(--surface)', border: '1px solid var(--sage-border)' }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>PEAK FOCUS TASK</div>
-                            <div style={{ fontSize: 15, fontWeight: 800, marginTop: 4, color: 'var(--text-primary)' }}>
+                          <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)' }}>
+                            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)' }}>PEAK FOCUS TASK</div>
+                            <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, marginTop: 'var(--space-1)', color: 'var(--text-primary)' }}>
                               {day.peakTaskName}
                             </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
                               {day.peakTaskMinutes > 0 ? `${day.peakTaskMinutes}m invested` : 'No task logs'}
                             </div>
                           </div>
@@ -1190,46 +1120,42 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
             </div>
           )}
 
-          {/* ── CHARTS (LARGE, CLEAR, RESPONSIVE, EXPANDABLE / COMPRESSIBLE) ── */}
-          {/* Chart 1: Focus Hours and Tasks (Combo Chart) */}
+          {/* Chart 1: Focus Hours and Tasks */}
           <div
             className="v-card"
             style={{
-              padding: isPhone ? '20px 14px' : '28px 32px',
+              padding: isPhone ? 'var(--space-4)' : 'var(--space-6)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 18,
+              gap: 'var(--space-4)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <TrendingUp size={20} style={{ color: 'var(--accent-color)' }} />
-                <div>
-                  <h2
-                    className="font-bloody"
-                    style={{
-                      fontSize: isPhone ? 20 : 24,
-                      margin: 0,
-                      color: 'var(--text-primary)',
-                      letterSpacing: '0.02em',
-                    }}
-                  >
-                    FOCUS HOURS TAKEN ({activeTab === 'days' ? `${selectedWeekObj?.weekLabel || 'WEEK'}` : activeTab.toUpperCase()})
-                  </h2>
-                </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <TrendingUp size={20} color="var(--accent)" aria-hidden="true" />
+                <h2
+                  className="font-bloody"
+                  style={{
+                    fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)',
+                    margin: 0,
+                    color: 'var(--text-primary)',
+                    lineHeight: 'var(--leading-tight)',
+                  }}
+                >
+                  FOCUS HOURS TAKEN ({activeTab === 'days' ? `${selectedWeekObj?.weekLabel || 'WEEK'}` : activeTab.toUpperCase()})
+                </h2>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-color)', fontFamily: 'monospace' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
                   Total: {summary.hours}h
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsFullScreenGraph(true)}
                   className="v-circle-btn"
-                  style={{ width: 32, height: 32 }}
                   aria-label="Open full-screen analytics graph"
                 >
-                  <Maximize2 size={14} aria-hidden="true" />
+                  <Maximize2 size={16} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -1239,20 +1165,20 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                 <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="focusHoursGlow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--text-primary)" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="var(--text-primary)" stopOpacity={0.05} />
+                      <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="var(--accent)" stopOpacity={0.05} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 5" stroke="var(--divider)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 5" stroke="var(--border)" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 600 }}
-                    stroke="var(--divider)"
+                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 500 }}
+                    stroke="var(--border)"
                   />
                   <YAxis
                     yAxisId="hours"
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 600 }}
-                    stroke="var(--divider)"
+                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 500 }}
+                    stroke="var(--border)"
                     unit="h"
                   />
                   <YAxis yAxisId="tasks" orientation="right" hide />
@@ -1270,54 +1196,54 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
                     dataKey="tasks"
                     name="Tasks Completed"
                     yAxisId="tasks"
-                    stroke="var(--line-stroke)"
+                    stroke="var(--accent)"
                     strokeWidth={2}
                     dot={({ cx = 0, cy = 0 }) => (
                       <path
                         d={`M ${cx} ${cy - 4} L ${cx + 4} ${cy} L ${cx} ${cy + 4} L ${cx - 4} ${cy} Z`}
                         fill="var(--accent)"
-                        stroke="var(--ink)"
+                        stroke="var(--surface)"
                         strokeWidth={1.5}
                       />
                     )}
-                    activeDot={{ r: 5, fill: 'var(--accent)', stroke: 'var(--ink)', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: 'var(--accent)', stroke: 'var(--surface)', strokeWidth: 2 }}
                   />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          {/* Chart 2: Tasks Completed (Bar Chart) */}
+          {/* Chart 2: Tasks Completed */}
           <div
             className="v-card"
             style={{
-              padding: isPhone ? '20px 14px' : '28px 32px',
+              padding: isPhone ? 'var(--space-4)' : 'var(--space-6)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 18,
+              gap: 'var(--space-4)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <CheckCircle2 size={20} style={{ color: 'var(--text-primary)' }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <CheckCircle2 size={20} color="var(--accent)" aria-hidden="true" />
                 <div>
                   <h2
                     className="font-bloody"
                     style={{
-                      fontSize: isPhone ? 20 : 24,
+                      fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)',
                       margin: 0,
                       color: 'var(--text-primary)',
-                      letterSpacing: '0.02em',
+                      lineHeight: 'var(--leading-tight)',
                     }}
                   >
                     TASKS COMPLETED ({activeTab === 'days' ? `${selectedWeekObj?.weekLabel || 'WEEK'}` : activeTab.toUpperCase()})
                   </h2>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
                     Finished tasks vs planned tasks
                   </div>
                 </div>
               </div>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'monospace' }}>
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                 Completed: {summary.tasks}
               </span>
             </div>
@@ -1325,15 +1251,15 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
             <div style={{ width: '100%', height: chartHeightSecondary }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--divider)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 600 }}
-                    stroke="var(--divider)"
+                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 500 }}
+                    stroke="var(--border)"
                   />
                   <YAxis
-                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 600 }}
-                    stroke="var(--divider)"
+                    tick={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 500 }}
+                    stroke="var(--border)"
                     allowDecimals={false}
                   />
                   <Tooltip content={<GlassTooltip />} />
@@ -1351,7 +1277,6 @@ export function AnalyticsScreen({ isPhone }: AnalyticsScreenProps) {
         </div>
       )}
 
-      {/* ── 5. FULL-SCREEN DEDICATED GRAPH MODAL ── */}
       <FullScreenDailyGraphModal
         isOpen={isFullScreenGraph}
         onClose={() => setIsFullScreenGraph(false)}

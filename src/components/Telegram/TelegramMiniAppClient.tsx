@@ -33,9 +33,9 @@ type AuthState =
 function LoadingScreen({ label }: { label: string }) {
   return (
     <div className="telegram-mini-app-gate">
-      <div className="telegram-mini-app-card">
-        <span className="telegram-mini-app-mark"><Sparkles size={20} /></span>
-        <LoaderCircle className="telegram-mini-app-spinner" size={19} />
+      <div className="telegram-mini-app-card ui-page-enter" role="status" aria-live="polite">
+        <span className="telegram-mini-app-mark" aria-hidden="true"><Sparkles size={20} /></span>
+        <LoaderCircle className="ui-spin" size={20} color="var(--accent)" aria-hidden="true" />
         <div className="telegram-mini-app-title">Sam’s AI</div>
         <div className="telegram-mini-app-copy">{label}</div>
       </div>
@@ -84,7 +84,6 @@ export function TelegramMiniAppClient() {
           'Content-Type': 'application/json',
           [WEB_CLIENT_HEADER]: WEB_CLIENT_KEY,
         },
-        // Cross-origin Mini Apps use the returned bearer token; cookies may be blocked in Telegram WebViews.
         credentials: isCrossOrigin ? 'omit' : 'include',
         cache: 'no-store',
         body: JSON.stringify({ initData: webApp.initData }),
@@ -161,12 +160,18 @@ export function TelegramMiniAppClient() {
         {authState.status === 'loading' && <LoadingScreen label="Connecting to Telegram…" />}
         {authState.status === 'error' && (
           <div className="telegram-mini-app-gate">
-            <div className="telegram-mini-app-card">
-              <span className="telegram-mini-app-mark"><AlertTriangle size={20} /></span>
+            <div className="telegram-mini-app-card ui-page-enter" role="alert">
+              <span className="telegram-mini-app-mark telegram-mini-app-mark--error" aria-hidden="true">
+                <AlertTriangle size={20} />
+              </span>
               <div className="telegram-mini-app-title">Could not open Sam’s AI</div>
               <div className="telegram-mini-app-copy">{authState.message}</div>
-              <button className="telegram-mini-app-retry" onClick={() => setAttempt(value => value + 1)}>
-                <RotateCcw size={15} /> Try again
+              <button
+                type="button"
+                className="telegram-mini-app-retry"
+                onClick={() => setAttempt(value => value + 1)}
+              >
+                <RotateCcw size={16} aria-hidden="true" /> Try again
               </button>
             </div>
           </div>
@@ -185,7 +190,7 @@ export function TelegramMiniAppClient() {
           position: fixed;
           inset: 0;
           min-height: var(--tg-viewport-height, 100dvh);
-          background: var(--bg-void);
+          background: var(--bg);
           color: var(--text-primary);
         }
         .telegram-mini-app-gate {
@@ -194,58 +199,89 @@ export function TelegramMiniAppClient() {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 24px;
+          padding:
+            max(var(--space-6), var(--safe-top))
+            max(var(--space-4), var(--safe-right))
+            max(var(--space-6), var(--safe-bottom))
+            max(var(--space-4), var(--safe-left));
           box-sizing: border-box;
-          background: var(--bg-void);
+          background: var(--bg);
           color: var(--text-primary);
-          font-family: var(--font-system, system-ui, sans-serif);
+          font-family: var(--font-sans);
         }
         .telegram-mini-app-card {
-          width: min(100%, 340px);
+          width: min(100%, 360px);
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 14px;
-          padding: 28px 24px;
-          border: 1px solid var(--sage-border);
-          border-radius: 18px;
-          background: var(--sage-bg);
+          gap: var(--space-3);
+          padding: var(--space-6);
+          border-radius: var(--radius-lg);
+          background: var(--surface);
           text-align: center;
-          box-shadow: var(--shadow-card);
+          box-shadow: var(--shadow-lg);
         }
         .telegram-mini-app-mark {
-          width: 44px;
-          height: 44px;
+          width: 48px;
+          height: 48px;
           display: grid;
           place-items: center;
-          color: var(--sage-text);
-          background: var(--sage-surface);
-          border: 1px solid var(--sage-border-strong);
-          border-radius: 14px;
+          color: var(--accent);
+          background: var(--accent-muted);
+          border: 1px solid var(--accent-border);
+          border-radius: var(--radius-md);
         }
-        .telegram-mini-app-spinner { animation: telegram-mini-app-spin .9s linear infinite; }
-        .telegram-mini-app-title { font-weight: 700; font-size: 17px; color: var(--text-primary); }
-        .telegram-mini-app-copy { color: var(--text-secondary); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+        .telegram-mini-app-mark--error {
+          color: var(--danger);
+          background: var(--danger-muted);
+          border-color: var(--danger-border);
+        }
+        .telegram-mini-app-title {
+          font-weight: 700;
+          font-size: var(--text-lg);
+          line-height: var(--leading-tight);
+          color: var(--text-primary);
+        }
+        .telegram-mini-app-copy {
+          color: var(--text-secondary);
+          font-size: var(--text-sm);
+          line-height: var(--leading-body);
+          overflow-wrap: anywhere;
+        }
         .telegram-mini-app-retry {
           display: inline-flex;
           align-items: center;
-          gap: 7px;
-          margin-top: 4px;
-          padding: 10px 16px;
-          color: var(--action-ink);
-          background: var(--action-primary);
-          border: 1px solid var(--action-primary);
-          border-radius: 10px;
+          justify-content: center;
+          gap: var(--space-2);
+          min-height: var(--tap-min);
+          margin-top: var(--space-2);
+          padding: 10px 20px;
+          color: var(--accent-contrast);
+          background: var(--accent);
+          border: 1px solid var(--accent);
+          border-radius: var(--radius-md);
           font: inherit;
-          font-size: 13px;
+          font-size: var(--text-sm);
           font-weight: 600;
           cursor: pointer;
+          touch-action: manipulation;
+          transition:
+            transform var(--dur-press) var(--ease-out),
+            opacity var(--dur-micro) var(--ease-out);
         }
         .telegram-mini-app-retry:hover {
-          background: var(--action-primary-hover);
-          border-color: var(--action-primary-hover);
+          background: var(--accent-hover);
+          border-color: var(--accent-hover);
         }
-        @keyframes telegram-mini-app-spin { to { transform: rotate(360deg); } }
+        .telegram-mini-app-retry:active {
+          transform: scale(0.97);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .telegram-mini-app-retry {
+            transition-duration: 0.01ms !important;
+            transform: none !important;
+          }
+        }
       `}</style>
     </>
   );

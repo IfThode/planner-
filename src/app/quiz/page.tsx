@@ -4,7 +4,6 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  BookOpen,
   CheckCircle2,
   XCircle,
   Award,
@@ -98,9 +97,7 @@ function QuizContent() {
   const [previousConnection, setPreviousConnection] = useState<PreviousStudyUnitConnection | null>(null);
   const [questions, setQuestions] = useState<QuizQuestionItem[]>([]);
 
-  // Answers: questionId -> optionIndex (number) or written text (string)
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number | string>>({});
-  // Separate Answer Key stays strictly hidden until finished/submitted
   const [submitted, setSubmitted] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<SubmissionResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -317,15 +314,13 @@ function QuizContent() {
 
   if (loading) {
     return (
-      <div className="quiz-page min-h-screen flex flex-col items-center justify-center p-6">
-        <div className="w-16 h-16 rounded-2xl sage-section-card flex items-center justify-center mb-4 animate-pulse">
-          <BookOpen className="w-8 h-8" style={{ color: 'var(--sage-text)' }} />
+      <div className="quiz-page min-h-screen px-4 py-8" role="status" aria-label="Preparing Question Set">
+        <div className="max-w-3xl mx-auto" style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div className="ui-skeleton" style={{ height: 76 }} />
+          <div className="ui-skeleton" style={{ height: 112 }} />
+          <div className="ui-skeleton" style={{ height: 112 }} />
+          <div className="ui-skeleton" style={{ height: 112 }} />
         </div>
-        <h2 className="text-xl font-bold mb-2">Preparing Question Set...</h2>
-        <p className="text-sm flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-          <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--sage-accent)' }} />
-          Building multi-format questions across all 8 dimensions
-        </p>
       </div>
     );
   }
@@ -333,26 +328,31 @@ function QuizContent() {
   if (error || !book || !assignment || questions.length === 0) {
     return (
       <div className="quiz-page min-h-screen flex flex-col items-center justify-center p-6">
-        <div className="quiz-card max-w-md w-full p-6 text-center">
-          <div className="w-14 h-14 rounded-full sage-media-frame flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-7 h-7" style={{ color: 'var(--action-primary)' }} />
+        <div className="v-card quiz-card max-w-md w-full p-6 text-center">
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 'var(--radius-pill)',
+              background: 'var(--danger-muted)',
+              border: '1px solid var(--danger-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto var(--space-4)',
+            }}
+          >
+            <AlertCircle className="w-7 h-7" color="var(--danger)" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-bold mb-2">Quiz Unavailable</h2>
           <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
             {error || 'No practice questions are available for this section yet.'}
           </p>
           <div className="flex flex-col gap-3">
-            <button
-              onClick={() => window.location.reload()}
-              className="v-pill-btn v-pill-btn-primary w-full"
-            >
+            <button onClick={() => window.location.reload()} className="v-pill-btn v-pill-btn-primary w-full">
               Try Reloading
             </button>
-            <button
-              type="button"
-              onClick={handleExitQuiz}
-              className="v-pill-btn w-full"
-            >
+            <button type="button" onClick={handleExitQuiz} className="v-pill-btn w-full">
               Back to Book Planner
             </button>
           </div>
@@ -365,47 +365,36 @@ function QuizContent() {
   const resultByQuestionId = new Map((submissionResult?.results || []).map(r => [r.questionId, r]));
 
   return (
-    <div className="quiz-page min-h-screen pb-28">
+    <div className="quiz-page ui-page-enter min-h-screen" style={{ paddingBottom: 'calc(var(--space-16) + var(--safe-bottom))' }}>
       {/* Top Header */}
-      <header className="quiz-header px-4 py-3">
+      <header className="quiz-header px-4 py-3" style={{ paddingTop: 'calc(var(--space-3) + var(--safe-top))' }}>
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={handleExitQuiz}
-            className="v-pill-btn"
-            style={{ minHeight: 36, padding: '6px 12px', fontSize: 12 }}
-          >
-            <ArrowLeft className="w-4 h-4" />
+          <button type="button" onClick={handleExitQuiz} className="v-pill-btn">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Sam&apos;Space</span>
           </button>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="quiz-badge">
-              Day {assignment.dayNumber} Practice
-            </span>
-            <span className="quiz-badge">
-              PDF pp. {assignment.startPdfPage}–{assignment.endPdfPage}
-            </span>
+            <span className="quiz-badge v-status-badge">Day {assignment.dayNumber} Practice</span>
+            <span className="quiz-badge v-status-badge">PDF pp. {assignment.startPdfPage}–{assignment.endPdfPage}</span>
             <button
               type="button"
               onClick={handleRegenerateQuestions}
               disabled={regenerating || submitting}
               className="v-pill-btn"
-              style={{ minHeight: 36, padding: '6px 11px', fontSize: 12 }}
               title="Generate a fresh question set"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{regenerating ? 'Generating...' : 'Refresh Set'}</span>
+              <RefreshCw className={`w-4 h-4 ${regenerating ? 'ui-spin' : ''}`} aria-hidden="true" />
+              <span className="hidden sm:inline">{regenerating ? 'Generating…' : 'Refresh Set'}</span>
             </button>
             <button
               type="button"
               onClick={handleExitQuiz}
               className="v-circle-btn"
-              style={{ width: 34, height: 34, minHeight: 34 }}
               title="Close Quiz (X)"
               aria-label="Close Quiz"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -414,11 +403,11 @@ function QuizContent() {
       {/* Main Container */}
       <main className="max-w-3xl mx-auto px-4 pt-6">
         {/* Book & Assignment Overview Card */}
-        <div className="quiz-reading-card p-5 mb-6">
+        <div className="v-card quiz-reading-card p-5 mb-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold mb-1" style={{ color: 'var(--sage-text)' }}>
-                <BookMarked className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-2 text-xs font-semibold mb-1" style={{ color: 'var(--accent)' }}>
+                <BookMarked className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Self-Improvement Reading Comprehension</span>
                 <span style={{ color: 'var(--text-muted)' }}>·</span>
                 <span>{assignment.scheduledDate}</span>
@@ -433,32 +422,41 @@ function QuizContent() {
           </div>
 
           {assignment.concepts && assignment.concepts.length > 0 && (
-            <div className="mt-4 pt-4 flex flex-wrap gap-2" style={{ borderTop: '1px solid var(--sage-border)' }}>
+            <div className="mt-4 pt-4 flex flex-wrap gap-2" style={{ borderTop: '1px solid var(--border)' }}>
               <span className="text-xs font-semibold self-center mr-1" style={{ color: 'var(--text-muted)' }}>Focus Areas:</span>
               {assignment.concepts.map((c, i) => (
-                <span key={i} className="quiz-badge">
-                  {c.title}
-                </span>
+                <span key={i} className="quiz-badge v-status-badge">{c.title}</span>
               ))}
             </div>
           )}
 
           {previousConnection?.previousTitle && (
-            <div className="mt-3 pt-3 text-xs" style={{ borderTop: '1px solid var(--sage-border)', color: 'var(--text-secondary)' }}>
+            <div className="mt-3 pt-3 text-xs" style={{ borderTop: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
               <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Prior Lesson Context:</span>{' '}
               {previousConnection.previousTitle}
             </div>
           )}
         </div>
 
-        {/* Score Hero Banner (when submitted) */}
+        {/* Score Hero Banner */}
         {submitted && submissionResult && (
-          <div className="quiz-reading-card p-6 mb-8 text-center">
-            <div className="w-16 h-16 rounded-full sage-media-frame flex items-center justify-center mx-auto mb-3">
-              <Award className="w-8 h-8" style={{ color: 'var(--sage-text)' }} />
+          <div className="v-card quiz-reading-card ui-page-enter p-6 mb-8 text-center">
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 'var(--radius-pill)',
+                background: 'var(--accent-muted)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto var(--space-3)',
+              }}
+            >
+              <Award className="w-8 h-8" color="var(--accent)" aria-hidden="true" />
             </div>
 
-            <div className="text-4xl sm:text-5xl font-black tracking-tight mb-1" style={{ color: 'var(--sage-text)' }}>
+            <div className="text-4xl sm:text-5xl font-black tracking-tight mb-1" style={{ color: 'var(--accent)' }}>
               {submissionResult.score}%
             </div>
             <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
@@ -470,7 +468,7 @@ function QuizContent() {
                 : ''}
             </p>
 
-            <div className="quiz-badge mb-4">
+            <div className="quiz-badge v-status-badge mb-4">
               {submissionResult.score >= 80
                 ? 'Strong Mastery — Review the Separate Answer Key Below'
                 : submissionResult.score >= 60
@@ -479,46 +477,39 @@ function QuizContent() {
             </div>
 
             <div className="flex items-center justify-center gap-3 mt-2 flex-wrap">
-              <a
-                href="#separate-answer-key"
-                className="v-pill-btn"
-                style={{ textDecoration: 'none' }}
-              >
-                <KeyRound className="w-4 h-4" />
+              <a href="#separate-answer-key" className="v-pill-btn" style={{ textDecoration: 'none' }}>
+                <KeyRound className="w-4 h-4" aria-hidden="true" />
                 <span>Jump to Answer Key</span>
               </a>
-              <button
-                onClick={handleRetake}
-                className="v-pill-btn"
-              >
-                <RotateCcw className="w-4 h-4" />
+              <button onClick={handleRetake} className="v-pill-btn">
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>Retake</span>
               </button>
-              <Link
-                href="/"
-                className="v-pill-btn v-pill-btn-primary"
-                style={{ textDecoration: 'none' }}
-              >
+              <Link href="/" className="v-pill-btn v-pill-btn-primary" style={{ textDecoration: 'none' }}>
                 <span>Done</span>
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
         )}
 
-        {/* Progress Tracker (when not submitted) */}
+        {/* Progress Tracker (GPU-only scaleX) */}
         {!submitted && (
-          <div className="quiz-reading-card p-4 mb-6">
+          <div className="v-card quiz-reading-card p-4 mb-6">
             <div className="flex items-center justify-between text-xs font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
               <span>Progress Across {categoryGroups.length} Categories · Answer Key Hidden Until Finished</span>
               <span>
                 {answeredCount} of {totalCount} Answered ({progressPercent}%)
               </span>
             </div>
-            <div className="v-budget-bar h-2.5">
+            <div className="v-budget-bar">
               <div
                 className="v-budget-bar-fill"
-                style={{ width: `${progressPercent}%` }}
+                style={{
+                  width: '100%',
+                  transform: `scaleX(${Math.max(0, Math.min(1, progressPercent / 100))})`,
+                  background: 'var(--accent)',
+                }}
               />
             </div>
           </div>
@@ -528,19 +519,19 @@ function QuizContent() {
         <div className="space-y-8">
           {categoryGroups.map(({ meta, items }) => (
             <section key={meta.id} aria-labelledby={`cat-${meta.id}`} className="space-y-4">
-              <div className="flex items-baseline justify-between gap-2 pb-2" style={{ borderBottom: '1px solid var(--sage-border)' }}>
+              <div className="flex items-baseline justify-between gap-2 pb-2" style={{ borderBottom: '1px solid var(--border)' }}>
                 <div>
                   <h2 id={`cat-${meta.id}`} className="text-base font-bold">
                     {meta.order}. {meta.label}
                   </h2>
                   <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{meta.description}</p>
                 </div>
-                <span className="quiz-badge shrink-0">
+                <span className="quiz-badge v-status-badge shrink-0">
                   {items.length} {items.length === 1 ? 'Question' : 'Questions'}
                 </span>
               </div>
 
-              <div className="space-y-5">
+              <div className="space-y-5 ui-stagger-list">
                 {items.map(({ question: q, displayNumber }) => {
                   const isAnswered = isQuestionAnswered(q);
                   const currentVal = selectedAnswers[q.id];
@@ -552,46 +543,35 @@ function QuizContent() {
                   return (
                     <div
                       key={q.id}
-                      className="quiz-card p-5 sm:p-6 transition-all"
+                      className="v-card quiz-card p-5 sm:p-6"
                       style={{
-                        background: submitted && !resultItem?.isWritten && resultItem?.isCorrect
-                          ? 'var(--sage-bg)'
-                          : isAnswered
-                          ? 'var(--sage-bg)'
-                          : 'var(--surface)',
-                        borderColor: isAnswered || (submitted && resultItem?.isCorrect)
-                          ? 'var(--sage-border-strong)'
-                          : 'var(--surface-border)',
+                        borderColor:
+                          submitted && !resultItem?.isWritten && resultItem?.isCorrect
+                            ? 'var(--success-border)'
+                            : isAnswered
+                            ? 'var(--accent-border)'
+                            : 'transparent',
                       }}
                     >
-                      {/* Labels: Number, Difficulty, Format, PDF Page */}
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="quiz-badge" style={{ fontWeight: 700 }}>
-                            Q{displayNumber}
-                          </span>
-                          <span className="quiz-badge">
-                            {QUIZ_DIFFICULTY_LABELS[diffKey]}
-                          </span>
-                          <span className="quiz-badge">
-                            {QUIZ_FORMAT_LABELS[formatKey]}
-                          </span>
+                          <span className="quiz-badge v-status-badge" style={{ fontWeight: 700 }}>Q{displayNumber}</span>
+                          <span className="quiz-badge v-status-badge">{QUIZ_DIFFICULTY_LABELS[diffKey]}</span>
+                          <span className="quiz-badge v-status-badge">{QUIZ_FORMAT_LABELS[formatKey]}</span>
                         </div>
 
                         {q.sourcePdfPages && q.sourcePdfPages.length > 0 && (
-                          <span className="quiz-badge">
-                            <FileText className="w-3 h-3" />
+                          <span className="quiz-badge v-status-badge">
+                            <FileText className="w-3 h-3" aria-hidden="true" />
                             <span>PDF p. {q.sourcePdfPages.join(', ')}</span>
                           </span>
                         )}
                       </div>
 
-                      {/* Question Stem */}
                       <h3 className="text-base sm:text-lg font-semibold mb-4 leading-relaxed">
                         {q.question}
                       </h3>
 
-                      {/* Choice-Backed Options OR Written Response Composer */}
                       {choiceBacked ? (
                         <div className="space-y-2.5">
                           {q.options.map((opt, optIndex) => {
@@ -614,19 +594,16 @@ function QuizContent() {
                                 type="button"
                                 disabled={submitted}
                                 onClick={() => handleSelectOption(q.id, optIndex)}
-                                className={`quiz-option ${stateClass}`}
+                                className={`quiz-option v-card--interactive ${stateClass}`}
+                                style={{ minHeight: 'var(--tap-min)' }}
                               >
-                                <span className="quiz-option__letter">
-                                  {letter}
-                                </span>
-                                <span className="text-sm font-medium leading-snug grow self-center">
-                                  {opt}
-                                </span>
+                                <span className="quiz-option__letter">{letter}</span>
+                                <span className="text-sm font-medium leading-snug grow self-center">{opt}</span>
                                 {submitted && isCorrectChoice && (
-                                  <CheckCircle2 className="w-5 h-5 shrink-0 self-center" style={{ color: 'var(--sage-accent)' }} />
+                                  <CheckCircle2 className="w-5 h-5 shrink-0 self-center" color="var(--success)" aria-hidden="true" />
                                 )}
                                 {submitted && isSelected && !isCorrectChoice && (
-                                  <XCircle className="w-5 h-5 shrink-0 self-center" style={{ color: 'var(--action-primary)' }} />
+                                  <XCircle className="w-5 h-5 shrink-0 self-center" color="var(--danger)" aria-hidden="true" />
                                 )}
                               </button>
                             );
@@ -644,7 +621,7 @@ function QuizContent() {
                             value={typeof currentVal === 'string' ? currentVal : ''}
                             onChange={(e) => handleWrittenChange(q.id, e.target.value)}
                             placeholder="Write your reasoning, reflection, or decision based strictly on the reading..."
-                            className="v-input w-full rounded-xl p-3.5 text-sm resize-y min-h-[104px]"
+                            className="v-input w-full resize-y min-h-[104px]"
                           />
                         </div>
                       )}
@@ -656,17 +633,17 @@ function QuizContent() {
           ))}
         </div>
 
-        {/* Separate Answer Key & Explanations (STRICTLY HIDDEN until submitted) */}
+        {/* Separate Answer Key & Explanations */}
         {submitted && submissionResult && (
           <section
             id="separate-answer-key"
             aria-label="Separate Answer Key and Explanations"
             className="mt-10 pt-8 space-y-6"
-            style={{ borderTop: '1px solid var(--sage-border)' }}
+            style={{ borderTop: '1px solid var(--border)' }}
           >
-            <div className="quiz-reading-card p-5">
-              <div className="flex items-center gap-2 text-base font-bold mb-1" style={{ color: 'var(--sage-text)' }}>
-                <KeyRound className="w-5 h-5" />
+            <div className="v-card quiz-reading-card p-5">
+              <div className="flex items-center gap-2 text-base font-bold mb-1" style={{ color: 'var(--accent)' }}>
+                <KeyRound className="w-5 h-5" aria-hidden="true" />
                 <h2>Separate Answer Key &amp; Explanations</h2>
               </div>
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -675,8 +652,8 @@ function QuizContent() {
             </div>
 
             {categoryGroups.map(({ meta, items }) => (
-              <div key={`key-${meta.id}`} className="space-y-4">
-                <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--sage-text)' }}>
+              <div key={`key-${meta.id}`} className="space-y-4 ui-stagger-list">
+                <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
                   {meta.order}. {meta.label}
                 </h3>
 
@@ -692,40 +669,49 @@ function QuizContent() {
                       : null;
 
                   return (
-                    <div
-                      key={`answer-key-${q.id}`}
-                      className="quiz-reading-card p-5 space-y-3"
-                    >
+                    <div key={`answer-key-${q.id}`} className="v-card quiz-reading-card p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="font-bold">Q{displayNumber} Answer Key</span>
-                          <span className="quiz-badge">
+                          <span className="quiz-badge v-status-badge">
                             {QUIZ_DIFFICULTY_LABELS[diffKey]} · {QUIZ_FORMAT_LABELS[formatKey]}
                           </span>
                           <span style={{ color: 'var(--text-muted)' }}>({QUIZ_CATEGORIES_LABEL(catKey)})</span>
                         </div>
                         {resItem.sourcePdfPages.length > 0 && (
-                          <span className="quiz-badge">
-                            PDF p. {resItem.sourcePdfPages.join(', ')}
-                          </span>
+                          <span className="quiz-badge v-status-badge">PDF p. {resItem.sourcePdfPages.join(', ')}</span>
                         )}
                       </div>
 
                       {correctLetter ? (
-                        <div className="quiz-surface-note text-sm p-3">
+                        <div
+                          className="text-sm p-3"
+                          style={{
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'var(--success-muted)',
+                            border: '1px solid var(--success-border)',
+                          }}
+                        >
                           <span className="font-semibold">Correct Answer: </span>
                           <span>Option {correctLetter}</span>
                         </div>
                       ) : (
                         <>
                           {resItem.userResponse && (
-                            <div className="quiz-card text-xs p-3" style={{ color: 'var(--text-secondary)' }}>
+                            <div className="text-xs p-3" style={{ borderRadius: 'var(--radius-sm)', background: 'var(--surface-2)', color: 'var(--text-secondary)' }}>
                               <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Your Response: </span>
                               <span>{resItem.userResponse}</span>
                             </div>
                           )}
                           {resItem.sampleAnswer && (
-                            <div className="quiz-surface-note text-sm p-3">
+                            <div
+                              className="text-sm p-3"
+                              style={{
+                                borderRadius: 'var(--radius-sm)',
+                                background: 'var(--success-muted)',
+                                border: '1px solid var(--success-border)',
+                              }}
+                            >
                               <span className="font-semibold">Model Answer Key: </span>
                               <span>{resItem.sampleAnswer}</span>
                             </div>
@@ -734,22 +720,22 @@ function QuizContent() {
                       )}
 
                       {resItem.authorPrinciple && (
-                        <div className="quiz-card text-xs p-3" style={{ color: 'var(--text-secondary)' }}>
+                        <div className="text-xs p-3" style={{ borderRadius: 'var(--radius-sm)', background: 'var(--surface-2)', color: 'var(--text-secondary)' }}>
                           <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Author&apos;s Principle (From Reading): </span>
                           <span>{resItem.authorPrinciple}</span>
                         </div>
                       )}
 
                       {resItem.interpretation && (
-                        <div className="quiz-card text-xs p-3" style={{ color: 'var(--text-secondary)' }}>
+                        <div className="text-xs p-3" style={{ borderRadius: 'var(--radius-sm)', background: 'var(--surface-2)', color: 'var(--text-secondary)' }}>
                           <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>Interpretation &amp; Application: </span>
                           <span>{resItem.interpretation}</span>
                         </div>
                       )}
 
                       <div className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                        <span className="font-semibold inline-flex items-center gap-1.5 mr-1" style={{ color: 'var(--sage-text)' }}>
-                          <Sparkles className="w-3.5 h-3.5" /> Explanation:
+                        <span className="font-semibold inline-flex items-center gap-1.5 mr-1" style={{ color: 'var(--accent)' }}>
+                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" /> Explanation:
                         </span>
                         {resItem.explanation}
                       </div>
@@ -763,25 +749,27 @@ function QuizContent() {
 
         {/* Submit Action Bar */}
         {!submitted && (
-          <div className="quiz-card sticky bottom-4 mt-8 p-4 flex items-center justify-between gap-4">
+          <div
+            className="v-card quiz-card sticky bottom-4 mt-8 p-4 flex items-center justify-between gap-4 flex-wrap"
+            style={{
+              boxShadow: 'var(--shadow-lg)',
+              paddingBottom: 'calc(var(--space-4) + var(--safe-bottom))',
+            }}
+          >
             <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>{answeredCount}</span> of {totalCount} completed · Answer key unlocks on submit
             </div>
 
-            <button
-              onClick={handleSubmit}
-              disabled={submitting}
-              className="v-pill-btn v-pill-btn-primary"
-            >
+            <button onClick={handleSubmit} disabled={submitting} className="v-pill-btn v-pill-btn-primary">
               {submitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Submitting...</span>
+                  <Loader2 className="w-4 h-4 ui-spin" aria-hidden="true" />
+                  <span>Submitting…</span>
                 </>
               ) : (
                 <>
                   <span>Submit &amp; Reveal Answer Key</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </>
               )}
             </button>
@@ -809,10 +797,10 @@ export default function DedicatedQuizPage() {
   return (
     <Suspense
       fallback={
-        <div className="quiz-page min-h-screen flex items-center justify-center p-6">
-          <div className="flex items-center gap-3 text-sm" style={{ color: 'var(--text-muted)' }}>
-            <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--sage-accent)' }} />
-            <span>Loading quiz interface...</span>
+        <div className="quiz-page min-h-screen px-4 py-8" role="status" aria-label="Loading quiz interface">
+          <div className="max-w-3xl mx-auto" style={{ display: 'grid', gap: 'var(--space-4)' }}>
+            <div className="ui-skeleton" style={{ height: 76 }} />
+            <div className="ui-skeleton" style={{ height: 112 }} />
           </div>
         </div>
       }

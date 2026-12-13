@@ -318,28 +318,16 @@ function CameraCaptureDialog({
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      className="v-modal-backdrop"
       onClick={handleClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background: 'rgba(24, 32, 25, 0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-      }}
+      style={{ zIndex: 1000 }}
     >
       <div
+        className="v-modal-dialog"
         onClick={e => e.stopPropagation()}
         style={{
           width: '100%',
           maxWidth: 540,
-          background: 'var(--surface)',
-          border: '1.5px solid var(--sage-border-strong)',
-          borderRadius: 18,
-          boxShadow: 'var(--shadow-spatial)',
-          overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -350,42 +338,40 @@ function CameraCaptureDialog({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
-            padding: '14px 18px',
-            background: 'var(--sage-bg)',
-            borderBottom: '1px solid var(--sage-border)',
+            gap: 'var(--space-3)',
+            padding: 'var(--space-4) var(--space-6)',
+            background: 'var(--surface-2)',
+            borderBottom: '1px solid var(--border)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Camera size={18} color="var(--sage-text)" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+            <Camera size={20} color="var(--accent)" aria-hidden="true" />
             <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>{title}</div>
-              <div style={{ fontSize: 11, color: 'var(--sage-text)' }}>{activeDeviceLabel}</div>
+              <div style={{ fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)' }}>{title}</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{activeDeviceLabel}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={handleClose}
             className="v-circle-btn"
-            style={{ width: 34, height: 34, minHeight: 34 }}
             aria-label="Close camera"
           >
-            <X size={16} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Camera / Capture Stage */}
-        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
           <div
             className="sage-media-frame"
             style={{
               position: 'relative',
               width: '100%',
               aspectRatio: '4 / 3',
-              maxHeight: '58vh',
-              background: 'var(--sage-surface)',
-              border: '1px solid var(--sage-border)',
-              borderRadius: 14,
+              maxHeight: '56dvh',
+              background: 'var(--surface-2)',
+              borderRadius: 'var(--radius-md)',
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -399,12 +385,12 @@ function CameraCaptureDialog({
                 style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
             ) : error ? (
-              <div style={{ padding: 20, textAlign: 'center', maxWidth: 380 }}>
-                <Camera size={28} style={{ color: 'var(--sage-text)', margin: '0 auto 10px' }} />
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
+              <div style={{ padding: 'var(--space-6)', textAlign: 'center', maxWidth: 380 }}>
+                <Camera size={28} color="var(--danger)" style={{ margin: '0 auto var(--space-3)' }} aria-hidden="true" />
+                <div style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>
                   Camera Unavailable
                 </div>
-                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
                   {error}
                 </p>
               </div>
@@ -421,16 +407,16 @@ function CameraCaptureDialog({
                 />
                 {(isStarting || !isVideoReady) && (
                   <div
+                    className="ui-skeleton"
                     style={{
                       position: 'absolute',
                       inset: 0,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      background: 'rgba(228, 236, 226, 0.85)',
-                      color: 'var(--sage-text)',
-                      fontSize: 13,
-                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                      fontSize: 'var(--text-sm)',
+                      fontWeight: 500,
                     }}
                   >
                     Starting camera preview…
@@ -445,18 +431,18 @@ function CameraCaptureDialog({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
-                fontSize: 12,
+                gap: 'var(--space-2)',
+                fontSize: 'var(--text-sm)',
                 color: 'var(--text-secondary)',
                 flexWrap: 'wrap',
               }}
             >
-              <span style={{ fontWeight: 600 }}>Camera:</span>
+              <span style={{ fontWeight: 500 }}>Camera:</span>
               <select
                 value={selectedDeviceId}
                 onChange={e => handleSelectDevice(e.target.value)}
                 className="v-input"
-                style={{ flex: 1, minHeight: 36, padding: '6px 10px', fontSize: 12.5 }}
+                style={{ flex: 1 }}
                 aria-label="Choose camera device"
               >
                 {devices.map((device, index) => (
@@ -476,10 +462,10 @@ function CameraCaptureDialog({
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: 10,
-            padding: '12px 18px',
-            background: 'var(--sage-bg)',
-            borderTop: '1px solid var(--sage-border)',
+            gap: 'var(--space-3)',
+            padding: 'var(--space-4) var(--space-6)',
+            background: 'var(--surface-2)',
+            borderTop: '1px solid var(--border)',
           }}
         >
           {capturedUrl ? (
@@ -489,18 +475,16 @@ function CameraCaptureDialog({
                 onClick={handleRetake}
                 disabled={isConfirming}
                 className="v-pill-btn"
-                style={{ minHeight: 40, padding: '8px 14px' }}
               >
-                <RotateCcw size={14} />
+                <RotateCcw size={15} aria-hidden="true" />
                 <span>Retake</span>
               </button>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                 <button
                   type="button"
                   onClick={handleClose}
                   disabled={isConfirming}
                   className="v-pill-btn"
-                  style={{ minHeight: 40, padding: '8px 14px' }}
                 >
                   Cancel
                 </button>
@@ -509,9 +493,8 @@ function CameraCaptureDialog({
                   onClick={() => void handleConfirm()}
                   disabled={isConfirming}
                   className="v-pill-btn v-pill-btn-primary"
-                  style={{ minHeight: 40, padding: '8px 18px' }}
                 >
-                  <Check size={14} />
+                  <Check size={15} aria-hidden="true" />
                   <span>{isConfirming ? 'Saving…' : confirmLabel}</span>
                 </button>
               </div>
@@ -522,27 +505,24 @@ function CameraCaptureDialog({
                 type="button"
                 onClick={handleClose}
                 className="v-pill-btn"
-                style={{ minHeight: 40, padding: '8px 14px' }}
               >
                 Close &amp; Upload File
               </button>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                 <button
                   type="button"
                   onClick={handleSwitchCamera}
                   className="v-pill-btn"
-                  style={{ minHeight: 40, padding: '8px 14px' }}
                 >
-                  <SwitchCamera size={14} />
+                  <SwitchCamera size={15} aria-hidden="true" />
                   <span>Switch Camera</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleRetry}
                   className="v-pill-btn v-pill-btn-primary"
-                  style={{ minHeight: 40, padding: '8px 16px' }}
                 >
-                  <RefreshCw size={14} />
+                  <RefreshCw size={15} aria-hidden="true" />
                   <span>Try Again</span>
                 </button>
               </div>
@@ -554,18 +534,16 @@ function CameraCaptureDialog({
                 onClick={handleSwitchCamera}
                 disabled={isStarting}
                 className="v-pill-btn"
-                style={{ minHeight: 40, padding: '8px 14px' }}
                 title="Switch between front and rear cameras"
               >
-                <SwitchCamera size={14} />
+                <SwitchCamera size={15} aria-hidden="true" />
                 <span>Switch Camera</span>
               </button>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                 <button
                   type="button"
                   onClick={handleClose}
                   className="v-pill-btn"
-                  style={{ minHeight: 40, padding: '8px 14px' }}
                 >
                   Cancel
                 </button>
@@ -574,9 +552,8 @@ function CameraCaptureDialog({
                   onClick={handleTakePhoto}
                   disabled={isStarting || !isVideoReady}
                   className="v-pill-btn v-pill-btn-primary"
-                  style={{ minHeight: 40, padding: '8px 18px' }}
                 >
-                  <Camera size={15} />
+                  <Camera size={16} aria-hidden="true" />
                   <span>Take Photo</span>
                 </button>
               </div>

@@ -34,7 +34,6 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
   const [countdown, setCountdown] = useState<number | null>(null);
   const lastLocalEditAtRef = useRef<number>(0);
 
-  // Subscribe to sync countdown
   useEffect(() => {
     const unsub = syncEngine.subscribe(state => {
       setCountdown(state.secondsUntilSync ?? null);
@@ -42,7 +41,6 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
     return () => unsub();
   }, []);
 
-  // Load day note and reflection data
   const loadData = useCallback(async () => {
     const day = await db.days.get(currentDate);
     if (day) {
@@ -147,23 +145,23 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="ui-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       {/* ── Date Navigation & Status Bar ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <button
           type="button"
           onClick={() => shiftDate(-1)}
           className="v-circle-btn"
-          style={{ width: 36, height: 36, flexShrink: 0 }}
+          style={{ flexShrink: 0 }}
           aria-label="Previous day"
         >
           ‹
         </button>
         <div style={{ flex: 1, textAlign: 'center' }}>
-          <div className="font-bloody" style={{ fontSize: isPhone ? 18 : 22, fontWeight: 700, letterSpacing: '0.05em' }}>
+          <div className="font-bloody" style={{ fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)', fontWeight: 700, letterSpacing: '0.05em', lineHeight: 'var(--leading-tight)' }}>
             {dayName}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>
             {currentDate}
           </div>
         </div>
@@ -171,7 +169,7 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
           type="button"
           onClick={() => shiftDate(1)}
           className="v-circle-btn"
-          style={{ width: 36, height: 36, flexShrink: 0 }}
+          style={{ flexShrink: 0 }}
           aria-label="Next day"
         >
           ›
@@ -179,39 +177,47 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
       </div>
 
       {/* ── Action Bar with 2-minute Countdown and Tabs ── */}
-      <div className="v-card" style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        {/* Sub-tabs */}
-        <div style={{ display: 'flex', gap: 8 }}>
+      <div
+        className="v-card"
+        style={{
+          padding: 'var(--space-4)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 'var(--space-3)',
+        }}
+      >
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={() => setActiveTab('quick')}
             className={`v-pill-btn${activeTab === 'quick' ? ' v-pill-btn-primary' : ''}`}
-            style={{ padding: '6px 14px', fontSize: 13, minHeight: 36 }}
           >
-            <StickyNote size={14} /> Quick Notes
+            <StickyNote size={15} aria-hidden="true" />
+            <span>Quick Notes</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('reflection')}
             className={`v-pill-btn${activeTab === 'reflection' ? ' v-pill-btn-primary' : ''}`}
-            style={{ padding: '6px 14px', fontSize: 13, minHeight: 36 }}
           >
-            <Sparkles size={14} /> Daily Reflection
+            <Sparkles size={15} aria-hidden="true" />
+            <span>Daily Reflection</span>
           </button>
         </div>
 
-        {/* 2-minute Save Countdown & Manual Save Button */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
           {countdown !== null && countdown > 0 ? (
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Clock size={12} /> Unsaved changes ({formatCountdown(countdown)})
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontWeight: 500 }}>
+              <Clock size={13} aria-hidden="true" /> Unsaved changes ({formatCountdown(countdown)})
             </span>
           ) : saved ? (
-            <span style={{ fontSize: 12, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Check size={12} /> Saved
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontWeight: 500 }}>
+              <Check size={13} aria-hidden="true" /> Saved
             </span>
           ) : (
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Auto-saves 2m after edit</span>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Auto-saves 2m after edit</span>
           )}
 
           <button
@@ -219,19 +225,19 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
             disabled={isSaving}
             onClick={() => void saveToDb(quickNote, review, true)}
             className="v-pill-btn v-pill-btn-primary"
-            style={{ padding: '6px 14px', fontSize: 12, minHeight: 32, gap: 5, fontWeight: 700, cursor: isSaving ? 'wait' : 'pointer' }}
             title="Save immediately without waiting for the 2-minute timer"
           >
-            <Save size={12} /> {isSaving ? 'Saving…' : 'Save Now'}
+            <Save size={14} aria-hidden="true" />
+            <span>{isSaving ? 'Saving…' : 'Save Now'}</span>
           </button>
         </div>
       </div>
 
       {/* ── Tab Content: Quick Notes ── */}
       {activeTab === 'quick' && (
-        <div className="v-card" style={{ padding: '20px' }}>
-          <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em', display: 'block', marginBottom: 12 }}>
-            QUICK NOTES & THOUGHTS (VISUAL RICH TEXT)
+        <div className="v-card" style={{ padding: 'var(--space-6)' }}>
+          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)', letterSpacing: '0.06em', display: 'block', marginBottom: 'var(--space-3)' }}>
+            QUICK NOTES &amp; THOUGHTS (VISUAL RICH TEXT)
           </label>
           <VisualRichEditor
             value={quickNote}
@@ -244,10 +250,9 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
 
       {/* ── Tab Content: Daily Reflection Questions ── */}
       {activeTab === 'reflection' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Obstacles */}
-          <div className="v-card" style={{ padding: '18px 20px' }}>
-            <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: 10 }}>
+        <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div className="v-card" style={{ padding: 'var(--space-4)' }}>
+            <label style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: 'var(--space-3)' }}>
               What obstacles did I face today?
             </label>
             <VisualRichEditor
@@ -258,9 +263,8 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
             />
           </div>
 
-          {/* Happened */}
-          <div className="v-card" style={{ padding: '18px 20px' }}>
-            <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: 10 }}>
+          <div className="v-card" style={{ padding: 'var(--space-4)' }}>
+            <label style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: 'var(--space-3)' }}>
               What happened?
             </label>
             <VisualRichEditor
@@ -271,9 +275,8 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
             />
           </div>
 
-          {/* Solved */}
-          <div className="v-card" style={{ padding: '18px 20px' }}>
-            <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: 10 }}>
+          <div className="v-card" style={{ padding: 'var(--space-4)' }}>
+            <label style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: 'var(--space-3)' }}>
               How did I solve it?
             </label>
             <VisualRichEditor
@@ -284,9 +287,8 @@ export function NoteScreen({ currentDate, onChangeDate, isPhone }: NoteScreenPro
             />
           </div>
 
-          {/* Better Tomorrow */}
-          <div className="v-card" style={{ padding: '18px 20px' }}>
-            <label style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: 10 }}>
+          <div className="v-card" style={{ padding: 'var(--space-4)' }}>
+            <label style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)', display: 'block', marginBottom: 'var(--space-3)' }}>
               What could I do better tomorrow?
             </label>
             <VisualRichEditor

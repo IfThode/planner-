@@ -5,8 +5,8 @@ import { db } from '@/lib/db';
 import { syncEngine } from '@/lib/sync/syncEngine';
 import { withActionFeedback } from '@/lib/utils/actionFeedback';
 import {
-  CalendarDays, CheckCircle2, Plus, Trash2, Save,
-  ChevronLeft, ChevronRight, Target, BookOpen, Video, Clock, History, Check,
+  CalendarDays, Plus, Trash2, Save,
+  BookOpen, Video, History, Check,
   Edit2, X
 } from 'lucide-react';
 import type { MonthlyPlan, MonthlyGoalItem, WeeklyPlan, Task } from '@/types';
@@ -18,7 +18,7 @@ interface MonthlyPlanScreenProps {
 }
 
 function getMonthString(dateStr: string): string {
-  return dateStr.slice(0, 7); // YYYY-MM
+  return dateStr.slice(0, 7);
 }
 
 function formatMonthLabel(monthStr: string): string {
@@ -95,17 +95,16 @@ function EditablePriorityCard({
     <div
       className="v-card"
       style={{
-        padding: '16px 18px',
-        border: `1.5px solid ${isEditing ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
-        background: 'var(--surface)',
+        padding: 'var(--space-4)',
+        border: `1px solid ${isEditing ? 'var(--accent-border)' : 'transparent'}`,
+        background: 'var(--surface-2)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 12,
+        gap: 'var(--space-3)',
       }}
     >
-      {/* Header with Title and Edit Button */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+        <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
           {icon} <span>{title}</span>
         </div>
         <button
@@ -117,19 +116,16 @@ function EditablePriorityCard({
             setIsEditing(prev => !prev);
           }}
           className={`v-pill-btn${isEditing ? ' v-pill-btn-primary' : ''}`}
-          style={{ padding: '3px 10px', fontSize: 11, minHeight: 28, gap: 4 }}
           title={isEditing ? 'Save and close edit mode' : 'Edit priorities'}
         >
-          {isEditing ? <Check size={12} /> : <Edit2 size={12} />}
+          {isEditing ? <Check size={14} aria-hidden="true" /> : <Edit2 size={14} aria-hidden="true" />}
           <span>{isEditing ? 'Done' : 'Edit'}</span>
         </button>
       </div>
 
-      {/* Content */}
       {isEditing ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {/* Add item row */}
-          <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <input
               type="text"
               value={newItem}
@@ -137,31 +133,24 @@ function EditablePriorityCard({
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
               placeholder={addPlaceholder}
               className="v-input font-system"
-              style={{ fontSize: 13, flex: 1, padding: '6px 12px', minHeight: 34 }}
+              style={{ flex: 1 }}
             />
-            <button
-              type="button"
-              onClick={handleAdd}
-              className="v-pill-btn v-pill-btn-primary"
-              style={{ padding: '0 12px', fontSize: 12, minHeight: 34 }}
-            >
-              <Plus size={12} /> Add
+            <button type="button" onClick={handleAdd} className="v-pill-btn v-pill-btn-primary">
+              <Plus size={15} aria-hidden="true" /> Add
             </button>
           </div>
 
-          {/* List of editable items */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {items.map((item, idx) => (
               <div
                 key={idx}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 8,
-                  padding: '6px 10px',
-                  borderRadius: 10,
-                  background: 'var(--surface-elevated)',
-                  border: '1px solid var(--surface-border)',
+                  gap: 'var(--space-2)',
+                  padding: 'var(--space-2) var(--space-3)',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--surface)',
                 }}
               >
                 {editingIndex === idx ? (
@@ -173,50 +162,33 @@ function EditablePriorityCard({
                       onChange={e => setEditItemText(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') handleSaveEdit(idx); if (e.key === 'Escape') setEditingIndex(null); }}
                       className="v-input font-system"
-                      style={{ fontSize: 12, flex: 1, padding: '4px 8px', minHeight: 30 }}
+                      style={{ flex: 1 }}
                     />
-                    <button
-                      type="button"
-                      onClick={() => handleSaveEdit(idx)}
-                      className="v-circle-btn"
-                      style={{ width: 26, height: 26, color: 'var(--text-primary)' }}
-                      title="Save item"
-                    >
-                      <Check size={12} />
+                    <button type="button" onClick={() => handleSaveEdit(idx)} className="v-circle-btn" aria-label="Save item" title="Save item">
+                      <Check size={16} color="var(--success)" aria-hidden="true" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingIndex(null)}
-                      className="v-circle-btn"
-                      style={{ width: 26, height: 26 }}
-                      title="Cancel"
-                    >
-                      <X size={12} />
+                    <button type="button" onClick={() => setEditingIndex(null)} className="v-circle-btn" aria-label="Cancel" title="Cancel">
+                      <X size={16} aria-hidden="true" />
                     </button>
                   </>
                 ) : (
                   <>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: accentColor, flexShrink: 0 }} />
-                    <span className="font-system" style={{ fontSize: 13, flex: 1, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
+                    <span style={{ width: 6, height: 6, borderRadius: 'var(--radius-pill)', background: accentColor, flexShrink: 0 }} />
+                    <span className="font-system" style={{ fontSize: 'var(--text-sm)', flex: 1, color: 'var(--text-primary)', wordBreak: 'break-word' }}>
                       {item}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleStartEdit(idx, item)}
-                      className="v-circle-btn"
-                      style={{ width: 26, height: 26 }}
-                      title="Edit this priority"
-                    >
-                      <Edit2 size={11} />
+                    <button type="button" onClick={() => handleStartEdit(idx, item)} className="v-circle-btn" aria-label="Edit priority" title="Edit this priority">
+                      <Edit2 size={15} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(idx, item)}
                       className="v-circle-btn"
-                      style={{ width: 26, height: 26, color: 'var(--text-secondary)' }}
+                      style={{ color: 'var(--danger)' }}
+                      aria-label="Delete priority"
                       title="Delete this priority (requires confirmation)"
                     >
-                      <Trash2 size={11} />
+                      <Trash2 size={15} aria-hidden="true" />
                     </button>
                   </>
                 )}
@@ -225,10 +197,9 @@ function EditablePriorityCard({
           </div>
         </div>
       ) : (
-        /* Read-only view with bullets */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minHeight: 48 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minHeight: 48 }}>
           {items.length === 0 ? (
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px 0' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontStyle: 'italic', padding: 'var(--space-2) 0' }}>
               {placeholder} (Click <strong>Edit</strong> to add items)
             </div>
           ) : (
@@ -238,15 +209,14 @@ function EditablePriorityCard({
                 style={{
                   display: 'flex',
                   alignItems: 'flex-start',
-                  gap: 8,
-                  padding: '6px 8px',
-                  borderRadius: 8,
-                  background: 'var(--sage-bg)',
-                  border: '1px solid var(--sage-border)',
+                  gap: 'var(--space-2)',
+                  padding: 'var(--space-2) var(--space-3)',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--surface)',
                 }}
               >
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: accentColor, marginTop: 6, flexShrink: 0 }} />
-                <span className="font-system" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, wordBreak: 'break-word' }}>
+                <span style={{ width: 6, height: 6, borderRadius: 'var(--radius-pill)', background: accentColor, marginTop: 8, flexShrink: 0 }} />
+                <span className="font-system" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)', wordBreak: 'break-word' }}>
                   {item}
                 </span>
               </div>
@@ -261,7 +231,6 @@ function EditablePriorityCard({
 export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenProps) {
   const [selectedMonth, setSelectedMonth] = useState<string>(() => getMonthString(currentDate));
 
-  // Form State
   const [title, setTitle] = useState('');
   const [prompt, setPrompt] = useState('');
   const [academicPriorities, setAcademicPriorities] = useState('');
@@ -270,27 +239,22 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
   const [goals, setGoals] = useState<MonthlyGoalItem[]>([]);
   const [newGoalInput, setNewGoalInput] = useState('');
 
-  // Status & Saved State
   const [saved, setSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // History & Associated plans
   const [allMonthlyPlans, setAllMonthlyPlans] = useState<MonthlyPlan[]>([]);
   const [monthWeeklyPlans, setMonthWeeklyPlans] = useState<WeeklyPlan[]>([]);
   const [monthTasks, setMonthTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Calculate completion percentage
   const completionPercentage = useMemo(() => {
     if (goals.length === 0) return 0;
     const completed = goals.filter(g => g.completed).length;
     return Math.round((completed / goals.length) * 100);
   }, [goals]);
 
-  // Load monthly plan
   const loadMonthData = async () => {
     setIsLoading(true);
-    // 1. Active monthly plan
     const existing = await db.monthlyPlans.get(selectedMonth);
     if (existing && !existing.deleted) {
       setTitle(existing.title || '');
@@ -308,18 +272,15 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
       setGoals([]);
     }
 
-    // 2. All monthly plans for history
     const all = await db.monthlyPlans.filter(m => !m.deleted).toArray();
     all.sort((a, b) => b.month.localeCompare(a.month));
     setAllMonthlyPlans(all);
 
-    // 3. Weekly plans belonging to this month
     const weekly = await db.weeklyPlans
       .filter(w => w.monthId === selectedMonth && !w.deleted)
       .toArray();
     setMonthWeeklyPlans(weekly);
 
-    // 4. Tasks in this month
     const tasks = await db.tasks
       .filter(t => t.date.startsWith(selectedMonth) && !t.deleted)
       .toArray();
@@ -417,60 +378,48 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
 
   if (isLoading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <style>{`@keyframes skeletonShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          {[32, 150, 32].map((w, i) => (
-            <div key={i} style={{
-              width: w, height: 36, borderRadius: 18,
-              background: 'var(--surface-elevated)',
-              backgroundImage: 'linear-gradient(90deg, var(--surface-elevated) 0%, var(--surface-hover) 50%, var(--surface-elevated) 100%)',
-              backgroundSize: '200% 100%',
-              animation: 'skeletonShimmer 1.6s infinite ease-in-out',
-            }} />
-          ))}
+      <div role="status" aria-label="Loading monthly plan" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+          <div className="ui-skeleton" style={{ width: 44, height: 44, borderRadius: 'var(--radius-pill)' }} />
+          <div className="ui-skeleton" style={{ flex: 1, height: 44 }} />
+          <div className="ui-skeleton" style={{ width: 44, height: 44, borderRadius: 'var(--radius-pill)' }} />
         </div>
-        {[1, 2, 3].map(i => (
-          <div key={i} style={{
-            height: 90, borderRadius: 18,
-            background: 'var(--surface-elevated)',
-            border: '1px solid var(--surface-border)',
-            backgroundImage: 'linear-gradient(90deg, var(--surface-elevated) 0%, var(--surface-hover) 50%, var(--surface-elevated) 100%)',
-            backgroundSize: '200% 100%',
-            animation: `skeletonShimmer ${1.5 + i * 0.1}s infinite ease-in-out`,
-          }} />
-        ))}
+        <div className="ui-skeleton" style={{ height: 96 }} />
+        <div className="ui-skeleton" style={{ height: 140 }} />
+        <div className="ui-skeleton" style={{ height: 96 }} />
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', paddingBottom: 'var(--safe-bottom)' }}>
       {/* ── 1. Month Navigator Bar ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <button
           type="button"
           onClick={() => shiftMonth(-1)}
           className="v-circle-btn"
-          style={{ width: 38, height: 38, flexShrink: 0 }}
+          style={{ flexShrink: 0 }}
           aria-label="Previous month"
         >
           ‹
         </button>
         <div style={{ flex: 1, textAlign: 'center' }}>
-          <div className="font-bloody" style={{ fontSize: isPhone ? 18 : 22, fontWeight: 700, letterSpacing: '0.04em' }}>
+          <div className="font-bloody" style={{ fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)', fontWeight: 700, letterSpacing: '0.04em', lineHeight: 'var(--leading-tight)' }}>
             MONTHLY PLAN
           </div>
-          <div style={{ fontSize: 13, color: 'var(--accent-color)', fontWeight: 600, marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--accent)', fontWeight: 600, marginTop: 2 }}>
             {formatEthiopianMonthRange(selectedMonth)}
           </div>
-          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>Gregorian month data: {formatGregorianMonthLabel(selectedMonth)}</div>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+            Gregorian month data: {formatGregorianMonthLabel(selectedMonth)}
+          </div>
         </div>
         <button
           type="button"
           onClick={() => shiftMonth(1)}
           className="v-circle-btn"
-          style={{ width: 38, height: 38, flexShrink: 0 }}
+          style={{ flexShrink: 0 }}
           aria-label="Next month"
         >
           ›
@@ -478,15 +427,15 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
       </div>
 
       {/* ── 2. Monthly Metrics Progress Bar ── */}
-      <div className="v-card" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="v-card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CalendarDays size={16} color="var(--accent-color)" />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <CalendarDays size={16} color="var(--accent)" aria-hidden="true" />
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
               Monthly Deliverables Completion
             </span>
           </div>
-          <span style={{ fontSize: 14, fontWeight: 800, color: completionPercentage === 100 ? 'var(--text-primary)' : 'var(--accent-color)' }}>
+          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: completionPercentage === 100 ? 'var(--success)' : 'var(--accent)' }}>
             {completionPercentage}%
           </span>
         </div>
@@ -495,13 +444,14 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
           <div
             className="v-budget-bar-fill"
             style={{
-              width: `${completionPercentage}%`,
-              background: completionPercentage === 100 ? 'var(--accent)' : 'var(--accent-color)',
+              width: '100%',
+              transform: `scaleX(${Math.max(0, Math.min(1, completionPercentage / 100))})`,
+              background: completionPercentage === 100 ? 'var(--success)' : 'var(--accent)',
             }}
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
           <span>Goals: <strong>{goals.filter(g => g.completed).length} / {goals.length}</strong></span>
           <span>Connected Weeks: <strong>{monthWeeklyPlans.length}</strong></span>
           <span>Tasks Executed: <strong>{completedTasksCount} / {monthTasks.length}</strong></span>
@@ -510,9 +460,9 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
 
       {/* ── 3. Monthly Planning Form ── */}
       <form onSubmit={event => { void withActionFeedback('Saving monthly plan', () => handleSaveMonthlyPlan(event), event.currentTarget); }}>
-        <div className="v-card" style={{ padding: '24px 22px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div className="v-card" style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-2)' }}>
               PLAN TITLE
             </label>
             <input
@@ -521,13 +471,13 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
               onChange={e => setTitle(e.target.value)}
               placeholder="e.g. October 2026 Academic & Deep Work Master Plan"
               className="v-input"
-              style={{ fontSize: 15, fontWeight: 600 }}
+              style={{ fontWeight: 600 }}
             />
           </div>
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
-              DETAILED MONTHLY PLANNING PROMPT & VISION
+            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-2)' }}>
+              DETAILED MONTHLY PLANNING PROMPT &amp; VISION
             </label>
             <textarea
               value={prompt}
@@ -538,15 +488,14 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
 • Key deliverables and personal growth commitments.
 • Major milestones to achieve before month's end..."
               className="v-input font-system"
-              style={{ fontSize: 14, lineHeight: 1.6 }}
+              style={{ resize: 'vertical' }}
             />
           </div>
 
-          {/* Academic & Editing Columns — Dedicated Editable Priority Sections */}
-          <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, 1fr)', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, 1fr)', gap: 'var(--space-4)' }}>
             <EditablePriorityCard
               title="Academic Priorities & Coursework (AASTU)"
-              icon={<BookOpen size={14} color="var(--accent)" />}
+              icon={<BookOpen size={15} color="var(--accent)" aria-hidden="true" />}
               accentColor="var(--accent)"
               value={academicPriorities}
               onChange={val => {
@@ -560,7 +509,7 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
 
             <EditablePriorityCard
               title="Video-Editing & Deep-Work Deliverables"
-              icon={<Video size={14} color="var(--accent)" />}
+              icon={<Video size={15} color="var(--accent)" aria-hidden="true" />}
               accentColor="var(--accent)"
               value={editingTargets}
               onChange={val => {
@@ -574,8 +523,8 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
           </div>
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
-              Personal Commitments & Fixed Deadlines
+            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 'var(--space-2)' }}>
+              Personal Commitments &amp; Fixed Deadlines
             </label>
             <textarea
               value={commitments}
@@ -583,17 +532,16 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
               rows={2}
               placeholder="Critical submission dates, events, health/fitness commitments..."
               className="v-input font-system"
-              style={{ fontSize: 13, lineHeight: 1.5 }}
+              style={{ resize: 'vertical' }}
             />
           </div>
 
-          {/* Interactive Goals Checklist */}
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em', marginBottom: 10 }}>
+            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em', marginBottom: 'var(--space-3)' }}>
               KEY MONTHLY DELIVERABLES CHECKLIST
             </div>
 
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
               <input
                 type="text"
                 value={newGoalInput}
@@ -601,41 +549,41 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddGoal(); } }}
                 placeholder="Add a milestone (e.g. Complete AASTU Embedded Systems Project)..."
                 className="v-input"
-                style={{ fontSize: 13, flex: 1 }}
+                style={{ flex: 1 }}
               />
               <button
                 type="button"
                 onClick={handleAddGoal}
                 disabled={!newGoalInput.trim()}
                 className="v-pill-btn v-pill-btn-primary"
-                style={{ padding: '0 16px', fontSize: 13, opacity: !newGoalInput.trim() ? 0.6 : 1 }}
               >
-                <Plus size={14} /> Add Goal
+                <Plus size={16} aria-hidden="true" /> Add Goal
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {goals.map(g => (
                 <div
                   key={g.id}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 12px',
-                    borderRadius: 10,
-                    background: g.completed ? 'var(--sage-bg)' : 'var(--surface-elevated)',
-                    border: `1px solid ${g.completed ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
+                    gap: 'var(--space-3)',
+                    minHeight: 'var(--tap-min)',
+                    padding: 'var(--space-2) var(--space-3)',
+                    borderRadius: 'var(--radius-md)',
+                    background: g.completed ? 'var(--accent-muted)' : 'var(--surface-2)',
+                    border: `1px solid ${g.completed ? 'var(--accent-border)' : 'transparent'}`,
                   }}
                 >
                   <button
                     type="button"
                     onClick={() => handleToggleGoal(g.id)}
+                    aria-label={g.completed ? `Mark ${g.text} incomplete` : `Mark ${g.text} complete`}
                     style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 6,
-                      border: `2px solid ${g.completed ? 'var(--accent)' : 'var(--surface-border-bright)'}`,
+                      width: 'var(--tap-min)', height: 'var(--tap-min)',
+                      borderRadius: 'var(--radius-sm)',
+                      border: `2px solid ${g.completed ? 'var(--accent)' : 'var(--border-strong)'}`,
                       background: g.completed ? 'var(--accent)' : 'transparent',
                       display: 'flex',
                       alignItems: 'center',
@@ -644,12 +592,12 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
                       flexShrink: 0,
                     }}
                   >
-                    {g.completed && <Check size={12} color="var(--ink)" strokeWidth={3} />}
+                    {g.completed && <Check size={14} color="var(--accent-contrast)" strokeWidth={3} aria-hidden="true" />}
                   </button>
                   <span
                     style={{
                       flex: 1,
-                      fontSize: 13,
+                      fontSize: 'var(--text-sm)',
                       fontWeight: 500,
                       color: g.completed ? 'var(--text-muted)' : 'var(--text-primary)',
                       textDecoration: g.completed ? 'line-through' : 'none',
@@ -661,67 +609,64 @@ export function MonthlyPlanScreen({ currentDate, isPhone }: MonthlyPlanScreenPro
                     type="button"
                     onClick={() => handleDeleteGoal(g.id, g.text)}
                     className="v-circle-btn"
-                    style={{ width: 26, height: 26, color: 'var(--text-secondary)' }}
+                    style={{ color: 'var(--danger)' }}
+                    aria-label="Delete goal milestone"
                     title="Delete goal milestone"
                   >
-                    <Trash2 size={11} />
+                    <Trash2 size={15} aria-hidden="true" />
                   </button>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={submitting}
-            className="v-pill-btn v-pill-btn-primary"
-            style={{ minHeight: 44 }}
-          >
-            {submitting ? '⏳ Saving Monthly Plan…' : saved ? '✅ Monthly Plan Saved!' : <><Save size={15} /> Save Monthly Plan</>}
+          <button type="submit" disabled={submitting} className="v-pill-btn v-pill-btn-primary">
+            {submitting ? '⏳ Saving Monthly Plan…' : saved ? '✅ Monthly Plan Saved!' : <><Save size={16} aria-hidden="true" /> Save Monthly Plan</>}
           </button>
         </div>
       </form>
 
       {/* ── 4. Saved Monthly History ── */}
       {allMonthlyPlans.length > 0 && (
-        <div className="v-card" style={{ padding: '20px 22px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-            <History size={16} color="var(--text-muted)" />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+        <div className="v-card" style={{ padding: 'var(--space-6)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
+            <History size={16} color="var(--text-muted)" aria-hidden="true" />
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
               SAVED MONTHLY HISTORY
             </span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {allMonthlyPlans.map(m => {
               const isSelected = m.month === selectedMonth;
               return (
                 <div
                   key={m.id}
                   onClick={() => setSelectedMonth(m.month)}
+                  className="v-card--interactive"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    borderRadius: 12,
-                    background: isSelected ? 'var(--sage-bg)' : 'var(--surface-elevated)',
-                    border: `1.5px solid ${isSelected ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
+                    flexWrap: 'wrap',
+                    gap: 'var(--space-2)',
+                    minHeight: 'var(--tap-min)',
+                    padding: 'var(--space-3) var(--space-4)',
+                    borderRadius: 'var(--radius-md)',
+                    background: isSelected ? 'var(--accent-muted)' : 'var(--surface-2)',
+                    border: `1px solid ${isSelected ? 'var(--accent-border)' : 'transparent'}`,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <CalendarDays size={14} color={isSelected ? 'var(--accent-color)' : 'var(--text-muted)'} />
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                    <CalendarDays size={16} color={isSelected ? 'var(--accent)' : 'var(--text-muted)'} aria-hidden="true" />
+                    <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {formatMonthLabel(m.month)}
                     </span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                       {m.title}
                     </span>
                   </div>
-                  <span style={{ fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>
-                    {m.completionPercentage}% deliverables complete
+                  <span className="v-status-badge" style={{ color: 'var(--text-primary)' }}>
+                    {m.completionPercentage}% complete
                   </span>
                 </div>
               );

@@ -20,33 +20,50 @@ export function UpdateBanner() {
   return (
     <div
       role="alert"
+      className="ui-page-enter"
       style={{
-        background: 'var(--surface-elevated)',
-        borderBottom: '1px solid var(--surface-border)',
-        padding: '10px 20px',
+        background: 'var(--surface)',
+        borderBottom: '1px solid var(--border)',
+        boxShadow: 'var(--shadow-sm)',
+        padding: 'calc(var(--space-2) + var(--safe-top)) var(--space-4) var(--space-2)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 16,
+        flexWrap: 'wrap',
+        gap: 'var(--space-3)',
         position: 'sticky',
         top: 0,
         zIndex: 50,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-        <RefreshCw size={14} style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} />
-        <span>New version of Sam'Space is ready — reload to update.</span>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 'var(--space-2)',
+          fontSize: 'var(--text-sm)',
+          color: 'var(--text-primary)',
+          fontWeight: 500,
+        }}
+      >
+        <RefreshCw size={16} color="var(--accent)" className="ui-spin" style={{ flexShrink: 0 }} aria-hidden="true" />
+        <span>New version of Sam&apos;Space is ready — reload to update.</span>
       </div>
-      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
         <button
+          type="button"
           onClick={() => { if (reloadFn) reloadFn(); else window.location.reload(); }}
           className="g-btn g-btn-primary"
-          style={{ padding: '5px 14px', fontSize: 12 }}
         >
           Reload
         </button>
-        <button onClick={() => setShowUpdate(false)} className="g-icon-btn" style={{ width: 28, height: 28 }} aria-label="Dismiss">
-          <X size={13} />
+        <button
+          type="button"
+          onClick={() => setShowUpdate(false)}
+          className="g-icon-btn"
+          aria-label="Dismiss"
+        >
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
     </div>

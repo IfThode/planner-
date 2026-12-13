@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  X, Clock, Send, CheckCircle2, AlertTriangle, RefreshCw, Calendar,
-  Bell, ChevronDown, ChevronUp, Edit3, SkipForward, FileText, Check, Shield
+  X, Clock, Send, CheckCircle2, AlertTriangle, RefreshCw,
+  ChevronDown, ChevronUp, Edit3, SkipForward, FileText, Shield
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api/apiClient';
 import { SafeRichText } from '@/components/Common/SafeRichText';
@@ -25,18 +25,15 @@ export function BriefSchedulingModal({
   const [channelInfo, setChannelInfo] = useState<any>(null);
   const [previews, setPreviews] = useState<{ morning: string; evening: string }>({ morning: '', evening: '' });
 
-  // Action states
   const [sendingType, setSendingType] = useState<BriefType | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string>('');
   const [actionError, setActionError] = useState<string>('');
 
-  // Editing state
   const [editingType, setEditingType] = useState<BriefType | null>(null);
   const [editTime, setEditTime] = useState<string>('');
   const [editNote, setEditNote] = useState<string>('');
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Previews collapsible state
   const [showPreview, setShowPreview] = useState<'morning' | 'evening' | null>(null);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -164,34 +161,20 @@ export function BriefSchedulingModal({
     <div
       role="dialog"
       aria-modal="true"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 100,
-        display: 'grid',
-        placeItems: 'center',
-        background: 'rgba(24, 32, 25, 0.36)',
-        padding: 16,
-      }}
+      className="v-modal-backdrop"
+      style={{ zIndex: 100 }}
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="v-card"
+        className="v-modal-dialog"
         style={{
           width: '100%',
           maxWidth: 680,
-          maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 18,
           padding: 0,
-          overflow: 'hidden',
-          background: 'var(--surface)',
-          border: '1px solid var(--surface-border-bright)',
-          boxShadow: 'var(--shadow-spatial)',
-          color: 'var(--text-primary)',
         }}
       >
         {/* Header */}
@@ -200,30 +183,33 @@ export function BriefSchedulingModal({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '20px 24px',
-            background: 'var(--sage-bg)',
-            borderBottom: '1px solid var(--sage-border)',
+            gap: 'var(--space-3)',
+            padding: 'var(--space-4) var(--space-6)',
+            background: 'var(--surface-2)',
+            borderBottom: '1px solid var(--border)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <div
               style={{
                 width: 40,
                 height: 40,
-                borderRadius: 12,
-                background: 'var(--sage-surface)',
-                border: '1px solid var(--sage-border-strong)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--accent-muted)',
                 display: 'grid',
                 placeItems: 'center',
-                color: 'var(--sage-text)',
+                color: 'var(--accent)',
+                flexShrink: 0,
               }}
             >
-              <Clock size={20} />
+              <Clock size={20} aria-hidden="true" />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Automatic Brief Scheduling</h2>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                Morning & Evening Telegram Briefings · East Africa Time (EAT) & Habesha Clock
+              <h2 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 700, lineHeight: 'var(--leading-tight)' }}>
+                Automatic Brief Scheduling
+              </h2>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+                Morning &amp; Evening Telegram Briefings · East Africa Time (EAT) &amp; Habesha Clock
               </div>
             </div>
           </div>
@@ -231,51 +217,61 @@ export function BriefSchedulingModal({
             type="button"
             onClick={onClose}
             className="v-circle-btn"
-            style={{ width: 32, height: 32 }}
             aria-label="Close"
           >
-            <X size={16} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Content Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {/* Notifications */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           {actionSuccess && (
             <div
+              role="status"
               style={{
-                padding: '10px 14px',
-                borderRadius: 12,
-                background: 'var(--accent-glow)',
-                border: '1px solid var(--surface-border-bright)',
-                color: 'var(--text-primary)',
-                fontSize: 12,
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--success-muted)',
+                border: '1px solid var(--success-border)',
+                color: 'var(--success)',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
+                gap: 'var(--space-2)',
               }}
             >
-              <CheckCircle2 size={16} />
+              <CheckCircle2 size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{actionSuccess}</span>
             </div>
           )}
 
           {actionError && (
             <div
+              role="alert"
               style={{
-                padding: '10px 14px',
-                borderRadius: 12,
-                background: 'var(--surface-elevated)',
-                border: '1px solid var(--surface-border-bright)',
-                color: 'var(--text-primary)',
-                fontSize: 12,
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--danger-muted)',
+                border: '1px solid var(--danger-border)',
+                color: 'var(--danger)',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
+                gap: 'var(--space-2)',
               }}
             >
-              <AlertTriangle size={16} />
+              <AlertTriangle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{actionError}</span>
+            </div>
+          )}
+
+          {loading && !statusInfo && (
+            <div role="status" aria-label="Loading schedule" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+              <div className="ui-skeleton" style={{ height: 72 }} />
+              <div className="ui-skeleton" style={{ height: 140 }} />
+              <div className="ui-skeleton" style={{ height: 140 }} />
             </div>
           )}
 
@@ -283,32 +279,31 @@ export function BriefSchedulingModal({
           {statusInfo && (
             <div
               style={{
-                padding: '12px 16px',
-                borderRadius: 16,
-                background: 'var(--sage-bg)',
-                border: '1px solid var(--sage-border)',
+                padding: 'var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--surface-2)',
                 display: 'grid',
                 gridTemplateColumns: isPhone ? '1fr' : '1fr 1fr',
-                gap: 12,
-                fontSize: 12,
+                gap: 'var(--space-3)',
+                fontSize: 'var(--text-xs)',
               }}
             >
               <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>🌍 INTERNATIONAL TIME</div>
-                <div style={{ fontWeight: 600, fontSize: 14, marginTop: 2 }}>
+                <div style={{ color: 'var(--text-muted)', fontWeight: 600 }}>🌍 INTERNATIONAL TIME</div>
+                <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)', marginTop: 2 }}>
                   {statusInfo.currentLocalTime} · {statusInfo.currentLocalDate}
                 </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 2 }}>
-                  Timezone: <b>{statusInfo.currentTimezone}</b> (UTC+3)
+                <div style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                  Timezone: <strong>{statusInfo.currentTimezone}</strong> (UTC+3)
                 </div>
               </div>
               <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>🇪🇹 TRADITIONAL ETHIOPIAN CLOCK</div>
-                <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--accent-color)', marginTop: 2 }}>
+                <div style={{ color: 'var(--text-muted)', fontWeight: 600 }}>🇪🇹 TRADITIONAL ETHIOPIAN CLOCK</div>
+                <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--accent)', marginTop: 2 }}>
                   {statusInfo.currentHabeshaTime}
                 </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 2 }}>
-                  Ge'ez Calendar: <b>{statusInfo.currentHabeshaDate}</b>
+                <div style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                  Ge&apos;ez Calendar: <strong>{statusInfo.currentHabeshaDate}</strong>
                 </div>
               </div>
             </div>
@@ -320,73 +315,67 @@ export function BriefSchedulingModal({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '10px 16px',
-              borderRadius: 14,
-              background: 'var(--surface-elevated)',
-              border: '1px solid var(--surface-border)',
+              flexWrap: 'wrap',
+              gap: 'var(--space-3)',
+              padding: 'var(--space-3) var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--surface-2)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               <div
                 style={{
                   width: 10,
                   height: 10,
-                  borderRadius: '50%',
-                  background: channelInfo?.canPost ? 'var(--accent)' : 'var(--text-dim)',
+                  borderRadius: 'var(--radius-pill)',
+                  background: channelInfo?.canPost ? 'var(--success)' : 'var(--text-muted)',
+                  flexShrink: 0,
                 }}
               />
-              <span style={{ fontSize: 12 }}>
-                Channel: <b>{channelInfo?.channel?.title || '@SamSpac'}</b> · Bot: <b>@{channelInfo?.bot?.username || 'SamISpace_bot'}</b>
+              <span style={{ fontSize: 'var(--text-xs)' }}>
+                Channel: <strong>{channelInfo?.channel?.title || '@SamSpac'}</strong> · Bot: <strong>@{channelInfo?.bot?.username || 'SamISpace_bot'}</strong>
               </span>
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', minHeight: 'var(--tap-min)', fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' }}>
               <span>Auto Delivery</span>
               <input
                 type="checkbox"
                 checked={statusInfo?.config.enabled ?? true}
                 onChange={e => handleToggleEnable(e.target.checked)}
-                style={{ accentColor: 'var(--accent-color)', cursor: 'pointer' }}
+                style={{ width: 'var(--tap-min)', height: 'var(--tap-min)', accentColor: 'var(--accent)', cursor: 'pointer' }}
               />
             </label>
           </div>
 
           {/* Morning Brief Card */}
           <div
+            className="v-card"
             style={{
-              padding: 16,
-              borderRadius: 18,
-              background: 'var(--surface-elevated)',
-              border: '1.5px solid var(--surface-border)',
+              padding: 'var(--space-4)',
+              background: 'var(--surface-2)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
+              gap: 'var(--space-3)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 18 }}>🌅</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <span style={{ fontSize: 'var(--text-lg)' }} aria-hidden="true">🌅</span>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>Morning Brief</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    Daily deep work priorities, scheduled focus slots, reading goals & focus budget
+                  <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>Morning Brief</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                    Daily deep work priorities, scheduled focus slots, reading goals &amp; focus budget
                   </div>
                 </div>
               </div>
               <span
-                style={{
-                  padding: '3px 8px',
-                  borderRadius: 8,
-                  fontSize: 11,
-                  fontWeight: 600,
-                  background: statusInfo?.morning.isDeliveredToday
-                    ? 'var(--accent-glow)'
-                    : 'var(--surface-elevated)',
-                  border: '1px solid var(--surface-border)',
-                  color: statusInfo?.morning.isDeliveredToday
-                    ? 'var(--text-primary)'
-                    : 'var(--text-muted)',
-                }}
+                className="v-status-badge"
+                style={
+                  statusInfo?.morning.isDeliveredToday
+                    ? { background: 'var(--success-muted)', borderColor: 'var(--success-border)', color: 'var(--success)' }
+                    : undefined
+                }
               >
                 {statusInfo?.morning.isDeliveredToday
                   ? 'Delivered Today'
@@ -396,14 +385,14 @@ export function BriefSchedulingModal({
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(3, 1fr)', gap: 8, fontSize: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(3, 1fr)', gap: 'var(--space-2)', fontSize: 'var(--text-xs)' }}>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Default Time:</span>
                 <div style={{ fontWeight: 600 }}>{statusInfo?.morning.configuredTime || '08:00'} EAT</div>
               </div>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Habesha Clock:</span>
-                <div style={{ fontWeight: 600, color: 'var(--accent-color)' }}>{statusInfo?.morning.habeshaTime || 'ጠዋት 2:00'}</div>
+                <div style={{ fontWeight: 600, color: 'var(--accent)' }}>{statusInfo?.morning.habeshaTime || 'ጠዋት 2:00'}</div>
               </div>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Next Delivery:</span>
@@ -412,15 +401,14 @@ export function BriefSchedulingModal({
             </div>
 
             {/* Morning Actions */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 6, borderTop: '1px solid var(--surface-border)' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--border)' }}>
               <button
                 type="button"
                 disabled={sendingType === 'morning'}
                 onClick={() => handleSendNow('morning')}
                 className="v-pill-btn v-pill-btn-primary"
-                style={{ padding: '6px 14px', fontSize: 11, gap: 5 }}
               >
-                <Send size={12} />
+                <Send size={14} aria-hidden="true" />
                 <span>{sendingType === 'morning' ? 'Dispatching…' : 'Send Now'}</span>
               </button>
 
@@ -432,20 +420,14 @@ export function BriefSchedulingModal({
                   setEditNote(statusInfo?.config.temporaryMorningContent || '');
                 }}
                 className="v-pill-btn"
-                style={{ padding: '6px 12px', fontSize: 11, gap: 5 }}
               >
-                <Edit3 size={12} />
+                <Edit3 size={14} aria-hidden="true" />
                 <span>Edit Next / Note</span>
               </button>
 
               {statusInfo?.morning.isSkippedToday ? (
-                <button
-                  type="button"
-                  onClick={() => handleUnskip('morning')}
-                  className="v-pill-btn"
-                  style={{ padding: '6px 12px', fontSize: 11, gap: 5, color: 'var(--text-secondary)' }}
-                >
-                  <RefreshCw size={12} />
+                <button type="button" onClick={() => handleUnskip('morning')} className="v-pill-btn">
+                  <RefreshCw size={14} aria-hidden="true" />
                   <span>Unskip Today</span>
                 </button>
               ) : (
@@ -454,9 +436,8 @@ export function BriefSchedulingModal({
                   disabled={statusInfo?.morning.isDeliveredToday}
                   onClick={() => handleSkipNext('morning')}
                   className="v-pill-btn"
-                  style={{ padding: '6px 12px', fontSize: 11, gap: 5 }}
                 >
-                  <SkipForward size={12} />
+                  <SkipForward size={14} aria-hidden="true" />
                   <span>Skip Next</span>
                 </button>
               )}
@@ -465,24 +446,24 @@ export function BriefSchedulingModal({
                 type="button"
                 onClick={() => setShowPreview(showPreview === 'morning' ? null : 'morning')}
                 className="v-pill-btn"
-                style={{ padding: '6px 12px', fontSize: 11, gap: 5, marginLeft: 'auto' }}
+                style={{ marginLeft: 'auto' }}
               >
-                <FileText size={12} />
+                <FileText size={14} aria-hidden="true" />
                 <span>Preview</span>
               </button>
             </div>
 
-            {/* Inline Editor for Morning */}
             {editingType === 'morning' && (
-              <div style={{ marginTop: 8, padding: 12, borderRadius: 12, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ fontSize: 12, fontWeight: 600 }}>Temporary Override for Next Morning Brief</div>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>Next Time:</label>
+              <div style={{ marginTop: 'var(--space-2)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>Temporary Override for Next Morning Brief</div>
+                <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Next Time:</label>
                   <input
                     type="time"
                     value={editTime}
                     onChange={e => setEditTime(e.target.value)}
-                    style={{ padding: '4px 8px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--surface-border)', color: 'var(--text-primary)', fontSize: 12 }}
+                    className="v-input"
+                    style={{ width: 'auto' }}
                   />
                 </div>
                 <textarea
@@ -490,63 +471,53 @@ export function BriefSchedulingModal({
                   onChange={e => setEditNote(e.target.value)}
                   placeholder="Attach a temporary custom note to tomorrow's brief..."
                   rows={2}
-                  style={{ width: '100%', padding: '6px 10px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--surface-border)', color: 'var(--text-primary)', fontSize: 11, resize: 'vertical' }}
+                  className="v-input"
+                  style={{ resize: 'vertical' }}
                 />
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                  <button type="button" onClick={() => setEditingType(null)} className="v-pill-btn" style={{ fontSize: 11, padding: '4px 10px' }}>Cancel</button>
-                  <button type="button" disabled={savingEdit} onClick={() => handleSaveOverride('morning')} className="v-pill-btn v-pill-btn-primary" style={{ fontSize: 11, padding: '4px 12px' }}>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
+                  <button type="button" onClick={() => setEditingType(null)} className="v-pill-btn">Cancel</button>
+                  <button type="button" disabled={savingEdit} onClick={() => handleSaveOverride('morning')} className="v-pill-btn v-pill-btn-primary">
                     {savingEdit ? 'Saving…' : 'Save Override'}
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Preview Box for Morning */}
             {showPreview === 'morning' && previews.morning && (
-              <div style={{ marginTop: 6, padding: 12, borderRadius: 12, background: 'var(--sage-bg)', border: '1px solid var(--sage-border)', color: 'var(--text-primary)', fontSize: 11, lineHeight: 1.6, whiteSpace: 'pre-wrap', maxHeight: 200, overflowY: 'auto' }}>
-                <div>
-                  <SafeRichText text={previews.morning} />
-                </div>
+              <div style={{ marginTop: 'var(--space-2)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)', color: 'var(--text-primary)', fontSize: 'var(--text-xs)', lineHeight: 'var(--leading-body)', whiteSpace: 'pre-wrap', maxHeight: 200, overflowY: 'auto' }}>
+                <SafeRichText text={previews.morning} />
               </div>
             )}
           </div>
 
           {/* Evening Review Card */}
           <div
+            className="v-card"
             style={{
-              padding: 16,
-              borderRadius: 18,
-              background: 'var(--surface-elevated)',
-              border: '1.5px solid var(--surface-border)',
+              padding: 'var(--space-4)',
+              background: 'var(--surface-2)',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
+              gap: 'var(--space-3)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 18 }}>🌙</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <span style={{ fontSize: 'var(--text-lg)' }} aria-hidden="true">🌙</span>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>Evening Review</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    Task completion rates, rollover of incomplete tasks & psychological debrief
+                  <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>Evening Review</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                    Task completion rates, rollover of incomplete tasks &amp; psychological debrief
                   </div>
                 </div>
               </div>
               <span
-                style={{
-                  padding: '3px 8px',
-                  borderRadius: 8,
-                  fontSize: 11,
-                  fontWeight: 600,
-                  background: statusInfo?.evening.isDeliveredToday
-                    ? 'var(--accent-glow)'
-                    : 'var(--surface-elevated)',
-                  border: '1px solid var(--surface-border)',
-                  color: statusInfo?.evening.isDeliveredToday
-                    ? 'var(--text-primary)'
-                    : 'var(--text-muted)',
-                }}
+                className="v-status-badge"
+                style={
+                  statusInfo?.evening.isDeliveredToday
+                    ? { background: 'var(--success-muted)', borderColor: 'var(--success-border)', color: 'var(--success)' }
+                    : undefined
+                }
               >
                 {statusInfo?.evening.isDeliveredToday
                   ? 'Delivered Today'
@@ -556,14 +527,14 @@ export function BriefSchedulingModal({
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(3, 1fr)', gap: 8, fontSize: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(3, 1fr)', gap: 'var(--space-2)', fontSize: 'var(--text-xs)' }}>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Default Time:</span>
                 <div style={{ fontWeight: 600 }}>{statusInfo?.evening.configuredTime || '20:00'} EAT (8:00 PM)</div>
               </div>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Habesha Clock:</span>
-                <div style={{ fontWeight: 600, color: 'var(--accent-color)' }}>{statusInfo?.evening.habeshaTime || 'ማታ 2:00'}</div>
+                <div style={{ fontWeight: 600, color: 'var(--accent)' }}>{statusInfo?.evening.habeshaTime || 'ማታ 2:00'}</div>
               </div>
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Next Delivery:</span>
@@ -572,15 +543,14 @@ export function BriefSchedulingModal({
             </div>
 
             {/* Evening Actions */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 6, borderTop: '1px solid var(--surface-border)' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--border)' }}>
               <button
                 type="button"
                 disabled={sendingType === 'evening'}
                 onClick={() => handleSendNow('evening')}
                 className="v-pill-btn v-pill-btn-primary"
-                style={{ padding: '6px 14px', fontSize: 11, gap: 5 }}
               >
-                <Send size={12} />
+                <Send size={14} aria-hidden="true" />
                 <span>{sendingType === 'evening' ? 'Dispatching…' : 'Send Now'}</span>
               </button>
 
@@ -592,20 +562,14 @@ export function BriefSchedulingModal({
                   setEditNote(statusInfo?.config.temporaryEveningContent || '');
                 }}
                 className="v-pill-btn"
-                style={{ padding: '6px 12px', fontSize: 11, gap: 5 }}
               >
-                <Edit3 size={12} />
+                <Edit3 size={14} aria-hidden="true" />
                 <span>Edit Next / Note</span>
               </button>
 
               {statusInfo?.evening.isSkippedToday ? (
-                <button
-                  type="button"
-                  onClick={() => handleUnskip('evening')}
-                  className="v-pill-btn"
-                  style={{ padding: '6px 12px', fontSize: 11, gap: 5, color: 'var(--text-secondary)' }}
-                >
-                  <RefreshCw size={12} />
+                <button type="button" onClick={() => handleUnskip('evening')} className="v-pill-btn">
+                  <RefreshCw size={14} aria-hidden="true" />
                   <span>Unskip Today</span>
                 </button>
               ) : (
@@ -614,9 +578,8 @@ export function BriefSchedulingModal({
                   disabled={statusInfo?.evening.isDeliveredToday}
                   onClick={() => handleSkipNext('evening')}
                   className="v-pill-btn"
-                  style={{ padding: '6px 12px', fontSize: 11, gap: 5 }}
                 >
-                  <SkipForward size={12} />
+                  <SkipForward size={14} aria-hidden="true" />
                   <span>Skip Next</span>
                 </button>
               )}
@@ -625,24 +588,24 @@ export function BriefSchedulingModal({
                 type="button"
                 onClick={() => setShowPreview(showPreview === 'evening' ? null : 'evening')}
                 className="v-pill-btn"
-                style={{ padding: '6px 12px', fontSize: 11, gap: 5, marginLeft: 'auto' }}
+                style={{ marginLeft: 'auto' }}
               >
-                <FileText size={12} />
+                <FileText size={14} aria-hidden="true" />
                 <span>Preview</span>
               </button>
             </div>
 
-            {/* Inline Editor for Evening */}
             {editingType === 'evening' && (
-              <div style={{ marginTop: 8, padding: 12, borderRadius: 12, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ fontSize: 12, fontWeight: 600 }}>Temporary Override for Next Evening Review</div>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>Next Time:</label>
+              <div style={{ marginTop: 'var(--space-2)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>Temporary Override for Next Evening Review</div>
+                <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Next Time:</label>
                   <input
                     type="time"
                     value={editTime}
                     onChange={e => setEditTime(e.target.value)}
-                    style={{ padding: '4px 8px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--surface-border)', color: 'var(--text-primary)', fontSize: 12 }}
+                    className="v-input"
+                    style={{ width: 'auto' }}
                   />
                 </div>
                 <textarea
@@ -650,23 +613,21 @@ export function BriefSchedulingModal({
                   onChange={e => setEditNote(e.target.value)}
                   placeholder="Attach a temporary custom note to tonight's review..."
                   rows={2}
-                  style={{ width: '100%', padding: '6px 10px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--surface-border)', color: 'var(--text-primary)', fontSize: 11, resize: 'vertical' }}
+                  className="v-input"
+                  style={{ resize: 'vertical' }}
                 />
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                  <button type="button" onClick={() => setEditingType(null)} className="v-pill-btn" style={{ fontSize: 11, padding: '4px 10px' }}>Cancel</button>
-                  <button type="button" disabled={savingEdit} onClick={() => handleSaveOverride('evening')} className="v-pill-btn v-pill-btn-primary" style={{ fontSize: 11, padding: '4px 12px' }}>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
+                  <button type="button" onClick={() => setEditingType(null)} className="v-pill-btn">Cancel</button>
+                  <button type="button" disabled={savingEdit} onClick={() => handleSaveOverride('evening')} className="v-pill-btn v-pill-btn-primary">
                     {savingEdit ? 'Saving…' : 'Save Override'}
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Preview Box for Evening */}
             {showPreview === 'evening' && previews.evening && (
-              <div style={{ marginTop: 6, padding: 12, borderRadius: 12, background: 'var(--sage-bg)', border: '1px solid var(--sage-border)', color: 'var(--text-primary)', fontSize: 11, lineHeight: 1.6, whiteSpace: 'pre-wrap', maxHeight: 200, overflowY: 'auto' }}>
-                <div>
-                  <SafeRichText text={previews.evening} />
-                </div>
+              <div style={{ marginTop: 'var(--space-2)', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--surface)', color: 'var(--text-primary)', fontSize: 'var(--text-xs)', lineHeight: 'var(--leading-body)', whiteSpace: 'pre-wrap', maxHeight: 200, overflowY: 'auto' }}>
+                <SafeRichText text={previews.evening} />
               </div>
             )}
           </div>
@@ -677,58 +638,55 @@ export function BriefSchedulingModal({
               type="button"
               onClick={() => setShowHistory(v => !v)}
               className="v-pill-btn"
-              style={{ width: '100%', justifyContent: 'space-between', padding: '10px 16px', fontSize: 12 }}
+              style={{ width: '100%', justifyContent: 'space-between' }}
             >
               <span>Recent Delivery History ({statusInfo?.recentDeliveries.length || 0})</span>
-              {showHistory ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              {showHistory ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
             </button>
 
             {showHistory && (
-              <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="ui-stagger-list" style={{ marginTop: 'var(--space-2)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                 {statusInfo?.recentDeliveries && statusInfo.recentDeliveries.length > 0 ? (
                   statusInfo.recentDeliveries.map(d => (
                     <div
                       key={d.id}
                       style={{
-                        padding: '8px 12px',
-                        borderRadius: 10,
-                        background: 'var(--surface-elevated)',
-                        border: '1px solid var(--surface-border)',
+                        padding: 'var(--space-3)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--surface-2)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        fontSize: 11,
+                        gap: 'var(--space-2)',
+                        fontSize: 'var(--text-xs)',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span>{d.briefType === 'morning' ? '🌅' : '🌙'}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        <span aria-hidden="true">{d.briefType === 'morning' ? '🌅' : '🌙'}</span>
                         <div>
                           <div style={{ fontWeight: 600 }}>
                             {d.briefType === 'morning' ? 'Morning Brief' : 'Evening Review'} · {d.targetDate}
                           </div>
-                          <div style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+                          <div style={{ color: 'var(--text-muted)' }}>
                             {d.isManualSend ? 'Manual Send Now' : 'Automatic Schedule'}
                             {d.telegramMessageIds.length > 0 && ` · Msg ID: ${d.telegramMessageIds.join(', ')}`}
                           </div>
                         </div>
                       </div>
                       <span
-                        style={{
-                          padding: '2px 6px',
-                          borderRadius: 6,
-                          fontSize: 10,
-                          fontWeight: 600,
-                          background: d.status === 'completed' ? 'var(--accent-glow)' : 'var(--surface)',
-                          border: '1px solid var(--surface-border)',
-                          color: d.status === 'completed' ? 'var(--text-primary)' : 'var(--text-secondary)',
-                        }}
+                        className="v-status-badge"
+                        style={
+                          d.status === 'completed'
+                            ? { background: 'var(--success-muted)', borderColor: 'var(--success-border)', color: 'var(--success)' }
+                            : undefined
+                        }
                       >
                         {d.status}
                       </span>
                     </div>
                   ))
                 ) : (
-                  <div style={{ padding: 12, textAlign: 'center', color: 'var(--text-muted)', fontSize: 11 }}>
+                  <div style={{ padding: 'var(--space-3)', textAlign: 'center', color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
                     No delivery history recorded yet.
                   </div>
                 )}
@@ -743,21 +701,18 @@ export function BriefSchedulingModal({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '14px 24px',
-            borderTop: '1px solid var(--sage-border)',
-            background: 'var(--sage-bg)',
+            flexWrap: 'wrap',
+            gap: 'var(--space-3)',
+            padding: 'var(--space-4) var(--space-6)',
+            borderTop: '1px solid var(--border)',
+            background: 'var(--surface-2)',
           }}
         >
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Shield size={12} color="var(--accent)" />
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Shield size={14} color="var(--accent)" aria-hidden="true" />
             <span>Persistent Node-Cron Scheduler Active (Runs even with browser closed)</span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="v-pill-btn"
-            style={{ padding: '6px 16px', fontSize: 12 }}
-          >
+          <button type="button" onClick={onClose} className="v-pill-btn">
             Close
           </button>
         </div>

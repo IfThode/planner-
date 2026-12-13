@@ -97,7 +97,7 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
   const totalDone = tasks.filter(t => t.isCompleted).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: isPhone ? 120 : 40 }}>
+    <div className="ui-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', paddingBottom: isPhone ? 'calc(120px + var(--safe-bottom))' : 'var(--space-8)' }}>
 
       {/* ── Day Stats Bar ── */}
       <div className="g-card" style={{ padding: '16px 24px', background: 'var(--sage-bg)', borderColor: 'var(--sage-border)' }}>
@@ -122,7 +122,7 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
           <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Go to Plan to add tasks for today.</p>
         </div>
       ) : grouped.map(({ section: sec, tasks: secTasks }) => (
-        <div key={sec.id}>
+        <div key={sec.id} className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {/* Section Header */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, padding: '0 4px' }}>
             <span style={{ fontSize: 16 }}>{sec.icon}</span>
@@ -137,7 +137,7 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
             const pct = task.estimatedMinutes ? Math.min(100, (actual / task.estimatedMinutes) * 100) : 0;
 
             return (
-              <div key={task.id} className="g-task-row" style={{ marginBottom: 8, opacity: task.isCompleted ? 0.65 : 1 }}>
+              <div key={task.id} className="g-task-row v-card--interactive" style={{ marginBottom: 'var(--space-2)', opacity: task.isCompleted ? 0.65 : 1 }}>
                 <div className="g-section-accent" style={{ background: sec.color }} />
                 <div style={{ padding: '14px 14px 14px 20px' }}>
                   {/* Task Header Row */}
@@ -146,11 +146,11 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
                     <button
                       onClick={event => { void withActionFeedback(task.isCompleted ? 'Updating task' : 'Completing task', () => handleToggleDone(task), event.currentTarget); }}
                       style={{
-                        width: 22, height: 22, borderRadius: 6,
+                        width: 'var(--tap-min)', height: 'var(--tap-min)', borderRadius: 'var(--radius-md)',
                         background: task.isCompleted ? 'var(--sage-accent)' : 'var(--surface)',
                         border: `1.5px solid ${task.isCompleted ? 'var(--sage-accent)' : 'var(--surface-border-bright)'}`,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s',
+                        cursor: 'pointer', flexShrink: 0, transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
                       }}
                       aria-label={task.isCompleted ? 'Mark undone' : 'Mark done'}
                     >
@@ -174,17 +174,17 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
                       {isActive ? (
                         <>
                           {isTimerRunning ? (
-                            <button onClick={event => { void withActionFeedback('Pausing timer', pauseTimer, event.currentTarget); }} className="g-icon-btn" style={{ width: 32, height: 32 }} aria-label="Pause"><Pause size={13} /></button>
+                            <button onClick={event => { void withActionFeedback('Pausing timer', pauseTimer, event.currentTarget); }} className="g-icon-btn" aria-label="Pause"><Pause size={13} /></button>
                           ) : (
-                            <button onClick={event => { void withActionFeedback('Resuming timer', resumeTimer, event.currentTarget); }} className="g-icon-btn" style={{ width: 32, height: 32 }} aria-label="Resume"><Play size={13} /></button>
+                            <button onClick={event => { void withActionFeedback('Resuming timer', resumeTimer, event.currentTarget); }} className="g-icon-btn" aria-label="Resume"><Play size={13} /></button>
                           )}
-                          <button onClick={event => { void withActionFeedback('Stopping timer', handleStopTimer, event.currentTarget); }} className="g-icon-btn" style={{ width: 32, height: 32 }} aria-label="Stop"><Square size={13} /></button>
+                          <button onClick={event => { void withActionFeedback('Stopping timer', handleStopTimer, event.currentTarget); }} className="g-icon-btn" aria-label="Stop"><Square size={13} /></button>
                         </>
                       ) : (
-                        <button onClick={event => { void withActionFeedback('Starting timer', () => handleStartTimer(task), event.currentTarget); }} className="g-icon-btn" style={{ width: 32, height: 32 }} aria-label="Start timer"><Play size={13} /></button>
+                        <button onClick={event => { void withActionFeedback('Starting timer', () => handleStartTimer(task), event.currentTarget); }} className="g-icon-btn" aria-label="Start timer"><Play size={13} /></button>
                       )}
-                      <button onClick={() => onOpenManualTime(task.id, task.title)} className="g-icon-btn" style={{ width: 32, height: 32 }} aria-label="Log time manually"><Clock size={13} /></button>
-                      <button onClick={() => setExpandedId(isExpanded ? null : task.id)} className="g-icon-btn" style={{ width: 28, height: 28 }} aria-label={isExpanded ? 'Collapse' : 'Expand'}>
+                      <button onClick={() => onOpenManualTime(task.id, task.title)} className="g-icon-btn" aria-label="Log time manually"><Clock size={13} /></button>
+                      <button onClick={() => setExpandedId(isExpanded ? null : task.id)} className="g-icon-btn" aria-label={isExpanded ? 'Collapse' : 'Expand'}>
                         {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                       </button>
                     </div>
@@ -192,8 +192,8 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
 
                   {/* Progress bar */}
                   {actual > 0 && (
-                    <div style={{ marginTop: 10, height: 4, borderRadius: 999, background: 'var(--sage-surface)', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', borderRadius: 999, background: pct >= 100 ? 'var(--action-primary)' : 'var(--sage-accent)', width: `${pct}%`, transition: 'width 0.5s ease' }} />
+                    <div className="v-budget-bar" style={{ marginTop: 'var(--space-2)', height: 6 }}>
+                      <div className="v-budget-bar-fill" style={{ background: pct >= 100 ? 'var(--success)' : 'var(--accent)', transform: `scaleX(${pct / 100})` }} />
                     </div>
                   )}
 
@@ -229,7 +229,7 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
                               background: isSelected ? 'var(--action-primary)' : 'var(--surface-elevated)',
                               color: isSelected ? 'var(--action-ink)' : 'var(--text-secondary)',
                               cursor: 'pointer',
-                              transition: 'all 0.15s',
+                              transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
                             }}
                             title={`Set to ${mins}m`}
                           >
@@ -261,7 +261,7 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
                               background: bgColor,
                               color: isSelected ? 'var(--action-ink)' : 'var(--text-secondary)',
                               cursor: 'pointer',
-                              transition: 'all 0.15s',
+                              transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
                             }}
                             title={`Set priority to ${label}`}
                           >
@@ -308,8 +308,8 @@ export function TodayScreen({ sections, onOpenManualTime, onPreviewImage, isPhon
       <div className="g-card" style={{ padding: 20, background: 'var(--sage-bg)', borderColor: 'var(--sage-border)' }}>
         <button
           onClick={() => setShowReview(!showReview)}
-          style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'transparent', border: 'none', cursor: 'pointer', width: '100%', color: 'inherit', fontFamily: 'system-ui, sans-serif', padding: 0 }}>
-          <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--sage-surface)', border: '1px solid var(--sage-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', background: 'transparent', border: 'none', cursor: 'pointer', width: '100%', minHeight: 'var(--tap-min)', color: 'inherit', fontFamily: 'var(--font-sans)', padding: 0 }}>
+          <div style={{ width: 'var(--tap-min)', height: 'var(--tap-min)', borderRadius: 'var(--radius-md)', background: 'var(--sage-surface)', border: '1px solid var(--sage-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Moon size={15} style={{ color: 'var(--sage-text)' }} />
           </div>
           <div style={{ flex: 1, textAlign: 'left' }}>

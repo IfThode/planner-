@@ -5,9 +5,8 @@ import { db } from '@/lib/db';
 import { syncEngine } from '@/lib/sync/syncEngine';
 import { withActionFeedback } from '@/lib/utils/actionFeedback';
 import {
-  CalendarRange, CheckCircle2, AlertCircle, Sparkles, Clock, Save,
-  ChevronLeft, ChevronRight, FileText, Target, BookOpen, Video, ShieldAlert,
-  History, Check, Trash2
+  CalendarRange, AlertCircle, Sparkles, Clock, Save,
+  Target, ShieldAlert, History, Check, Trash2
 } from 'lucide-react';
 import type { WeeklyPlan, Task, TimeLog, MonthlyPlan } from '@/types';
 import { countWords, getWeekBounds } from '@/lib/plan/weeklyPlanUtils';
@@ -25,7 +24,6 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
   const [selectedDate, setSelectedDate] = useState<string>(currentDate);
   const weekInfo = useMemo(() => getWeekBounds(selectedDate), [selectedDate]);
 
-  // Form State
   const [prompt, setPrompt] = useState('');
   const [goals, setGoals] = useState('');
   const [aastuCommitments, setAastuCommitments] = useState('');
@@ -34,13 +32,11 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
   const [outcomes, setOutcomes] = useState('');
   const [aiReport, setAiReport] = useState<string | null>(null);
 
-  // Status & Validation
   const [saved, setSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [generatingReport, setGeneratingReport] = useState(false);
   const [validationError, setValidationError] = useState('');
 
-  // History & Metrics
   const [allWeeklyPlans, setAllWeeklyPlans] = useState<WeeklyPlan[]>([]);
   const [deletingWeekId, setDeletingWeekId] = useState<string | null>(null);
   const [weekTasks, setWeekTasks] = useState<Task[]>([]);
@@ -53,10 +49,8 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
   const wordsNeeded = Math.max(0, 100 - wordCount);
   const isWordCountValid = wordCount >= 100;
 
-  // Load weekly plan & metrics
   const loadWeekData = async () => {
     setIsLoading(true);
-    // 1. Load active plan for selected week
     const existing = await db.weeklyPlans.get(weekInfo.weekId);
     if (existing && !existing.deleted) {
       setPrompt(existing.prompt || '');
@@ -67,7 +61,6 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
       setOutcomes(existing.outcomes || '');
       setAiReport(existing.aiWeeklyReport || null);
     } else {
-      // Clear form for new week
       setPrompt('');
       setGoals('');
       setAastuCommitments('');
@@ -77,24 +70,20 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
       setAiReport(null);
     }
 
-    // 2. Load all weekly plans for history
     const all = await db.weeklyPlans.filter(w => !w.deleted).toArray();
     all.sort((a, b) => b.startDate.localeCompare(a.startDate));
     setAllWeeklyPlans(all);
 
-    // 3. Load tasks in this week's date range
     const tasks = await db.tasks
       .filter(t => t.date >= weekInfo.startDate && t.date <= weekInfo.endDate && !t.deleted)
       .toArray();
     setWeekTasks(tasks);
 
-    // 4. Load time logs for this week
     const logs = await db.timeLogs
       .filter(l => l.date >= weekInfo.startDate && l.date <= weekInfo.endDate && !l.deleted)
       .toArray();
     setTimeLogs(logs);
 
-    // 5. Load associated monthly plan
     const mPlan = await db.monthlyPlans.get(weekInfo.monthId);
     setMonthlyPlan(mPlan || null);
     setIsLoading(false);
@@ -182,7 +171,6 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
       const data = await res.json();
       setAiReport(data.report);
 
-      // Save report to DB
       await db.weeklyPlans.update(weekInfo.weekId, {
         aiWeeklyReport: data.report,
         updatedAt: Date.now(),
@@ -223,7 +211,6 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
     }
   };
 
-  // Completion metrics
   const completedTasksCount = weekTasks.filter(t => t.isCompleted).length;
   const completionPct = weekTasks.length > 0 ? Math.round((completedTasksCount / weekTasks.length) * 100) : 0;
   const totalMinutesLogged = weekTimeLogs.reduce((acc, l) => acc + (l.minutes || 0), 0);
@@ -231,89 +218,68 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
 
   if (isLoading) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          {[32, 120, 32].map((w, i) => (
-            <div key={i} style={{
-              width: w, height: 36, borderRadius: 18,
-              background: 'var(--surface-elevated)',
-              animation: 'skeletonShimmer 1.6s infinite ease-in-out',
-              backgroundImage: 'linear-gradient(90deg, var(--surface-elevated) 0%, var(--surface-hover) 50%, var(--surface-elevated) 100%)',
-              backgroundSize: '200% 100%',
-            }} />
-          ))}
+      <div role="status" aria-label="Loading weekly plan" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+          <div className="ui-skeleton" style={{ width: 44, height: 44, borderRadius: 'var(--radius-pill)' }} />
+          <div className="ui-skeleton" style={{ flex: 1, height: 44 }} />
+          <div className="ui-skeleton" style={{ width: 44, height: 44, borderRadius: 'var(--radius-pill)' }} />
         </div>
-        {[1,2,3,4].map(i => (
-          <div key={i} style={{
-            height: 72, borderRadius: 16,
-            background: 'var(--surface-elevated)',
-            border: '1px solid var(--surface-border)',
-            backgroundImage: 'linear-gradient(90deg, var(--surface-elevated) 0%, var(--surface-hover) 50%, var(--surface-elevated) 100%)',
-            backgroundSize: '200% 100%',
-            animation: `skeletonShimmer ${1.4 + i * 0.1}s infinite ease-in-out`,
-          }} />
-        ))}
-        <style>{`@keyframes skeletonShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
+        <div className="ui-skeleton" style={{ height: 84 }} />
+        <div className="ui-skeleton" style={{ height: 140 }} />
+        <div className="ui-skeleton" style={{ height: 84 }} />
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', paddingBottom: 'var(--safe-bottom)' }}>
       {/* ── 1. Week Navigator Bar ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button
-          type="button"
-          onClick={() => shiftWeek(-1)}
-          className="v-circle-btn"
-          style={{ width: 38, height: 38, flexShrink: 0 }}
-          aria-label="Previous week"
-        >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+        <button type="button" onClick={() => shiftWeek(-1)} className="v-circle-btn" style={{ flexShrink: 0 }} aria-label="Previous week">
           ‹
         </button>
         <div style={{ flex: 1, textAlign: 'center' }}>
-          <div className="font-bloody" style={{ fontSize: isPhone ? 18 : 22, fontWeight: 700, letterSpacing: '0.04em' }}>
+          <div className="font-bloody" style={{ fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)', fontWeight: 700, letterSpacing: '0.04em', lineHeight: 'var(--leading-tight)' }}>
             WEEKLY PLAN
           </div>
-          <div style={{ fontSize: 13, color: 'var(--accent-color)', fontWeight: 600, marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--accent)', fontWeight: 600, marginTop: 2 }}>
             {formatEthiopianDateRange(weekInfo.startDate, weekInfo.endDate)}
           </div>
-          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>{weekInfo.weekLabel} Gregorian</div>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+            {weekInfo.weekLabel} Gregorian
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => shiftWeek(1)}
-          className="v-circle-btn"
-          style={{ width: 38, height: 38, flexShrink: 0 }}
-          aria-label="Next week"
-        >
+        <button type="button" onClick={() => shiftWeek(1)} className="v-circle-btn" style={{ flexShrink: 0 }} aria-label="Next week">
           ›
         </button>
       </div>
 
-      {/* ── 2. Parent Monthly Plan Banner (if present) ── */}
+      {/* ── 2. Parent Monthly Plan Banner ── */}
       {monthlyPlan && (
         <div
           className="v-card"
           style={{
-            padding: '12px 18px',
-            background: 'var(--accent-glow)',
-            borderColor: 'var(--surface-border-bright)',
+            padding: 'var(--space-3) var(--space-4)',
+            background: 'var(--accent-muted)',
+            borderColor: 'var(--accent-border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            flexWrap: 'wrap',
+            gap: 'var(--space-3)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Target size={16} color="var(--accent-color)" />
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Target size={16} color="var(--accent)" aria-hidden="true" />
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
               Guided by Monthly Plan: <strong style={{ color: 'var(--text-primary)' }}>{monthlyPlan.title}</strong>
             </span>
           </div>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            {monthlyPlan.academicPriorities ? `Academic focus: ${monthlyPlan.academicPriorities.slice(0, 30)}…` : ''}
-          </span>
+          {monthlyPlan.academicPriorities && (
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+              Academic focus: {monthlyPlan.academicPriorities.slice(0, 30)}…
+            </span>
+          )}
         </div>
       )}
 
@@ -321,108 +287,94 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
       <div
         className="v-card"
         style={{
-          padding: '14px 20px',
+          padding: 'var(--space-4)',
           display: 'grid',
           gridTemplateColumns: isPhone ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)',
-          gap: 12,
+          gap: 'var(--space-3)',
         }}
       >
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>SCHEDULED TASKS</div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600 }}>SCHEDULED TASKS</div>
+          <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--text-primary)', marginTop: 'var(--space-1)' }}>
             {weekTasks.length}
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>COMPLETED</div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
-            {completedTasksCount} <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>({completionPct}%)</span>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600 }}>COMPLETED</div>
+          <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--text-primary)', marginTop: 'var(--space-1)' }}>
+            {completedTasksCount} <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>({completionPct}%)</span>
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>FOCUS HOURS</div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--accent-color)', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600 }}>FOCUS HOURS</div>
+          <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--accent)', marginTop: 'var(--space-1)' }}>
             {totalHoursLogged}h
           </div>
         </div>
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>STATUS</div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginTop: 4 }}>
-            {wordCount >= 100 ? '✅ Plan Defined' : '⚠️ Prompt Incomplete'}
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600 }}>STATUS</div>
+          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: isWordCountValid ? 'var(--success)' : 'var(--warning)', marginTop: 'var(--space-1)' }}>
+            {isWordCountValid ? '✅ Plan Defined' : '⚠️ Prompt Incomplete'}
           </div>
         </div>
       </div>
 
       {/* ── 4. Detailed Weekly Planning Form ── */}
       <form onSubmit={event => { void withActionFeedback('Saving weekly plan', () => handleSaveWeeklyPlan(event), event.currentTarget); }}>
-        <div className="v-card" style={{ padding: '24px 22px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {/* Header with live word counter */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <CalendarRange size={18} color="var(--accent-color)" />
-              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+        <div className="v-card" style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <CalendarRange size={18} color="var(--accent)" aria-hidden="true" />
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
                 Detailed Planning Prompt (100+ Words Required)
               </span>
             </div>
 
-            {/* Live Word Count Badge */}
             <div
+              className="v-status-badge"
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '4px 12px',
-                borderRadius: 9999,
-                fontSize: 12,
-                fontWeight: 700,
-                border: `1.5px solid ${isWordCountValid ? 'var(--accent)' : 'var(--surface-border-bright)'}`,
-                background: isWordCountValid ? 'var(--accent-glow)' : 'var(--surface-elevated)',
-                color: isWordCountValid ? 'var(--text-primary)' : 'var(--text-muted)',
-                transition: 'all 0.2s',
+                padding: 'var(--space-1) var(--space-3)',
+                fontWeight: 600,
+                borderColor: isWordCountValid ? 'var(--success-border)' : 'var(--warning-border)',
+                background: isWordCountValid ? 'var(--success-muted)' : 'var(--warning-muted)',
+                color: isWordCountValid ? 'var(--success)' : 'var(--warning)',
               }}
             >
-              {isWordCountValid ? <Check size={13} /> : <Clock size={13} />}
+              {isWordCountValid ? <Check size={14} aria-hidden="true" /> : <Clock size={14} aria-hidden="true" />}
               <span>
                 {wordCount} / 100 words {wordsNeeded > 0 ? `(${wordsNeeded} needed)` : '✓ Ready'}
               </span>
             </div>
           </div>
 
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: 0, lineHeight: 'var(--leading-body)' }}>
             This prompt is exclusively for defining weekly high-level outcomes and constraints. It acts as the primary guiding context for daily AI scheduling.
           </p>
 
-          {/* Detailed Prompt Textarea */}
-          <div>
-            <textarea
-              value={prompt}
-              onChange={e => {
-                setPrompt(e.target.value);
-                if (validationError && countWords(e.target.value) >= 100) setValidationError('');
-              }}
-              rows={7}
-              placeholder="Describe your week in detail:
+          <textarea
+            value={prompt}
+            onChange={e => {
+              setPrompt(e.target.value);
+              if (validationError && countWords(e.target.value) >= 100) setValidationError('');
+            }}
+            rows={7}
+            placeholder="Describe your week in detail:
 • Main goals and expected outcomes for the week.
 • AASTU classes, lab assignments, homework, and submission deadlines.
 • Deep-work and video-editing targets (milestones, exports, render schedules).
 • Important priorities, fixed constraints, energy levels.
 • Total available focus time and non-negotiables before the week ends..."
-              className="v-input font-system"
-              style={{
-                fontSize: 14,
-                lineHeight: 1.6,
-                padding: '14px',
-                borderColor: !isWordCountValid && prompt.length > 0 ? 'var(--action-primary)' : undefined,
-              }}
-            />
-          </div>
+            className="v-input font-system"
+            style={{
+              resize: 'vertical',
+              borderColor: !isWordCountValid && prompt.length > 0 ? 'var(--warning)' : undefined,
+            }}
+          />
 
-          {/* Structured Category Breakdown Inputs */}
-          <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, 1fr)', gap: 14 }}>
-            {/* Main Goals */}
+          <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : 'repeat(2, 1fr)', gap: 'var(--space-4)' }}>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                <Target size={13} color="var(--text-primary)" /> Main Goals & High Priorities
+              <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+                <Target size={14} color="var(--accent)" aria-hidden="true" /> Main Goals &amp; High Priorities
               </label>
               <textarea
                 value={goals}
@@ -430,14 +382,13 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
                 rows={4}
                 placeholder="Top essential milestones and focus outcomes for this week..."
                 className="v-input font-system"
-                style={{ fontSize: 13, lineHeight: 1.5 }}
+                style={{ resize: 'vertical' }}
               />
             </div>
 
-            {/* Constraints & Non-negotiables */}
             <div>
-              <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                <ShieldAlert size={13} color="var(--text-primary)" /> Constraints & Expected Outcomes
+              <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+                <ShieldAlert size={14} color="var(--accent)" aria-hidden="true" /> Constraints &amp; Expected Outcomes
               </label>
               <textarea
                 value={outcomes}
@@ -445,50 +396,45 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
                 rows={4}
                 placeholder="What MUST be accomplished before Sunday night? Hard constraints & deadlines..."
                 className="v-input font-system"
-                style={{ fontSize: 13, lineHeight: 1.5 }}
+                style={{ resize: 'vertical' }}
               />
             </div>
           </div>
 
-          {/* Validation Error Banner */}
           {validationError && (
             <div
+              role="alert"
               style={{
-                padding: '12px 16px',
-                borderRadius: 12,
-                background: 'var(--accent-glow)',
-                border: '1px solid var(--surface-border-bright)',
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--danger-muted)',
+                border: '1px solid var(--danger-border)',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 10,
-                fontSize: 13,
-                color: 'var(--text-primary)',
+                gap: 'var(--space-2)',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
+                color: 'var(--danger)',
               }}
             >
-              <AlertCircle size={16} style={{ flexShrink: 0 }} />
+              <AlertCircle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{validationError}</span>
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
             <button
               type="submit"
               disabled={submitting || !isWordCountValid}
               className="v-pill-btn v-pill-btn-primary"
-              style={{
-                flex: 1,
-                minHeight: 44,
-                opacity: isWordCountValid ? 1 : 0.6,
-                cursor: isWordCountValid ? 'pointer' : 'not-allowed',
-              }}
+              style={{ flex: 1 }}
             >
               {submitting ? (
                 <>⏳ Saving Plan…</>
               ) : saved ? (
                 <>✅ Weekly Plan Saved!</>
               ) : (
-                <><Save size={15} /> Save Weekly Plan ({weekInfo.weekLabel})</>
+                <><Save size={16} aria-hidden="true" /> Save Weekly Plan ({weekInfo.weekLabel})</>
               )}
             </button>
 
@@ -497,30 +443,29 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
               onClick={event => { void withActionFeedback('Generating weekly report', handleGenerateReport, event.currentTarget); }}
               disabled={generatingReport || !prompt.trim()}
               className="v-pill-btn"
-              style={{ minHeight: 44, padding: '0 18px', gap: 6 }}
               title="Generate AI Weekly Progress Report"
             >
-              <Sparkles size={15} color="var(--accent-color)" />
-              {generatingReport ? 'Analyzing Week…' : 'Generate Progress Report'}
+              <Sparkles size={16} color="var(--accent)" aria-hidden="true" />
+              <span>{generatingReport ? 'Analyzing Week…' : 'Generate Progress Report'}</span>
             </button>
           </div>
         </div>
       </form>
 
-      {/* ── 5. AI Weekly Progress Report Display ── */}
+      {/* ── 5. AI Weekly Progress Report ── */}
       {aiReport && (
-        <div className="v-card" style={{ padding: '22px 24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-            <Sparkles size={18} color="var(--accent-color)" />
-            <span className="font-bloody" style={{ fontSize: 16, fontWeight: 700 }}>
+        <div className="v-card" style={{ padding: 'var(--space-6)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
+            <Sparkles size={18} color="var(--accent)" aria-hidden="true" />
+            <span className="font-bloody" style={{ fontSize: 'var(--text-base)', fontWeight: 700 }}>
               AI Weekly Progress Report
             </span>
           </div>
           <div
             className="font-system"
             style={{
-              fontSize: 14,
-              lineHeight: 1.7,
+              fontSize: 'var(--text-sm)',
+              lineHeight: 1.65,
               color: 'var(--text-secondary)',
               whiteSpace: 'pre-wrap',
             }}
@@ -532,44 +477,45 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
 
       {/* ── 6. Previous Weeks History ── */}
       {allWeeklyPlans.length > 0 && (
-        <div className="v-card" style={{ padding: '20px 22px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-            <History size={16} color="var(--text-muted)" />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+        <div className="v-card" style={{ padding: 'var(--space-6)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
+            <History size={16} color="var(--text-muted)" aria-hidden="true" />
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
               SAVED WEEKLY HISTORY
             </span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {allWeeklyPlans.map(w => {
               const isSelected = w.id === weekInfo.weekId;
               return (
                 <div
                   key={w.id}
                   onClick={() => setSelectedDate(w.startDate)}
+                  className="v-card--interactive"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    borderRadius: 12,
-                    background: isSelected ? 'var(--sage-bg)' : 'var(--surface-elevated)',
-                    border: `1.5px solid ${isSelected ? 'var(--sage-border-strong)' : 'var(--surface-border)'}`,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
+                    flexWrap: 'wrap',
+                    gap: 'var(--space-3)',
+                    minHeight: 'var(--tap-min)',
+                    padding: 'var(--space-3) var(--space-4)',
+                    borderRadius: 'var(--radius-md)',
+                    background: isSelected ? 'var(--accent-muted)' : 'var(--surface-2)',
+                    border: `1px solid ${isSelected ? 'var(--accent-border)' : 'transparent'}`,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <CalendarRange size={14} color={isSelected ? 'var(--accent-color)' : 'var(--text-muted)'} />
-                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                    <CalendarRange size={15} color={isSelected ? 'var(--accent)' : 'var(--text-muted)'} aria-hidden="true" />
+                    <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {formatEthiopianDateRange(w.startDate, w.endDate)}
                     </span>
-                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>({w.startDate} → {w.endDate} Gregorian)</span>
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                      ({w.wordCount} words)
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                      ({w.startDate} → {w.endDate}) · {w.wordCount} words
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <span className="v-status-badge" style={{ color: 'var(--text-primary)' }}>
                       {w.completionPercentage !== undefined ? `${w.completionPercentage}% completed` : 'Saved'}
                     </span>
                     <button
@@ -580,15 +526,11 @@ export function WeeklyPlanScreen({ currentDate, isPhone }: WeeklyPlanScreenProps
                       }}
                       disabled={deletingWeekId === w.id}
                       aria-label={`Delete weekly prompt for ${w.startDate} to ${w.endDate}`}
-                      className="v-pill-btn"
-                      style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 5,
-                        padding: '6px 9px', borderRadius: 8, minHeight: 32,
-                        fontSize: 11, fontWeight: 700, cursor: deletingWeekId === w.id ? 'wait' : 'pointer',
-                      }}
+                      className="v-pill-btn v-pill-btn-danger"
+                      style={{ cursor: deletingWeekId === w.id ? 'wait' : 'pointer' }}
                     >
-                      <Trash2 size={13} />
-                      {deletingWeekId === w.id ? 'Deleting…' : 'Delete'}
+                      <Trash2 size={14} aria-hidden="true" />
+                      <span>{deletingWeekId === w.id ? 'Deleting…' : 'Delete'}</span>
                     </button>
                   </div>
                 </div>

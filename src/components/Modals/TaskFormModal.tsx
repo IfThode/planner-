@@ -43,8 +43,6 @@ interface TaskFormModalProps {
   isPhone: boolean;
 }
 
-const EMOJI_PRESETS = ['⚡', '📚', '🏃', '🌙', '🎮', '💻', '🧠', '🎯', '📝', '💡', '🔥', '🎨'];
-
 export function TaskFormModal({
   isOpen,
   onClose,
@@ -87,7 +85,6 @@ export function TaskFormModal({
   const hasUserEditedMinutesRef = useRef(false);
   const initializedForKeyRef = useRef<string | null>(null);
 
-  // Initialize or restore draft without clobbering user edits if sections reload
   useEffect(() => {
     if (!isOpen) {
       initializedForKeyRef.current = null;
@@ -126,7 +123,6 @@ export function TaskFormModal({
       }
     } else {
       let cancelled = false;
-      // Check for saved draft
       getTaskDraft().then(draft => {
         if (cancelled) return;
         if (draft && draft.title) {
@@ -151,7 +147,6 @@ export function TaskFormModal({
           }
           setDraftRestored(true);
         } else {
-          // Defaults for new task
           setTitle('');
           if (!hasUserEditedSectionRef.current) {
             setSectionId(defaultSectionId);
@@ -180,7 +175,6 @@ export function TaskFormModal({
     }
   }, [isOpen, existingTask, currentDate, defaultSectionId, sections, sectionId]);
 
-  // Auto-save draft on every keystroke when creating a new task
   useEffect(() => {
     if (!isOpen || existingTask) return;
 
@@ -221,7 +215,6 @@ export function TaskFormModal({
     image,
   ]);
 
-  // Keyboard shortcut: Esc to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -234,7 +227,6 @@ export function TaskFormModal({
 
   if (!isOpen) return null;
 
-  // Handle Strategy Editor inputs
   const syncStrategySelection = () => {
     const editor = strategyEditorRef.current;
     if (!editor || typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -306,7 +298,6 @@ export function TaskFormModal({
     }
   };
 
-  // Must-Do Star enforcement (max 3 per day)
   const handleToggleMustDo = async () => {
     if (!mustDo) {
       const dayTasks = await db.tasks
@@ -322,7 +313,6 @@ export function TaskFormModal({
     setMustDo(!mustDo);
   };
 
-  // Tags management
   const addTag = () => {
     const trimmed = tagInput.trim().replace(/^#/, '');
     if (trimmed && !tags.includes(trimmed)) {
@@ -335,7 +325,6 @@ export function TaskFormModal({
     setTags(tags.filter(t => t !== tagToRemove));
   };
 
-  // Image Upload & Paste
   const handleImageFile = async (file: File) => {
     try {
       const compressedDataUrl = await compressImage(file);
@@ -359,7 +348,6 @@ export function TaskFormModal({
     }
   };
 
-  // Save Task
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!title.trim() || isSaving) return;
@@ -450,14 +438,12 @@ export function TaskFormModal({
 
   return (
     <div
+      className="v-modal-backdrop"
       style={{
-        position: 'fixed',
-        inset: 0,
         zIndex: 60,
-        display: 'flex',
+        padding: 0,
         justifyContent: isPhone ? 'center' : 'flex-end',
         alignItems: isPhone ? 'flex-end' : 'stretch',
-        background: 'rgba(24, 32, 25, 0.36)',
       }}
       role="dialog"
       aria-modal="true"
@@ -465,72 +451,64 @@ export function TaskFormModal({
       onPaste={handlePaste}
     >
       <div
-        className="g-card"
+        className="v-modal-dialog g-card"
         style={{
-          width: isPhone ? '100%' : '540px',
-          height: isPhone ? '92vh' : '100%',
-          maxHeight: '100vh',
-          borderRadius: isPhone ? '20px 20px 0 0' : '20px 0 0 20px',
+          width: isPhone ? '100%' : 540,
+          height: isPhone ? '92dvh' : '100dvh',
+          maxHeight: '100dvh',
+          borderRadius: isPhone ? 'var(--radius-lg) var(--radius-lg) 0 0' : 'var(--radius-lg) 0 0 var(--radius-lg)',
           display: 'flex',
           flexDirection: 'column',
-          background: 'var(--surface)',
-          boxShadow: 'var(--shadow-spatial)',
           overflow: 'hidden',
         }}
       >
         {/* Top Header */}
         <div
           style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid var(--sage-border)',
+            padding: 'var(--space-4) var(--space-6)',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'var(--sage-bg)',
+            gap: 'var(--space-3)',
+            background: 'var(--surface-2)',
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <h2 id="task-form-title" className="font-bloody" style={{ fontSize: 20, margin: 0, color: 'var(--text-primary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <h2 id="task-form-title" className="font-bloody" style={{ fontSize: 'var(--text-xl)', margin: 0, color: 'var(--text-primary)', lineHeight: 'var(--leading-tight)' }}>
                 {existingTask ? 'Edit Task' : 'New Clear Plan'}
               </h2>
               {draftRestored && !existingTask && (
-                <span className="g-badge" style={{ fontSize: 10 }}>
-                  Draft Restored
-                </span>
+                <span className="v-status-badge">Draft Restored</span>
               )}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--sage-text)', fontWeight: 600, marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--accent)', fontWeight: 600, marginTop: 'var(--space-1)' }}>
               📅 {currentDate} · 🇪🇹 {formatEthiopianDate(currentDate)}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             {existingTask && (
               <button
                 type="button"
                 disabled={isDeleting || isSaving}
                 onClick={event => { void withActionFeedback('Deleting task', handleDelete, event.currentTarget); }}
-                className="g-btn"
-                style={{
-                  padding: '6px 12px',
-                  fontSize: 12,
-                  opacity: isDeleting ? 0.5 : 1,
-                  cursor: isDeleting ? 'wait' : 'pointer',
-                }}
+                className="v-pill-btn v-pill-btn-danger"
+                style={{ cursor: isDeleting ? 'wait' : 'pointer' }}
                 aria-label="Delete task"
               >
                 {isDeleting ? 'Deleting…' : 'Delete'}
               </button>
             )}
             <button
+              type="button"
               onClick={onClose}
               disabled={isSaving || isDeleting}
               className="g-icon-btn"
-              style={{ width: 32, height: 32 }}
               aria-label="Close task form (Esc)"
             >
-              <X size={15} />
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -539,31 +517,44 @@ export function TaskFormModal({
         <form
           id="task-form"
           onSubmit={event => { void withActionFeedback(existingTask ? 'Updating task' : 'Adding task', () => handleSave(event), event.currentTarget); }}
-          style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 18, flex: 1, overflowY: 'auto' }}
+          style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', flex: 1, overflowY: 'auto' }}
         >
           {mustDoWarning && (
-            <div style={{ padding: '10px 14px', background: 'var(--action-primary-soft)', border: '1px solid var(--action-primary-border)', borderRadius: 12, fontSize: 12, fontWeight: 600, color: 'var(--action-primary-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <AlertCircle size={15} style={{ flexShrink: 0 }} />
+            <div
+              role="alert"
+              style={{
+                padding: 'var(--space-3) var(--space-4)',
+                background: 'var(--warning-muted)',
+                border: '1px solid var(--warning-border)',
+                borderRadius: 'var(--radius-md)',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 600,
+                color: 'var(--warning)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+              }}
+            >
+              <AlertCircle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{mustDoWarning}</span>
             </div>
           )}
 
           {/* Title & Emoji Icon */}
           <div>
-            <label htmlFor="task-title" className="g-label">
+            <label htmlFor="task-title" className="g-label" style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
               What Will You Do? (Title) *
             </label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <div style={{ position: 'relative' }}>
-                <button
-                  type="button"
-                  className="g-btn"
-                  style={{ width: 46, height: 44, padding: 0, fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12 }}
-                  title="Choose Icon"
-                >
-                  {icon}
-                </button>
-              </div>
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <button
+                type="button"
+                className="g-btn"
+                style={{ width: 'var(--tap-min)', padding: 0, fontSize: 'var(--text-lg)', flexShrink: 0 }}
+                title="Choose Icon"
+                aria-label="Task icon"
+              >
+                {icon}
+              </button>
 
               <input
                 id="task-title"
@@ -572,7 +563,7 @@ export function TaskFormModal({
                 onChange={e => setTitle(e.target.value)}
                 placeholder="e.g. Code database delta sync engine"
                 style={{ color: textColor || undefined }}
-                className="g-input"
+                className="v-input g-input"
                 required
                 autoFocus={!isPhone}
               />
@@ -580,9 +571,9 @@ export function TaskFormModal({
           </div>
 
           {/* Section & Must-Do Star */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : '1fr 1fr', gap: 'var(--space-3)' }}>
             <div>
-              <label htmlFor="task-section" className="g-label">
+              <label htmlFor="task-section" className="g-label" style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
                 Section
               </label>
               <select
@@ -592,10 +583,10 @@ export function TaskFormModal({
                   hasUserEditedSectionRef.current = true;
                   setSectionId(e.target.value);
                 }}
-                className="g-input"
+                className="v-input g-input"
               >
                 {sections.map(s => (
-                  <option key={s.id} value={s.id} style={{ background: 'var(--surface)', color: 'var(--text-primary)' }}>
+                  <option key={s.id} value={s.id}>
                     {s.icon} {s.name}
                   </option>
                 ))}
@@ -603,47 +594,44 @@ export function TaskFormModal({
             </div>
 
             <div>
-              <span className="g-label">Top 3 Must-Do?</span>
+              <span className="g-label" style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                Top 3 Must-Do?
+              </span>
               <button
                 type="button"
                 onClick={handleToggleMustDo}
                 className="g-btn"
                 style={{
                   width: '100%',
-                  height: 44,
-                  padding: '0 12px',
-                  display: 'flex',
-                  alignItems: 'center',
                   justifyContent: 'space-between',
-                  borderRadius: 12,
-                  borderColor: mustDo ? 'var(--action-primary)' : 'var(--surface-border)',
-                  background: mustDo ? 'var(--action-primary-soft)' : 'var(--surface-elevated)',
-                  color: mustDo ? 'var(--action-primary-text)' : 'var(--text-muted)',
+                  borderColor: mustDo ? 'var(--accent)' : 'var(--border)',
+                  background: mustDo ? 'var(--accent-muted)' : 'var(--surface-2)',
+                  color: mustDo ? 'var(--accent)' : 'var(--text-secondary)',
                 }}
                 aria-pressed={mustDo}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                  <Star size={14} style={{ color: mustDo ? 'var(--action-primary)' : 'currentColor', fill: mustDo ? 'var(--action-primary)' : 'none' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)' }}>
+                  <Star size={15} style={{ color: mustDo ? 'var(--accent)' : 'currentColor', fill: mustDo ? 'var(--accent)' : 'none' }} aria-hidden="true" />
                   <span>{mustDo ? 'Must-Do' : 'Normal'}</span>
                 </div>
-                <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Max 3</span>
+                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Max 3</span>
               </button>
             </div>
           </div>
 
           {/* Estimated Time with Quick Buttons */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <label htmlFor="task-est-minutes" className="g-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
-                <Clock size={12} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-2)' }}>
+              <label htmlFor="task-est-minutes" className="g-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                <Clock size={13} aria-hidden="true" />
                 <span>How Long Will It Take? *</span>
               </label>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', fontFamily: 'monospace' }}>
+              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
                 {estimatedMinutes} min ({Math.round((estimatedMinutes / 60) * 10) / 10}h)
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               {[15, 30, 60, 120].map(mins => (
                 <button
                   key={mins}
@@ -653,11 +641,6 @@ export function TaskFormModal({
                     setEstimatedMinutesInput(String(mins));
                   }}
                   className={`g-btn${estimatedMinutes === mins ? ' g-btn-primary' : ''}`}
-                  style={{
-                    padding: '8px 0',
-                    fontSize: 12,
-                    textAlign: 'center',
-                  }}
                 >
                   {mins >= 60 ? `${mins / 60}h` : `${mins}m`}
                 </button>
@@ -674,48 +657,47 @@ export function TaskFormModal({
                 hasUserEditedMinutesRef.current = true;
                 setEstimatedMinutesInput(e.target.value);
               }}
-              className="g-input"
+              className="v-input g-input"
             />
           </div>
 
-          {/* Strategy: How Exactly Will I Do It? (With Rich Toolbar) */}
+          {/* Strategy */}
           <div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                <label className="g-label" style={{ margin: 0 }}>Strategy: How Exactly Will I Do It?</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: 3, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', borderRadius: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                <label className="g-label" style={{ margin: 0, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Strategy: How Exactly Will I Do It?
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
                   <button
                     type="button"
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => executeCommand('bold')}
-                    className="g-icon-btn"
-                    style={{ width: 24, height: 24, border: 'none', background: 'transparent' }}
+                    className="v-circle-btn"
                     title="Bold (Ctrl+B)"
                     aria-label="Bold text"
                   >
-                    <Bold size={12} />
+                    <Bold size={15} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => executeCommand('underline')}
-                    className="g-icon-btn"
-                    style={{ width: 24, height: 24, border: 'none', background: 'transparent' }}
+                    className="v-circle-btn"
                     title="Underline"
                     aria-label="Underline text"
                   >
-                    <UnderlineIcon size={12} />
+                    <UnderlineIcon size={15} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onMouseDown={e => e.preventDefault()}
                     onClick={() => executeCommand('strikeThrough')}
-                    className="g-icon-btn"
-                    style={{ width: 24, height: 24, border: 'none', background: 'transparent' }}
+                    className="v-circle-btn"
                     title="Strikethrough"
                     aria-label="Strikethrough text"
                   >
-                    <StrikethroughIcon size={12} />
+                    <StrikethroughIcon size={15} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -742,21 +724,21 @@ export function TaskFormModal({
               aria-multiline="true"
               aria-label="Strategy description"
               style={{
-                minHeight: 85,
-                padding: '12px 14px',
-                borderRadius: 12,
-                background: 'var(--surface-elevated)',
-                border: '1px solid var(--surface-border)',
+                minHeight: 96,
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--surface-2)',
+                border: '1px solid var(--border)',
                 color: 'var(--text-primary)',
-                fontSize: 13,
-                outline: 'none',
+                fontSize: 'var(--text-sm)',
+                lineHeight: 'var(--leading-body)',
               }}
             />
           </div>
 
-          {/* Done Means: How Will I Know It Is Finished? */}
+          {/* Done Means */}
           <div>
-            <label htmlFor="task-done-means" className="g-label">
+            <label htmlFor="task-done-means" className="g-label" style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
               Done Means: How Will I Know It Is Finished? *
             </label>
             <textarea
@@ -765,15 +747,17 @@ export function TaskFormModal({
               value={doneMeans}
               onChange={e => setDoneMeans(e.target.value)}
               placeholder="e.g. Commit pushed to GitHub, PR reviewed, and all tests green."
-              className="g-input"
-              style={{ minHeight: 60 }}
+              className="v-input g-input"
+              style={{ minHeight: 68, resize: 'vertical' }}
             />
           </div>
 
-          {/* Priority (Text & Icon) */}
+          {/* Priority */}
           <div>
-            <label className="g-label">Priority</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            <label className="g-label" style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Priority
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-2)' }}>
               {(['Low', 'Medium', 'High'] as PriorityLevel[]).map(lvl => {
                 const isSelected = priority === lvl;
                 return (
@@ -781,32 +765,12 @@ export function TaskFormModal({
                     key={lvl}
                     type="button"
                     onClick={() => setPriority(lvl)}
-                    className="g-btn"
-                    style={{
-                      padding: '8px 0',
-                      fontSize: 12,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      background: isSelected
-                        ? lvl === 'High'
-                          ? 'var(--action-primary)'
-                          : 'var(--sage-accent)'
-                        : 'var(--surface-elevated)',
-                      borderColor: isSelected
-                        ? lvl === 'High'
-                          ? 'var(--action-primary)'
-                          : 'var(--sage-accent)'
-                        : 'var(--surface-border)',
-                      color: isSelected
-                        ? '#FFFFFF'
-                        : 'var(--text-secondary)',
-                    }}
+                    className={`g-btn${isSelected ? ' g-btn-primary' : ''}`}
+                    aria-pressed={isSelected}
                   >
-                    {lvl === 'High' && <Flame size={13} />}
-                    {lvl === 'Medium' && <Sparkles size={13} />}
-                    {lvl === 'Low' && <Shield size={13} />}
+                    {lvl === 'High' && <Flame size={15} aria-hidden="true" />}
+                    {lvl === 'Medium' && <Sparkles size={15} aria-hidden="true" />}
+                    {lvl === 'Low' && <Shield size={15} aria-hidden="true" />}
                     <span>{lvl}</span>
                   </button>
                 );
@@ -816,8 +780,10 @@ export function TaskFormModal({
 
           {/* Tags */}
           <div>
-            <label htmlFor="task-tag-input" className="g-label">Tags</label>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+            <label htmlFor="task-tag-input" className="g-label" style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Tags
+            </label>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <input
                 id="task-tag-input"
                 type="text"
@@ -830,32 +796,24 @@ export function TaskFormModal({
                   }
                 }}
                 placeholder="Add tag and press Enter..."
-                className="g-input"
+                className="v-input g-input"
               />
-              <button
-                type="button"
-                onClick={addTag}
-                className="g-btn"
-                style={{ padding: '0 16px', fontSize: 12 }}
-              >
+              <button type="button" onClick={addTag} className="g-btn">
                 Add
               </button>
             </div>
 
             {tags.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
                 {tags.map(t => (
-                  <span
-                    key={t}
-                    className="v-status-badge"
-                    style={{ padding: '3px 10px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--text-primary)' }}
-                  >
-                    <Tag size={10} style={{ color: 'var(--text-muted)' }} />
+                  <span key={t} className="v-status-badge" style={{ color: 'var(--text-primary)' }}>
+                    <Tag size={12} color="var(--text-muted)" aria-hidden="true" />
                     <span>{t}</span>
                     <button
                       type="button"
                       onClick={() => removeTag(t)}
-                      style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, fontSize: 14 }}
+                      aria-label={`Remove tag ${t}`}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0 2px', fontSize: 'var(--text-sm)' }}
                     >
                       &times;
                     </button>
@@ -865,34 +823,22 @@ export function TaskFormModal({
             )}
           </div>
 
-          {/* Image Attachment (Upload or Paste) */}
+          {/* Image Attachment */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <label className="g-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
-                <ImageIcon size={12} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
+              <label className="g-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                <ImageIcon size={13} aria-hidden="true" />
                 <span>Reference Image (Max 800px / ~150KB)</span>
               </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  style={{ background: 'none', border: 'none', color: 'var(--sage-text)', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
-                >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                <button type="button" onClick={() => fileInputRef.current?.click()} style={{ background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
                   {image ? 'Replace Photo' : 'Upload File'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setIsCameraOpen(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', color: 'var(--sage-text)', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
-                >
-                  <Camera size={11} /> Use Camera
+                <button type="button" onClick={() => setIsCameraOpen(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', color: 'var(--accent)', fontWeight: 600, fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+                  <Camera size={13} aria-hidden="true" /> Use Camera
                 </button>
                 {image && (
-                  <button
-                    type="button"
-                    onClick={() => setImage(null)}
-                    style={{ background: 'none', border: 'none', color: 'var(--action-primary-text)', fontWeight: 600, fontSize: 11, cursor: 'pointer' }}
-                  >
+                  <button type="button" onClick={() => setImage(null)} style={{ background: 'none', border: 'none', color: 'var(--danger)', fontWeight: 600, fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
                     Remove
                   </button>
                 )}
@@ -914,10 +860,10 @@ export function TaskFormModal({
               <div
                 style={{
                   position: 'relative',
-                  borderRadius: 14,
+                  borderRadius: 'var(--radius-md)',
                   overflow: 'hidden',
-                  border: '1px solid var(--surface-border)',
-                  background: 'var(--surface-elevated)',
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-2)',
                   maxHeight: 180,
                   display: 'flex',
                   alignItems: 'center',
@@ -934,37 +880,27 @@ export function TaskFormModal({
             ) : (
               <div
                 style={{
-                  padding: 18,
-                  border: '1px dashed var(--surface-border-bright)',
-                  borderRadius: 14,
+                  padding: 'var(--space-4)',
+                  border: '1px dashed var(--border-strong)',
+                  borderRadius: 'var(--radius-md)',
                   textAlign: 'center',
-                  background: 'var(--surface-elevated)',
+                  background: 'var(--surface-2)',
                 }}
               >
-                <ImageIcon size={22} style={{ color: 'var(--text-muted)', margin: '0 auto 6px' }} />
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
+                <ImageIcon size={22} color="var(--text-muted)" style={{ margin: '0 auto var(--space-2)' }} aria-hidden="true" />
+                <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
                   Upload a file, paste (Ctrl+V), or take a webcam photo
                 </p>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="g-btn"
-                    style={{ padding: '6px 12px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                  >
-                    <ImageIcon size={13} /> Upload Image
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-3)', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="g-btn">
+                    <ImageIcon size={15} aria-hidden="true" /> Upload Image
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsCameraOpen(true)}
-                    className="g-btn"
-                    style={{ padding: '6px 12px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                  >
-                    <Camera size={13} /> Use Camera
+                  <button type="button" onClick={() => setIsCameraOpen(true)} className="g-btn">
+                    <Camera size={15} aria-hidden="true" /> Use Camera
                   </button>
                 </div>
-                <p style={{ margin: '8px 0 0', fontSize: 10, color: 'var(--text-muted)' }}>
-                  Automatically resized & compressed to ~150KB
+                <p style={{ margin: 'var(--space-2) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                  Automatically resized &amp; compressed to ~150KB
                 </p>
               </div>
             )}
@@ -974,20 +910,17 @@ export function TaskFormModal({
         {/* Footer Actions */}
         <div
           style={{
-            padding: '16px 20px',
-            borderTop: '1px solid var(--sage-border)',
+            padding: 'var(--space-4) var(--space-6)',
+            paddingBottom: 'calc(var(--space-4) + var(--safe-bottom))',
+            borderTop: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'var(--sage-bg)',
+            gap: 'var(--space-3)',
+            background: 'var(--surface-2)',
           }}
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="g-btn"
-            style={{ padding: '9px 18px' }}
-          >
+          <button type="button" onClick={onClose} className="g-btn">
             Cancel
           </button>
 
@@ -995,26 +928,18 @@ export function TaskFormModal({
             type="submit"
             form="task-form"
             onClick={e => {
-              // Ensure clicking footer button submits even if browser form association fails
               if (!isSaving && title.trim()) {
                 void withActionFeedback(existingTask ? 'Updating task' : 'Adding task', () => handleSave(e), e.currentTarget);
               }
             }}
             disabled={!title.trim() || isSaving}
             className="g-btn g-btn-primary"
-            style={{
-              padding: '9px 24px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 7,
-              opacity: (!title.trim() || isSaving) ? 0.45 : 1,
-              cursor: isSaving ? 'wait' : !title.trim() ? 'not-allowed' : 'pointer',
-            }}
+            style={{ cursor: isSaving ? 'wait' : !title.trim() ? 'not-allowed' : 'pointer' }}
           >
             {isSaving ? (
-              <LoaderCircle size={15} style={{ animation: 'sams-action-spin .8s linear infinite' }} />
+              <LoaderCircle size={16} className="ui-spin" aria-hidden="true" />
             ) : (
-              <CheckCircle size={15} />
+              <CheckCircle size={16} aria-hidden="true" />
             )}
             <span>{isSaving ? (existingTask ? 'Saving…' : 'Scheduling…') : (existingTask ? 'Save Changes' : 'Confirm & Schedule')}</span>
           </button>

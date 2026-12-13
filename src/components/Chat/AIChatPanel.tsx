@@ -4,15 +4,15 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { db, mergeDayUpdate, getActiveTimer, getAIConversations, createAIConversation, updateAIConversationTitle, deleteAIConversation, getAIMessages, saveAIMessage } from '@/lib/db';
 import { syncEngine } from '@/lib/sync/syncEngine';
 import {
-  Sparkles, X, Send, Bot, User, Trash2, ShieldCheck,
-  CheckCircle2, AlertTriangle, ArrowRight, RefreshCw, Clock,
-  Maximize2, Minimize2, Check, CheckSquare, PlusCircle,
+  X, Send, Trash2,
+  CheckCircle2, AlertTriangle, RefreshCw,
+  Maximize2, Minimize2, Check,
   Menu, Plus, Search, Edit2, Square, Mic, MicOff,
-  Volume2, VolumeX, Paperclip, FileText, Image as ImageIcon, Camera,
+  Volume2, VolumeX, Paperclip, FileText, Camera,
   Play, Pause, LoaderCircle, Sliders, Headphones, Radio, Copy, MoreHorizontal,
   Pin, PinOff, MessageSquare
 } from 'lucide-react';
-import type { Task, Section, WeeklyPlan, MonthlyPlan, AIConversation, AIMessageItem } from '@/types';
+import type { Task, Section, AIConversation, AIMessageItem } from '@/types';
 import { apiFetch } from '@/lib/api/apiClient';
 import { FormattedMessage } from './FormattedMessage';
 import { useExpandableSidebar } from '@/components/Navigation/useExpandableSidebar';
@@ -51,6 +51,7 @@ export interface AttachedFile {
   textContent?: string;
   dataUrl?: string;
 }
+
 function cleanMarkdownForSpeech(text: string): string {
   if (!text) return '';
   return text
@@ -128,7 +129,7 @@ export function AIChatPanel({
   const [editingTitle, setEditingTitle] = useState('');
   const [confirmDeleteConvId, setConfirmDeleteConvId] = useState<string | null>(null);
 
-  // ── Layout & Sidebar States (Collapsed by default; hover-to-expand pushes chat content) ──
+  // ── Layout & Sidebar States ──
   const [internalMaximized, setInternalMaximized] = useState(false);
   const isMaximized = controlledMaximized ?? internalMaximized;
   const handleToggleMaximize = useCallback(() => {
@@ -164,7 +165,6 @@ export function AIChatPanel({
     keepExpanded: Boolean(editingConvId || confirmDeleteConvId || isSearchFocused),
   });
 
-  // Always keep AI chat sidebar completely collapsed by default when opened
   useEffect(() => {
     if (isOpen) {
       setIsSidebarPinned(false);
@@ -213,7 +213,7 @@ export function AIChatPanel({
   const [activeProviderName, setActiveProviderName] = useState<string>('Google Gemini');
   const [attachedFiles, setAttachedFiles] = useState<AttachedFile[]>([]);
 
-  // ── Voice & Audio (Unified Modular Neural Voice) ──
+  // ── Voice & Audio ──
   const [isDictating, setIsDictating] = useState(false);
   const [isSpeakingMessageId, setIsSpeakingMessageId] = useState<string | null>(null);
   const [isPausedMessageId, setIsPausedMessageId] = useState<string | null>(null);
@@ -225,7 +225,7 @@ export function AIChatPanel({
   const [voiceSpeed, setVoiceSpeed] = useState<number>(1.0);
   const [voiceConfigData, setVoiceConfigData] = useState<any>(null);
   const [isVoiceSettingsOpen, setIsVoiceSettingsOpen] = useState(false);
-  const [autoSpeakResponses, setAutoSpeakResponses] = useState(false);
+  const [autoSpeakResponses] = useState(false);
   const autoSpeakResponsesRef = useRef(false);
   const [isTestingVoice, setIsTestingVoice] = useState(false);
 
@@ -273,7 +273,6 @@ export function AIChatPanel({
     } catch {}
   }, []);
 
-  // Load voice settings on mount
   useEffect(() => {
     try {
       const savedProvider = localStorage.getItem('np_voice_provider');
@@ -319,7 +318,6 @@ export function AIChatPanel({
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // ── Load Avatar & Conversations on Mount ──
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const savedAvatar = localStorage.getItem('np_sams_ai_avatar');
@@ -330,14 +328,12 @@ export function AIChatPanel({
 
   const loadConversations = async () => {
     try {
-      // 1. Instant load from local Dexie
       const list = await getAIConversations('owner');
       setConversations(list);
       if (list.length > 0 && !activeConversationId) {
         await selectConversation(list[0].id);
       }
 
-      // 2. Fetch server history to ensure phone and PC sync and keep long-term history
       const res = await apiFetch('/api/ai/history?assistant=sams_ai');
       if (res.ok) {
         const data = await res.json().catch(() => null);
@@ -357,7 +353,6 @@ export function AIChatPanel({
             }
           }
 
-          // If local Dexie had items not on server, sync them up to server
           const localOnly = list.filter(l => !serverConvs.some(s => s.id === l.id));
           if (localOnly.length > 0) {
             const allLocalMsgs: AIMessageItem[] = [];
@@ -416,9 +411,7 @@ export function AIChatPanel({
           },
         ]);
       }
-    } catch {
-      // Fallback
-    }
+    } catch {}
   };
 
   const handleStartNewChat = async () => {
@@ -477,7 +470,6 @@ export function AIChatPanel({
     }).catch(() => null);
   };
 
-  // ── Insert Selected Text into Composer without Auto-Sending ──
   const lastConsumedContextIdRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -504,10 +496,9 @@ export function AIChatPanel({
     const el = textareaRef.current;
     if (!el || !isOpen) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(120, Math.max(38, el.scrollHeight))}px`;
+    el.style.height = `${Math.min(120, Math.max(44, el.scrollHeight))}px`;
   }, [input, isOpen]);
 
-  // ── Keyboard Shortcuts (Esc & Ctrl+K) ──
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
@@ -550,7 +541,6 @@ export function AIChatPanel({
     }
   }, [isOpen, messages]);
 
-  // Clean up speech, live call, and abort on unmount
   useEffect(() => {
     return () => {
       if (abortControllerRef.current) {
@@ -583,7 +573,6 @@ export function AIChatPanel({
     };
   }, []);
 
-  // ── Gather Live Context for Sam's AI ──
   const gatherFullContext = async () => {
     const monthId = currentDate.slice(0, 7);
     const [todayTasks, allTasks, sections, dayRecord, activeTimer, timeLogsToday, allWeeks, monthlyPlan] = await Promise.all([
@@ -659,7 +648,6 @@ export function AIChatPanel({
     };
   };
 
-  // ── Execute Actions Locally against Dexie & Notify Planner ──
   const executeLocalAction = async (action: any): Promise<ActionReceipt> => {
     try {
       const [allTasks, sections] = await Promise.all([
@@ -990,7 +978,6 @@ export function AIChatPanel({
     }
   };
 
-  // ── Confirm / Cancel Destructive Deletion ──
   const handleConfirmDelete = async (actionReceipt: ActionReceipt) => {
     try {
       if (actionReceipt.action.type === 'delete_all_tasks') {
@@ -1050,7 +1037,6 @@ export function AIChatPanel({
     }));
   };
 
-  // ── Send Message with Stop Controller & Persistence ──
   const handleSendMessage = async (textToSend?: string, isFromVoiceCall = false) => {
     const content = (textToSend || input).trim();
     if ((!content && attachedFiles.length === 0) || loading) return;
@@ -1086,7 +1072,6 @@ export function AIChatPanel({
       }).catch(() => null);
     }
 
-    // Build context with attached files if any
     let fullPromptText = content;
     if (attachedFiles.length > 0) {
       const fileHeaders = attachedFiles
@@ -1111,7 +1096,6 @@ export function AIChatPanel({
     setLifecycleState('submitting');
     setActivityLabel('Analyzing workspace data...');
 
-    // Save user message to Dexie and sync to server
     const userMsgItem: AIMessageItem = {
       id: userMsg.id,
       conversationId: convId,
@@ -1221,7 +1205,6 @@ export function AIChatPanel({
 
         if (controller.signal.aborted) throw new DOMException('Request cancelled', 'AbortError');
 
-        // Execute any returned actions on local Dexie
         const actionReceipts: ActionReceipt[] = [];
         if (finalActions.length > 0) {
           setLifecycleState('using_tool');
@@ -1245,7 +1228,6 @@ export function AIChatPanel({
         setMessages(prev => prev.map(m => m.id === streamedMsgId ? assistantMsg : m));
         setLifecycleState('completed');
 
-        // Save assistant message to Dexie and sync to server
         const assistantMsgItem: AIMessageItem = {
           id: assistantMsg.id,
           conversationId: convId,
@@ -1266,8 +1248,6 @@ export function AIChatPanel({
           }),
         }).catch(() => null);
 
-        // Only auto-speak when explicitly requested through hands-free Live Voice Call.
-        // Standard typed chat responses never auto-speak to protect ElevenLabs quota.
         if (isFromVoiceCall && isLiveCallActiveRef.current && assistantMsg.content.trim()) {
           void handleSpeakMessage(assistantMsg);
         }
@@ -1292,7 +1272,6 @@ export function AIChatPanel({
 
         if (data?.provider) setActiveProviderName(data.provider);
 
-        // Execute returned actions locally on Dexie
         const rawActions = data?.actions || [];
         const actionReceipts: ActionReceipt[] = [];
 
@@ -1313,7 +1292,6 @@ export function AIChatPanel({
         setMessages(prev => [...prev, assistantMsg]);
         setLifecycleState('completed');
 
-        // Save assistant message to Dexie and sync to server
         const assistantMsgItem: AIMessageItem = {
           id: assistantMsg.id,
           conversationId: convId,
@@ -1334,8 +1312,6 @@ export function AIChatPanel({
           }),
         }).catch(() => null);
 
-        // Only auto-speak when explicitly requested through hands-free Live Voice Call.
-        // Standard typed chat responses never auto-speak to protect ElevenLabs quota.
         if (isFromVoiceCall && isLiveCallActiveRef.current && assistantMsg.content.trim()) {
           void handleSpeakMessage(assistantMsg);
         }
@@ -1399,7 +1375,6 @@ export function AIChatPanel({
     setLoading(false);
   };
 
-  // ── Voice Dictation (Speech-to-Text) ──
   const handleToggleDictation = () => {
     if (isDictating) {
       if (recognitionRef.current) {
@@ -1455,7 +1430,6 @@ export function AIChatPanel({
     }
   };
 
-  // ── Hands-Free Continuous Duplex Live Voice Call Functions ──
   const stopLiveVoiceCall = useCallback(() => {
     isLiveCallActiveRef.current = false;
     setIsLiveCallActive(false);
@@ -1532,7 +1506,6 @@ export function AIChatPanel({
           callTranscriptRef.current = currentText;
           setCallSubtitle(currentText);
 
-          // 1500ms silence auto-submits speech
           if (callSilenceTimerRef.current) clearTimeout(callSilenceTimerRef.current);
           callSilenceTimerRef.current = setTimeout(() => {
             if (!isLiveCallActiveRef.current) return;
@@ -1609,9 +1582,7 @@ export function AIChatPanel({
     startCallRecognition();
   }, [startCallRecognition]);
 
-  // ── Text-to-Speech (Spoken AI response via Modular Neural TTS) ──
   const handleSpeakMessage = async (msg: Message | { id: string; content: string }, forceBrowser = false) => {
-    // If clicking the same message currently playing: toggle pause / resume
     if (isSpeakingMessageId === msg.id) {
       if (isPausedMessageId === msg.id && chatAudioRef.current) {
         chatAudioRef.current.play().catch(() => null);
@@ -1624,7 +1595,6 @@ export function AIChatPanel({
       }
     }
 
-    // Stop any active audio
     if (chatAudioRef.current) {
       chatAudioRef.current.pause();
       chatAudioRef.current.src = '';
@@ -1642,7 +1612,6 @@ export function AIChatPanel({
     setSpeechError(null);
     setSpeechFallbackNotice(null);
 
-    // If user explicitly chose browser speech synthesis
     if (forceBrowser) {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         const clean = cleanMarkdownForSpeech(msg.content);
@@ -1810,7 +1779,6 @@ export function AIChatPanel({
     }).finally(() => setIsTestingVoice(false));
   };
 
-  // ── File Attachments ──
   const processAttachedFiles = (files: File[]) => {
     if (files.length === 0) return;
 
@@ -1867,7 +1835,6 @@ export function AIChatPanel({
 
   const renderConversationSidebarBody = () => (
     <>
-      {/* New Chat Action */}
       <div className="chat-sidebar__actions">
         <button
           type="button"
@@ -1892,16 +1859,15 @@ export function AIChatPanel({
             title="Search chats"
             aria-label="Search chats"
           >
-            <Search size={15} aria-hidden="true" />
+            <Search size={16} aria-hidden="true" />
           </button>
         )}
       </div>
 
-      {/* Search Input when expanded / mobile */}
       {showFullSidebarContent && (
-        <div style={{ padding: '0 2px 6px' }}>
+        <div style={{ padding: '0 var(--space-1) var(--space-2)' }}>
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search size={12} style={{ position: 'absolute', left: 10, color: 'var(--text-muted)', pointerEvents: 'none' }} />
+            <Search size={14} style={{ position: 'absolute', left: 12, color: 'var(--text-muted)', pointerEvents: 'none' }} aria-hidden="true" />
             <input
               ref={sidebarSearchInputRef}
               type="text"
@@ -1911,33 +1877,26 @@ export function AIChatPanel({
               onBlur={() => setIsSearchFocused(false)}
               placeholder="Search chats..."
               aria-label="Search chats"
+              className="v-input"
               style={{
-                width: '100%',
-                padding: '6px 10px 6px 28px',
-                fontSize: 11.5,
-                minHeight: 34,
-                background: 'var(--surface-elevated)',
-                border: '1px solid var(--surface-border)',
-                borderRadius: 8,
-                color: 'var(--text-primary)',
-                outline: 'none',
+                paddingLeft: 34,
+                fontSize: 'var(--text-sm)',
               }}
             />
           </div>
         </div>
       )}
 
-      {/* Conversation List */}
       <div className="chat-sidebar__list">
         {showFullSidebarContent && (
-          <span className="workspace-nav__label" style={{ marginBottom: 4 }}>
+          <span className="workspace-nav__label" style={{ marginBottom: 'var(--space-1)' }}>
             Previous Chats ({filteredConversations.length})
           </span>
         )}
 
         {filteredConversations.length === 0 ? (
           showFullSidebarContent ? (
-            <div style={{ padding: '16px 8px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
+            <div style={{ padding: 'var(--space-4) var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textAlign: 'center' }}>
               No conversations yet. Start a new chat!
             </div>
           ) : null
@@ -1958,7 +1917,7 @@ export function AIChatPanel({
                   aria-label={conv.title}
                 >
                   <span className="workspace-nav__item-icon" aria-hidden="true">
-                    <MessageSquare size={15} />
+                    <MessageSquare size={16} />
                   </span>
                 </button>
               );
@@ -1969,9 +1928,10 @@ export function AIChatPanel({
                 key={conv.id}
                 onClick={() => !isEditing && selectConversation(conv.id)}
                 className={`chat-sidebar__conv-item${isActive ? ' is-active' : ''}`}
+                style={{ minHeight: 'var(--tap-min)' }}
               >
                 {isEditing ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, width: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', width: '100%' }}>
                     <input
                       type="text"
                       value={editingTitle}
@@ -1981,32 +1941,24 @@ export function AIChatPanel({
                         if (e.key === 'Escape') setEditingConvId(null);
                       }}
                       autoFocus
-                      style={{
-                        flex: 1,
-                        fontSize: 11,
-                        minHeight: 28,
-                        background: 'var(--bg-void)',
-                        border: '1px solid var(--surface-border-bright)',
-                        borderRadius: 4,
-                        padding: '2px 6px',
-                        color: 'var(--text-primary)',
-                      }}
+                      className="v-input"
+                      style={{ flex: 1, fontSize: 'var(--text-xs)', minHeight: 'var(--tap-min)', padding: 'var(--space-1) var(--space-2)' }}
                     />
                     <button
                       type="button"
                       onClick={() => handleSaveRename(conv.id)}
-                      style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 2 }}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 'var(--space-1)' }}
                       aria-label="Save title"
                     >
-                      <Check size={12} />
+                      <Check size={14} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingConvId(null)}
-                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2 }}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 'var(--space-1)' }}
                       aria-label="Cancel rename"
                     >
-                      <X size={12} />
+                      <X size={14} aria-hidden="true" />
                     </button>
                   </div>
                 ) : (
@@ -2015,7 +1967,7 @@ export function AIChatPanel({
                       {conv.title}
                     </span>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, opacity: isActive ? 1 : 0.78 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', opacity: isActive ? 1 : 0.8 }}>
                       <button
                         type="button"
                         onClick={e => {
@@ -2025,9 +1977,9 @@ export function AIChatPanel({
                         }}
                         title="Rename chat"
                         aria-label={`Rename ${conv.title}`}
-                        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 2 }}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 'var(--space-1)' }}
                       >
-                        <Edit2 size={11} />
+                        <Edit2 size={13} aria-hidden="true" />
                       </button>
 
                       <button
@@ -2038,9 +1990,9 @@ export function AIChatPanel({
                         }}
                         title="Delete chat"
                         aria-label={`Delete ${conv.title}`}
-                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2 }}
+                        style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: 'var(--space-1)' }}
                       >
-                        <Trash2 size={11} />
+                        <Trash2 size={13} aria-hidden="true" />
                       </button>
                     </div>
                   </>
@@ -2051,51 +2003,33 @@ export function AIChatPanel({
         )}
       </div>
 
-      {/* Confirm Delete Conversation Modal in Sidebar */}
       {showFullSidebarContent && confirmDeleteConvId && (
         <div
           style={{
-            padding: '12px',
-            background: 'var(--surface-elevated)',
-            borderTop: '1px solid var(--surface-border-bright)',
-            fontSize: 11,
-            borderRadius: 10,
+            padding: 'var(--space-3)',
+            background: 'var(--danger-muted)',
+            border: '1px solid var(--danger-border)',
+            fontSize: 'var(--text-xs)',
+            borderRadius: 'var(--radius-md)',
           }}
         >
-          <div style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: 8 }}>
+          <div style={{ color: 'var(--danger)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
             Delete this conversation permanently?
           </div>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <button
               type="button"
               onClick={() => handleDeleteConversation(confirmDeleteConvId)}
-              style={{
-                flex: 1,
-                padding: '4px',
-                background: 'var(--accent)',
-                border: 'none',
-                borderRadius: 6,
-                color: 'var(--ink)',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className="v-pill-btn v-pill-btn-danger"
+              style={{ flex: 1 }}
             >
               Delete
             </button>
             <button
               type="button"
               onClick={() => setConfirmDeleteConvId(null)}
-              style={{
-                flex: 1,
-                padding: '4px',
-                background: 'var(--surface)',
-                border: '1px solid var(--surface-border)',
-                borderRadius: 6,
-                color: 'var(--text-primary)',
-                fontSize: 11,
-                cursor: 'pointer',
-              }}
+              className="v-pill-btn"
+              style={{ flex: 1 }}
             >
               Cancel
             </button>
@@ -2106,1456 +2040,1061 @@ export function AIChatPanel({
   );
 
   const panelCard = (
-      <div
-        ref={chatPanelRootRef}
-        className={`v-card ${isPhone ? 'chat-panel-mobile' : 'chat-panel-docked'}${isMaximized ? ' is-maximized' : ''}`}
-        onClick={e => e.stopPropagation()}
-        role={isPhone ? undefined : 'region'}
-        aria-label={isPhone ? undefined : 'Sam’s AI Assistant'}
-      >
-        {/* ── Mobile Backdrop + Hamburger Drawer for Chats ── */}
-        {effectiveMobileDrawerOpen && (
-          <div
-            className="mobile-nav-backdrop chat-mobile-backdrop"
-            onClick={() => setIsMobileDrawerOpen(false)}
-            role="presentation"
+    <div
+      ref={chatPanelRootRef}
+      className={`v-card ${isPhone ? 'chat-panel-mobile' : 'chat-panel-docked'}${isMaximized ? ' is-maximized' : ''}`}
+      style={isPhone ? { height: '100dvh' } : undefined}
+      onClick={e => e.stopPropagation()}
+      role={isPhone ? undefined : 'region'}
+      aria-label={isPhone ? undefined : 'Sam’s AI Assistant'}
+    >
+      {effectiveMobileDrawerOpen && (
+        <div
+          className="mobile-nav-backdrop chat-mobile-backdrop"
+          onClick={() => setIsMobileDrawerOpen(false)}
+          role="presentation"
+        >
+          <aside
+            id="chat-history-drawer"
+            className="mobile-nav-drawer chat-mobile-drawer"
+            aria-label="Chat history navigation"
+            onClick={e => e.stopPropagation()}
           >
-            <aside
-              id="chat-history-drawer"
-              className="mobile-nav-drawer chat-mobile-drawer"
-              aria-label="Chat history navigation"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="mobile-nav-drawer__header">
-                <span className="mobile-nav-drawer__title">Chats</span>
-                <button
-                  type="button"
-                  className="v-circle-btn"
-                  onClick={() => setIsMobileDrawerOpen(false)}
-                  aria-label="Close chat menu"
-                  style={{ width: 34, height: 34 }}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              {renderConversationSidebarBody()}
-            </aside>
-          </div>
-        )}
+            <div className="mobile-nav-drawer__header">
+              <span className="mobile-nav-drawer__title">Chats</span>
+              <button
+                type="button"
+                className="v-circle-btn"
+                onClick={() => setIsMobileDrawerOpen(false)}
+                aria-label="Close chat menu"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            {renderConversationSidebarBody()}
+          </aside>
+        </div>
+      )}
 
-        {/* ── Desktop Expandable & Pinnable Hamburger Menu Rail (only shows hamburger when collapsed) ── */}
-        {!isPhone && (
-          <div
-            className={`workspace-sidebar-slot chat-sidebar-slot${isDesktopSidebarExpanded ? ' is-expanded' : ''}${isSidebarPinned ? ' is-pinned' : ''}`}
+      {!isPhone && (
+        <div
+          className={`workspace-sidebar-slot chat-sidebar-slot${isDesktopSidebarExpanded ? ' is-expanded' : ''}${isSidebarPinned ? ' is-pinned' : ''}`}
+        >
+          <aside
+            ref={chatSidebarRef}
+            className={`workspace-sidebar chat-sidebar${isDesktopSidebarExpanded ? ' is-expanded' : ''}${isSidebarPinned ? ' is-pinned' : ''}`}
+            aria-label="Chat history navigation"
+            onPointerEnter={handleSidebarPointerEnter}
+            onPointerLeave={handleSidebarPointerLeave}
           >
-            <aside
-              ref={chatSidebarRef}
-              className={`workspace-sidebar chat-sidebar${isDesktopSidebarExpanded ? ' is-expanded' : ''}${isSidebarPinned ? ' is-pinned' : ''}`}
-              aria-label="Chat history navigation"
-              onPointerEnter={handleSidebarPointerEnter}
-              onPointerLeave={handleSidebarPointerLeave}
-            >
-              <div className="workspace-sidebar__header">
+            <div className="workspace-sidebar__header">
+              <button
+                type="button"
+                className="workspace-sidebar__hamburger"
+                onPointerDown={handleSidebarHamburgerPointerDown}
+                onClick={handleSidebarHamburgerClick}
+                aria-expanded={isDesktopSidebarExpanded}
+                aria-label={isDesktopSidebarExpanded ? 'Chat menu expanded' : 'Expand chat menu'}
+                title={isSidebarPinned ? 'Menu pinned open' : 'Menu (hover to expand, click on touch)'}
+              >
+                <Menu size={18} aria-hidden="true" />
+                <span className="workspace-sidebar__hamburger-label">Menu</span>
+              </button>
+
+              {isDesktopSidebarExpanded && (
                 <button
                   type="button"
-                  className="workspace-sidebar__hamburger"
-                  onPointerDown={handleSidebarHamburgerPointerDown}
-                  onClick={handleSidebarHamburgerClick}
-                  aria-expanded={isDesktopSidebarExpanded}
-                  aria-label={isDesktopSidebarExpanded ? 'Chat menu expanded' : 'Expand chat menu'}
-                  title={isSidebarPinned ? 'Menu pinned open' : 'Menu (hover to expand, click on touch)'}
+                  className={`workspace-sidebar__pin${isSidebarPinned ? ' is-pinned' : ''}`}
+                  onClick={handleSidebarPinButtonClick}
+                  aria-pressed={isSidebarPinned}
+                  aria-label={isSidebarPinned ? 'Unpin chat menu' : 'Pin chat menu open'}
+                  title={isSidebarPinned ? 'Unpin menu (restore hover-to-expand)' : 'Pin menu permanently'}
                 >
-                  <Menu size={18} aria-hidden="true" />
-                  <span className="workspace-sidebar__hamburger-label">Menu</span>
-                </button>
-
-                {isDesktopSidebarExpanded && (
-                  <button
-                    type="button"
-                    className={`workspace-sidebar__pin${isSidebarPinned ? ' is-pinned' : ''}`}
-                    onClick={handleSidebarPinButtonClick}
-                    aria-pressed={isSidebarPinned}
-                    aria-label={isSidebarPinned ? 'Unpin chat menu' : 'Pin chat menu open'}
-                    title={isSidebarPinned ? 'Unpin menu (restore hover-to-expand)' : 'Pin menu permanently'}
-                  >
-                    {isSidebarPinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
-                    <span>{isSidebarPinned ? 'Unpin' : 'Pin'}</span>
-                  </button>
-                )}
-              </div>
-
-              {showFullSidebarContent && (
-                <div className="chat-sidebar__body">
-                  {renderConversationSidebarBody()}
-                </div>
-              )}
-            </aside>
-          </div>
-        )}
-
-        {/* ── Main Chat Stream Area ── */}
-        <div className="chat-stream-area" style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0 }}>
-          {/* ── 1. Sam's AI Header ── */}
-          <div className="chat-panel-header">
-            <div className="chat-panel-header__identity">
-              {isPhone && (
-                <button
-                  type="button"
-                  onClick={() => setIsMobileDrawerOpen(prev => !prev)}
-                  className="v-circle-btn"
-                  style={{
-                    width: 34,
-                    height: 34,
-                    background: effectiveMobileDrawerOpen ? 'var(--action-primary-soft)' : 'var(--surface)',
-                    borderColor: effectiveMobileDrawerOpen ? 'var(--action-primary-border-strong)' : 'var(--surface-border)',
-                  }}
-                  title={effectiveMobileDrawerOpen ? 'Close chat menu' : 'Open chat menu'}
-                  aria-label={effectiveMobileDrawerOpen ? 'Close chat menu' : 'Open chat menu'}
-                  aria-expanded={effectiveMobileDrawerOpen}
-                  aria-controls="chat-history-drawer"
-                >
-                  {effectiveMobileDrawerOpen ? <X size={16} /> : <Menu size={16} />}
+                  {isSidebarPinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+                  <span>{isSidebarPinned ? 'Unpin' : 'Pin'}</span>
                 </button>
               )}
+            </div>
 
-              {/* Sam's AI Profile Launcher Avatar */}
-              <div
+            {showFullSidebarContent && (
+              <div className="chat-sidebar__body">
+                {renderConversationSidebarBody()}
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {/* ── Main Chat Stream Area ── */}
+      <div className="chat-stream-area" style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0 }}>
+        {/* 1. Header */}
+        <div className="chat-panel-header" style={{ paddingTop: isPhone ? 'calc(var(--space-3) + var(--safe-top))' : undefined }}>
+          <div className="chat-panel-header__identity">
+            {isPhone && (
+              <button
+                type="button"
+                onClick={() => setIsMobileDrawerOpen(prev => !prev)}
+                className="v-circle-btn"
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '50%',
-                  overflow: 'hidden',
-                  border: '1.5px solid var(--sage-border-strong)',
-                  background: 'var(--sage-surface)',
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  background: effectiveMobileDrawerOpen ? 'var(--accent-muted)' : 'var(--surface)',
+                  borderColor: effectiveMobileDrawerOpen ? 'var(--accent)' : 'var(--border)',
+                }}
+                title={effectiveMobileDrawerOpen ? 'Close chat menu' : 'Open chat menu'}
+                aria-label={effectiveMobileDrawerOpen ? 'Close chat menu' : 'Open chat menu'}
+                aria-expanded={effectiveMobileDrawerOpen}
+                aria-controls="chat-history-drawer"
+              >
+                {effectiveMobileDrawerOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+              </button>
+            )}
+
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 'var(--radius-pill)',
+                overflow: 'hidden',
+                border: '1.5px solid var(--accent-border)',
+                background: 'var(--accent-muted)',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <img
+                src={profileAvatar}
+                alt="Sam’s AI Profile"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                onError={() => setProfileAvatar('/icons/icon-192.png')}
+              />
+            </div>
+
+            <div className="chat-panel-header__brand">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <span className="font-bloody chat-panel-header__title" style={{ fontSize: 'var(--text-base)', fontWeight: 700, letterSpacing: '0.02em' }}>
+                  Sam’s AI
+                </span>
+                <span className="v-status-badge" style={{ background: 'var(--accent-muted)', borderColor: 'var(--accent-border)', color: 'var(--accent)', fontWeight: 700 }}>
+                  AI
+                </span>
+              </div>
+              <div className="chat-panel-header__subtitle">
+                Sam&apos;Space · {activeProviderName}
+              </div>
+            </div>
+          </div>
+
+          <details className="chat-panel-header__actions" ref={headerActionsRef}>
+            <summary className="v-circle-btn chat-panel-header__trigger" aria-label="AI panel actions" title="AI panel actions">
+              <MoreHorizontal size={18} aria-hidden="true" />
+            </summary>
+            <div className="chat-panel-header__action-list" role="group" aria-label="AI panel actions">
+              <button
+                type="button"
+                className={`chat-panel-header__action${isLiveCallActive ? ' is-active' : ''}`}
+                onClick={() => {
+                  if (headerActionsRef.current) headerActionsRef.current.open = false;
+                  toggleLiveVoiceCall();
+                }}
+                aria-pressed={isLiveCallActive}
+              >
+                <Headphones size={16} aria-hidden="true" />
+                <span>{isLiveCallActive ? 'End live voice call' : 'Start live voice call'}</span>
+              </button>
+              <button
+                type="button"
+                className={`chat-panel-header__action${isVoiceSettingsOpen ? ' is-active' : ''}`}
+                onClick={() => {
+                  if (headerActionsRef.current) headerActionsRef.current.open = false;
+                  setIsVoiceSettingsOpen(prev => !prev);
+                }}
+                aria-expanded={isVoiceSettingsOpen}
+                aria-controls="voice-settings-drawer"
+              >
+                <Volume2 size={16} aria-hidden="true" />
+                <span>{isVoiceSettingsOpen ? 'Close voice settings' : 'Voice & speech settings'}</span>
+              </button>
+              <button
+                type="button"
+                className="chat-panel-header__action"
+                onClick={() => {
+                  if (headerActionsRef.current) headerActionsRef.current.open = false;
+                  handleToggleMaximize();
                 }}
               >
-                <img
-                  src={profileAvatar}
-                  alt="Sam’s AI Profile"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  onError={() => setProfileAvatar('/icons/icon-192.png')}
-                />
+                {isMaximized ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+                <span>{isMaximized ? 'Restore window' : 'Maximize window'}</span>
+              </button>
+              <button
+                type="button"
+                className="chat-panel-header__action chat-panel-header__action--close"
+                onClick={() => {
+                  if (headerActionsRef.current) headerActionsRef.current.open = false;
+                  stopLiveVoiceCall();
+                  onClose();
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+                <span>Close Sam’s AI</span>
+              </button>
+            </div>
+          </details>
+        </div>
+
+        {/* Voice Settings Drawer */}
+        {isVoiceSettingsOpen && (
+          <div
+            id="voice-settings-drawer"
+            style={{
+              padding: 'var(--space-3) var(--space-4)',
+              background: 'var(--surface-2)',
+              borderBottom: '1px solid var(--border)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <Sliders size={14} color="var(--accent)" aria-hidden="true" />
+                <span>Neural Voice Assistant Settings</span>
+              </div>
+              <button type="button" onClick={() => setIsVoiceSettingsOpen(false)} className="v-circle-btn" aria-label="Close voice settings" title="Close voice settings">
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 500 }}>TTS Provider:</label>
+                <select
+                  value={selectedVoiceProvider}
+                  onChange={e => {
+                    const newProv = e.target.value;
+                    const defaultVoice =
+                      newProv === 'elevenlabs'
+                        ? (voiceConfigData?.activeVoiceId || 'pNInz6obpgDQGcFmaJgB')
+                        : newProv === 'piper'
+                        ? 'en_US-lessac-medium'
+                        : newProv === 'openai'
+                        ? 'coral'
+                        : 'en-US';
+                    saveVoiceSettings(newProv, defaultVoice, voiceSpeed);
+                  }}
+                  className="v-input"
+                >
+                  <option value="elevenlabs">ElevenLabs Neural (Key Rotation &amp; 20+ Models)</option>
+                  <option value="piper">Piper Self-Hosted (Offline, Zero Quota)</option>
+                  <option value="free_tts">Free Neural Audio (Zero Setup Required)</option>
+                  <option value="openai">OpenAI Audio Speech (TTS-1)</option>
+                </select>
               </div>
 
-              <div className="chat-panel-header__brand">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span className="font-bloody chat-panel-header__title" style={{ fontSize: 16, fontWeight: 700, letterSpacing: '0.02em' }}>
-                    Sam’s AI
-                  </span>
-                  <span style={{ fontSize: 9.5, padding: '1px 6px', borderRadius: 4, background: 'var(--sage-surface)', border: '1px solid var(--sage-border-strong)', color: 'var(--sage-text)', fontWeight: 700 }}>
-                    AI
-                  </span>
-                </div>
-                <div className="chat-panel-header__subtitle">
-                  Sam'Space · {activeProviderName}
-                </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 500 }}>Voice Persona / Model:</label>
+                <select
+                  value={selectedVoiceId}
+                  onChange={e => saveVoiceSettings(selectedVoiceProvider, e.target.value, voiceSpeed)}
+                  className="v-input"
+                >
+                  {(() => {
+                    const currentProviderInfo = voiceConfigData?.providers?.find((p: any) => p.id === selectedVoiceProvider);
+                    const voices = currentProviderInfo?.voices || [];
+                    const hasSelectedInList = voices.some((v: any) => v.id === selectedVoiceId);
+                    return (
+                      <>
+                        {!hasSelectedInList && selectedVoiceId && (
+                          <option value={selectedVoiceId}>Custom Voice ({selectedVoiceId.slice(0, 10)}...)</option>
+                        )}
+                        {voices.map((v: any) => (
+                          <option key={v.id} value={v.id}>
+                            {v.freeTierReady ? `🌟 ${v.name} (Free API)` : v.requiresPaidPlan ? `💎 ${v.name} (Paid Plan)` : v.name}
+                          </option>
+                        ))}
+                      </>
+                    );
+                  })()}
+                </select>
+
+                {selectedVoiceProvider === 'elevenlabs' && (
+                  <div style={{ marginTop: 'var(--space-1)', display: 'flex', gap: 'var(--space-2)' }}>
+                    <input
+                      type="text"
+                      placeholder="Custom Voice ID (e.g. C1npRmjB19a6yNkEucvx)"
+                      id="sams-custom-voice-id-input"
+                      className="v-input"
+                      style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-xs)' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const inputEl = document.getElementById('sams-custom-voice-id-input') as HTMLInputElement;
+                        const val = inputEl?.value?.trim();
+                        if (val && val.length > 5) {
+                          saveVoiceSettings(selectedVoiceProvider, val, voiceSpeed);
+                          inputEl.value = '';
+                        }
+                      }}
+                      className="g-btn"
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      Set Voice ID
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
-            <details className="chat-panel-header__actions" ref={headerActionsRef}>
-              <summary className="v-circle-btn chat-panel-header__trigger" aria-label="AI panel actions" title="AI panel actions">
-                <MoreHorizontal size={18} />
-              </summary>
-              <div className="chat-panel-header__action-list" role="group" aria-label="AI panel actions">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 500 }}>Speed:</label>
+                  <select
+                    value={voiceSpeed}
+                    onChange={e => saveVoiceSettings(selectedVoiceProvider, selectedVoiceId, Number(e.target.value) || 1.0)}
+                    className="v-input"
+                    style={{ width: 'auto' }}
+                  >
+                    <option value={0.8}>0.8x</option>
+                    <option value={1.0}>1.0x</option>
+                    <option value={1.2}>1.2x</option>
+                    <option value={1.5}>1.5x</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }} title="Typed chat never speaks automatically to conserve ElevenLabs quota.">
+                  <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 'var(--radius-pill)', background: 'var(--accent)' }} />
+                  <span>Typed chat: Silent (Quota protected)</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                {(isSpeakingMessageId === 'sams-ai-voice-test' || isPausedMessageId === 'sams-ai-voice-test') && (
+                  <button
+                    type="button"
+                    aria-label="Control audio playback"
+                    onClick={() => {
+                      if (chatAudioRef.current) {
+                        if (chatAudioRef.current.paused) {
+                          void chatAudioRef.current.play();
+                          setIsPausedMessageId(null);
+                        } else {
+                          chatAudioRef.current.pause();
+                          setIsPausedMessageId('sams-ai-voice-test');
+                        }
+                      }
+                    }}
+                    className="v-pill-btn"
+                  >
+                    {isPausedMessageId === 'sams-ai-voice-test' ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+                    <span>{isPausedMessageId === 'sams-ai-voice-test' ? 'Resume' : 'Pause'}</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  className={`chat-panel-header__action${isLiveCallActive ? ' is-active' : ''}`}
-                  onClick={() => {
-                    if (headerActionsRef.current) headerActionsRef.current.open = false;
-                    toggleLiveVoiceCall();
-                  }}
-                  aria-pressed={isLiveCallActive}
+                  onClick={testVoiceAudio}
+                  aria-label="Test audio playback"
+                  disabled={speechLoadingId === 'sams-ai-voice-test' || isTestingVoice}
+                  className="v-pill-btn v-pill-btn-primary"
                 >
-                  <Headphones size={15} />
-                  <span>{isLiveCallActive ? 'End live voice call' : 'Start live voice call'}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`chat-panel-header__action${isVoiceSettingsOpen ? ' is-active' : ''}`}
-                  onClick={() => {
-                    if (headerActionsRef.current) headerActionsRef.current.open = false;
-                    setIsVoiceSettingsOpen(prev => !prev);
-                  }}
-                  aria-expanded={isVoiceSettingsOpen}
-                  aria-controls="voice-settings-drawer"
-                >
-                  <Volume2 size={15} />
-                  <span>{isVoiceSettingsOpen ? 'Close voice settings' : 'Voice & speech settings'}</span>
-                </button>
-                <button
-                  type="button"
-                  className="chat-panel-header__action"
-                  onClick={() => {
-                    if (headerActionsRef.current) headerActionsRef.current.open = false;
-                    handleToggleMaximize();
-                  }}
-                >
-                  {isMaximized ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-                  <span>{isMaximized ? 'Restore window' : 'Maximize window'}</span>
-                </button>
-                <button
-                  type="button"
-                  className="chat-panel-header__action chat-panel-header__action--close"
-                  onClick={() => {
-                    if (headerActionsRef.current) headerActionsRef.current.open = false;
-                    stopLiveVoiceCall();
-                    onClose();
-                  }}
-                >
-                  <X size={15} />
-                  <span>Close Sam’s AI</span>
+                  {speechLoadingId === 'sams-ai-voice-test' || isTestingVoice ? (
+                    <>
+                      <LoaderCircle size={14} className="ui-spin" aria-hidden="true" />
+                      <span>Generating Audio…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play size={14} aria-hidden="true" />
+                      <span>Test Voice Audio</span>
+                    </>
+                  )}
                 </button>
               </div>
-            </details>
-          </div>
+            </div>
 
-          {/* Voice Settings Drawer */}
-          {isVoiceSettingsOpen && (
-            <div
-              id="voice-settings-drawer"
-              style={{
-                padding: '12px 16px',
-                background: 'var(--surface-elevated)',
-                borderBottom: '1px solid var(--surface-border)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
-                  <Sliders size={13} />
-                  <span>Neural Voice Assistant Settings</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsVoiceSettingsOpen(false)}
+            {(() => {
+              const currentProv = voiceConfigData?.providers?.find((p: any) => p.id === selectedVoiceProvider);
+              const isConfigured = currentProv?.isConfigured;
+              return (
+                <div
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: 2,
+                    padding: 'var(--space-3)',
+                    borderRadius: 'var(--radius-md)',
+                    background: isConfigured ? 'var(--success-muted)' : 'var(--warning-muted)',
+                    border: `1px solid ${isConfigured ? 'var(--success-border)' : 'var(--warning-border)'}`,
+                    fontSize: 'var(--text-xs)',
                     display: 'flex',
-                    alignItems: 'center',
+                    flexDirection: 'column',
+                    gap: 'var(--space-1)',
                   }}
-                  title="Close voice settings"
                 >
-                  <X size={14} />
-                </button>
-              </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <strong style={{ color: isConfigured ? 'var(--success)' : 'var(--warning)' }}>
+                      {isConfigured ? `✓ ${currentProv?.name || 'Provider'} Active` : `⚠️ ${currentProv?.name || 'Provider'} Not Configured`}
+                    </strong>
+                    <span style={{ color: 'var(--text-muted)' }}>Server-Side Credential</span>
+                  </div>
+                  <span style={{ color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>{currentProv?.freeTierNote}</span>
+                  {currentProv?.setupDocs && !isConfigured && (
+                    <span style={{ color: 'var(--text-secondary)' }}>{currentProv.setupDocs}</span>
+                  )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
-                {/* Voice Provider */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>
-                    TTS Provider:
-                  </label>
-                  <select
-                    value={selectedVoiceProvider}
-                    onChange={e => {
-                      const newProv = e.target.value;
-                      const defaultVoice =
-                        newProv === 'elevenlabs'
-                          ? (voiceConfigData?.activeVoiceId || 'pNInz6obpgDQGcFmaJgB')
-                          : newProv === 'piper'
-                          ? 'en_US-lessac-medium'
-                          : newProv === 'openai'
-                          ? 'coral'
-                          : 'en-US';
-                      saveVoiceSettings(newProv, defaultVoice, voiceSpeed);
-                    }}
-                    style={{
-                      width: '100%',
-                      background: 'var(--surface)',
-                      border: '1px solid var(--surface-border)',
-                      color: 'var(--text-primary)',
-                      borderRadius: 6,
-                      padding: '6px 8px',
-                      fontSize: 11.5,
-                      outline: 'none',
-                    }}
-                  >
-                    <option value="elevenlabs">ElevenLabs Neural (Key Rotation & 20+ Models)</option>
-                    <option value="piper">Piper Self-Hosted (Offline, Zero Quota)</option>
-                    <option value="free_tts">Free Neural Audio (Zero Setup Required)</option>
-                    <option value="openai">OpenAI Audio Speech (TTS-1)</option>
-                  </select>
-                </div>
-
-                {/* Voice Persona / Model */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>
-                    Voice Persona / Model:
-                  </label>
-                  <select
-                    value={selectedVoiceId}
-                    onChange={e => saveVoiceSettings(selectedVoiceProvider, e.target.value, voiceSpeed)}
-                    style={{
-                      width: '100%',
-                      background: 'var(--surface)',
-                      border: '1px solid var(--surface-border)',
-                      color: 'var(--text-primary)',
-                      borderRadius: 6,
-                      padding: '6px 8px',
-                      fontSize: 11.5,
-                      outline: 'none',
-                    }}
-                  >
-                    {(() => {
-                      const currentProviderInfo = voiceConfigData?.providers?.find(
-                        (p: any) => p.id === selectedVoiceProvider
-                      );
-                      const voices = currentProviderInfo?.voices || [];
-                      const hasSelectedInList = voices.some((v: any) => v.id === selectedVoiceId);
-                      return (
-                        <>
-                          {!hasSelectedInList && selectedVoiceId && (
-                            <option value={selectedVoiceId}>
-                              Custom Voice ({selectedVoiceId.slice(0, 10)}...)
-                            </option>
-                          )}
-                          {voices.map((v: any) => (
-                            <option key={v.id} value={v.id}>
-                              {v.freeTierReady ? `🌟 ${v.name} (Free API)` : v.requiresPaidPlan ? `💎 ${v.name} (Paid Plan)` : v.name}
-                            </option>
-                          ))}
-                        </>
-                      );
-                    })()}
-                  </select>
-
-                  {/* Direct Custom Voice ID Input */}
-                  {selectedVoiceProvider === 'elevenlabs' && (
-                    <div style={{ marginTop: 4, display: 'flex', gap: 6 }}>
-                      <input
-                        type="text"
-                        placeholder="Custom Voice ID (e.g. C1npRmjB19a6yNkEucvx)"
-                        id="sams-custom-voice-id-input"
-                        style={{
-                          flex: 1,
-                          background: 'var(--surface)',
-                          border: '1px solid var(--surface-border)',
-                          color: 'var(--text-primary)',
-                          borderRadius: 6,
-                          padding: '4px 8px',
-                          fontSize: 10.5,
-                          outline: 'none',
-                          fontFamily: 'monospace',
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const inputEl = document.getElementById('sams-custom-voice-id-input') as HTMLInputElement;
-                          const val = inputEl?.value?.trim();
-                          if (val && val.length > 5) {
-                            saveVoiceSettings(selectedVoiceProvider, val, voiceSpeed);
-                            inputEl.value = '';
-                          }
-                        }}
-                        className="g-btn"
-                        style={{
-                          borderRadius: 6,
-                          padding: '3px 8px',
-                          fontSize: 10.5,
-                          minHeight: 30,
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        Set Voice ID
-                      </button>
+                  {currentProv?.id === 'elevenlabs' && currentProv?.keyPool && (
+                    <div style={{ marginTop: 'var(--space-2)', paddingTop: 'var(--space-2)', borderTop: '1px solid var(--border)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
+                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                          Key Rotation Pool ({currentProv.keyPool.activeKeys}/{currentProv.keyPool.totalKeys} Active)
+                        </span>
+                        <span style={{ color: currentProv.keyPool.exhaustedKeys > 0 ? 'var(--warning)' : 'var(--success)' }}>
+                          {currentProv.keyPool.exhaustedKeys > 0 ? `${currentProv.keyPool.exhaustedKeys} in cooldown` : 'All keys available'}
+                        </span>
+                      </div>
+                      {Array.isArray(currentProv.keyPool.keys) && currentProv.keyPool.keys.length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                          {currentProv.keyPool.keys.map((k: any) => {
+                            const isKeyActive = k.status === 'active';
+                            const statusColor = isKeyActive ? 'var(--success)' : k.status === 'rate_limited' ? 'var(--warning)' : 'var(--danger)';
+                            return (
+                              <div
+                                key={k.index}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  background: 'var(--surface)',
+                                  padding: 'var(--space-1) var(--space-2)',
+                                  borderRadius: 'var(--radius-sm)',
+                                }}
+                              >
+                                <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
+                                  Key #{k.index} ({k.maskedKey})
+                                </span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                                  {k.characterCount > 0 && <span style={{ color: 'var(--text-muted)' }}>{k.characterCount.toLocaleString()} chars</span>}
+                                  <span style={{ color: statusColor, fontWeight: 600 }}>
+                                    {isKeyActive
+                                      ? 'Active'
+                                      : k.status === 'quota_exceeded'
+                                      ? `Quota Exhausted${k.cooldownRemainingSeconds ? ` (${k.cooldownRemainingSeconds}s)` : ''}`
+                                      : k.status === 'rate_limited'
+                                      ? `Rate Limited${k.cooldownRemainingSeconds ? ` (${k.cooldownRemainingSeconds}s)` : ''}`
+                                      : k.status === 'invalid'
+                                      ? (k.lastError ? `⚠️ ${k.lastError}` : 'Invalid (401)')
+                                      : 'Failed'}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* Live Hands-Free Duplex Voice Call Overlay */}
+        {isLiveCallActive && (
+          <div
+            style={{
+              padding: 'var(--space-4) var(--space-6)',
+              background: 'var(--surface-2)',
+              borderBottom: '1px solid var(--border)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 'var(--space-3)',
+            }}
+          >
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 'var(--radius-pill)',
+                background: isCallMuted ? 'var(--surface)' : 'var(--accent)',
+                border: '2px solid var(--accent-border)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Radio size={28} color={isCallMuted ? 'var(--text-muted)' : 'var(--accent-contrast)'} aria-hidden="true" />
+            </div>
+
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 'var(--radius-pill)', background: isCallMuted ? 'var(--text-muted)' : 'var(--accent)', display: 'inline-block' }} />
+                <span>
+                  {isCallMuted
+                    ? 'Microphone Muted'
+                    : callStatus === 'speaking'
+                    ? 'Sam’s AI is speaking...'
+                    : callStatus === 'thinking'
+                    ? 'Thinking...'
+                    : 'Listening... (Speak naturally, silence auto-submits)'}
+                </span>
               </div>
-
-              {/* Speed, Auto-read, and Test Button */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', paddingTop: 4 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>
-                      Speed:
-                    </label>
-                    <select
-                      value={voiceSpeed}
-                      onChange={e => saveVoiceSettings(selectedVoiceProvider, selectedVoiceId, Number(e.target.value) || 1.0)}
-                      style={{
-                        background: 'var(--surface-elevated)',
-                        border: '1px solid var(--surface-border)',
-                        color: 'var(--text-primary)',
-                        borderRadius: 6,
-                        padding: '4px 6px',
-                        fontSize: 11,
-                        outline: 'none',
-                      }}
-                    >
-                      <option value={0.8}>0.8x</option>
-                      <option value={1.0}>1.0x</option>
-                      <option value={1.2}>1.2x</option>
-                      <option value={1.5}>1.5x</option>
-                    </select>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--text-secondary)' }} title="Typed chat never speaks automatically to conserve ElevenLabs quota. Use the Listen button or Live Voice Call to speak.">
-                    <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} />
-                    <span>Typed chat: Silent (Quota protected)</span>
-                  </div>
-                </div>
-
-                {/* Test Audio Button */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {isSpeakingMessageId === 'sams-ai-voice-test' || isPausedMessageId === 'sams-ai-voice-test' ? (
-                    <button
-                      type="button"
-                      aria-label="Control audio playback"
-                      onClick={() => {
-                        if (chatAudioRef.current) {
-                          if (chatAudioRef.current.paused) {
-                            void chatAudioRef.current.play();
-                            setIsPausedMessageId(null);
-                          } else {
-                            chatAudioRef.current.pause();
-                            setIsPausedMessageId('sams-ai-voice-test');
-                          }
-                        }
-                      }}
-                      style={{
-                        background: 'var(--accent-glow)',
-                        border: '1px solid var(--surface-border-bright)',
-                        borderRadius: 6,
-                        padding: '4px 8px',
-                        color: 'var(--text-primary)',
-                        fontSize: 11,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                    >
-                      {isPausedMessageId === 'sams-ai-voice-test' ? <Play size={12} /> : <Pause size={12} />}
-                      <span>{isPausedMessageId === 'sams-ai-voice-test' ? 'Resume' : 'Pause'}</span>
-                    </button>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    onClick={testVoiceAudio}
-                    aria-label="Test audio playback"
-                    disabled={speechLoadingId === 'sams-ai-voice-test' || isTestingVoice}
-                    style={{
-                      background: isTestingVoice ? 'var(--surface-elevated)' : 'var(--accent)',
-                      border: isTestingVoice ? '1px solid var(--surface-border)' : 'none',
-                      borderRadius: 6,
-                      padding: '4px 10px',
-                      color: isTestingVoice ? 'var(--text-muted)' : 'var(--ink)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: isTestingVoice ? 'default' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 5,
-                    }}
-                  >
-                    {speechLoadingId === 'sams-ai-voice-test' || isTestingVoice ? (
-                      <>
-                        <LoaderCircle size={12} className="animate-spin" />
-                        <span>Generating Audio...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play size={12} />
-                        <span>Test Voice Audio</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginTop: 'var(--space-1)', maxWidth: 420, fontStyle: 'italic', wordBreak: 'break-word' }}>
+                {callSubtitle || 'Listening...'}
               </div>
+            </div>
 
-              {/* Provider Setup & Key Pool Status Badge */}
-              {(() => {
-                const currentProv = voiceConfigData?.providers?.find((p: any) => p.id === selectedVoiceProvider);
-                const isConfigured = currentProv?.isConfigured;
-                return (
-                  <div
-                    style={{
-                      padding: '8px 10px',
-                      borderRadius: 8,
-                      background: isConfigured ? 'var(--accent-glow)' : 'var(--surface-elevated)',
-                      border: '1px solid ' + (isConfigured ? 'var(--surface-border-bright)' : 'var(--surface-border)'),
-                      fontSize: 11,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 3,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <strong style={{ color: isConfigured ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                        {isConfigured ? `✓ ${currentProv?.name || 'Provider'} Active` : `⚠️ ${currentProv?.name || 'Provider'} Not Configured`}
-                      </strong>
-                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                        Server-Side Credential
-                      </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextMuted = !isCallMuted;
+                  setIsCallMuted(nextMuted);
+                  isCallMutedRef.current = nextMuted;
+                  if (nextMuted) {
+                    try { callRecognitionRef.current?.stop(); } catch {}
+                    setCallSubtitle('Microphone muted. Tap Unmute to resume.');
+                  } else {
+                    setCallSubtitle('Listening... Speak naturally.');
+                    startCallRecognition();
+                  }
+                }}
+                className={`v-pill-btn${isCallMuted ? ' v-pill-btn-primary' : ''}`}
+              >
+                {isCallMuted ? <MicOff size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
+                <span>{isCallMuted ? 'Unmute' : 'Mute'}</span>
+              </button>
+
+              <button type="button" onClick={interruptCall} className="v-pill-btn" title="Interrupt current speech playback and listen immediately">
+                <Square size={14} aria-hidden="true" />
+                <span>Interrupt</span>
+              </button>
+
+              <button type="button" onClick={stopLiveVoiceCall} className="v-pill-btn v-pill-btn-danger" title="Exit hands-free live call">
+                <X size={15} aria-hidden="true" />
+                <span>End Call</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 2. Quick Action Chips */}
+        <div className="chat-quick-actions">
+          <button type="button" onClick={() => handleSendMessage('What tasks do I still have today?')} className="v-pill-btn chat-quick-action">
+            🎯 Current Tasks
+          </button>
+          <button type="button" onClick={() => handleSendMessage('How much time do I have left today?')} className="v-pill-btn chat-quick-action">
+            ⏱️ Time Left
+          </button>
+          <button type="button" onClick={() => handleSendMessage('Summarize my progress this week.')} className="v-pill-btn chat-quick-action">
+            📊 Weekly Progress
+          </button>
+          <button type="button" onClick={() => handleSendMessage('Start the timer for 45 minutes.')} className="v-pill-btn chat-quick-action chat-quick-action--timer">
+            ⚡ 45m Timer
+          </button>
+          <button type="button" onClick={() => handleSendMessage('Explain how offline synchronization works.')} className="v-pill-btn chat-quick-action">
+            🔄 Offline Sync
+          </button>
+        </div>
+
+        {/* 3. Chat Messages Stream */}
+        <div
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: 'var(--space-4)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-4)',
+          }}
+        >
+          {messages.map(msg => (
+            <div
+              key={msg.id}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                gap: 'var(--space-2)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: msg.role === 'user' ? 'var(--text-secondary)' : 'var(--text-primary)', paddingInline: 'var(--space-1)' }}>
+                {msg.role === 'user' ? (
+                  <span>You</span>
+                ) : (
+                  <>
+                    <div style={{ width: 16, height: 16, borderRadius: 'var(--radius-pill)', overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
+                      <img src={profileAvatar} alt="Sam's AI" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
-                    <span style={{ color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                      {currentProv?.freeTierNote}
-                    </span>
-                    {currentProv?.setupDocs && !isConfigured && (
-                      <span style={{ color: 'var(--text-secondary)', fontSize: 10.5, marginTop: 2 }}>
-                        {currentProv.setupDocs}
-                      </span>
-                    )}
+                    <span style={{ fontWeight: 600 }}>Sam’s AI</span>
+                    {msg.provider && <span style={{ color: 'var(--text-muted)' }}>· {msg.provider}</span>}
+                  </>
+                )}
+              </div>
 
-                    {/* ElevenLabs Key Rotation Pool Telemetry */}
-                    {currentProv?.id === 'elevenlabs' && currentProv?.keyPool && (
-                      <div style={{ marginTop: 6, paddingTop: 6, borderTop: '1px solid var(--surface-border)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                          <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 10.5 }}>
-                            Key Rotation Pool ({currentProv.keyPool.activeKeys}/{currentProv.keyPool.totalKeys} Active)
-                          </span>
-                          <span style={{ fontSize: 10, color: currentProv.keyPool.exhaustedKeys > 0 ? 'var(--text-muted)' : 'var(--accent)' }}>
-                            {currentProv.keyPool.exhaustedKeys > 0
-                              ? `${currentProv.keyPool.exhaustedKeys} in cooldown`
-                              : 'All keys available'}
-                          </span>
-                        </div>
-                        {Array.isArray(currentProv.keyPool.keys) && currentProv.keyPool.keys.length > 0 && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                            {currentProv.keyPool.keys.map((k: any) => {
-                              const isKeyActive = k.status === 'active';
-                              const statusColor = isKeyActive
-                                ? 'var(--text-primary)'
-                                : k.status === 'rate_limited'
-                                ? 'var(--text-secondary)'
-                                : 'var(--text-muted)';
-                              return (
-                                <div
-                                  key={k.index}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    background: 'var(--surface)',
-                                    border: '1px solid var(--surface-border)',
-                                    padding: '2px 6px',
-                                    borderRadius: 4,
-                                    fontSize: 10,
-                                  }}
-                                >
-                                  <span style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>
-                                    Key #{k.index} ({k.maskedKey})
-                                  </span>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                    {k.characterCount > 0 && (
-                                      <span style={{ color: 'var(--text-muted)' }}>
-                                        {k.characterCount.toLocaleString()} chars
-                                      </span>
-                                    )}
-                                    <span style={{ color: statusColor, fontWeight: 500 }}>
-                                      {isKeyActive
-                                        ? 'Active'
-                                        : k.status === 'quota_exceeded'
-                                        ? `Quota Exhausted${k.cooldownRemainingSeconds ? ` (${k.cooldownRemainingSeconds}s)` : ''}`
-                                        : k.status === 'rate_limited'
-                                        ? `Rate Limited${k.cooldownRemainingSeconds ? ` (${k.cooldownRemainingSeconds}s)` : ''}`
-                                        : k.status === 'invalid'
-                                        ? (k.lastError ? `⚠️ ${k.lastError}` : 'Invalid (401)')
-                                        : 'Failed'}
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })}
+              <div
+                style={{
+                  maxWidth: '92%',
+                  padding: 'var(--space-3) var(--space-4)',
+                  borderRadius: msg.role === 'user' ? 'var(--radius-md) var(--radius-md) 4px var(--radius-md)' : 'var(--radius-md) var(--radius-md) var(--radius-md) 4px',
+                  background: msg.role === 'user' ? 'var(--accent-muted)' : 'var(--surface-2)',
+                  border: `1px solid ${msg.role === 'user' ? 'var(--accent-border)' : 'var(--border)'}`,
+                  fontSize: 'var(--text-sm)',
+                  lineHeight: 'var(--leading-body)',
+                  color: 'var(--text-primary)',
+                  whiteSpace: msg.role === 'user' ? 'pre-wrap' : 'normal',
+                  wordBreak: 'break-word',
+                }}
+                className="font-system"
+              >
+                {msg.attachments && msg.attachments.length > 0 && (
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-2)' }}>
+                    {msg.attachments.map((att, i) => (
+                      <div
+                        key={i}
+                        className="v-status-badge"
+                        style={{ background: 'var(--surface)' }}
+                      >
+                        {att.dataUrl ? (
+                          <img src={att.dataUrl} alt={att.name} style={{ width: 20, height: 20, borderRadius: 4, objectFit: 'cover' }} />
+                        ) : (
+                          <FileText size={13} aria-hidden="true" />
+                        )}
+                        <span>{att.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {msg.role === 'assistant' || msg.role === 'system' ? (
+                  <FormattedMessage content={msg.content} />
+                ) : (
+                  <div>{msg.content}</div>
+                )}
+
+                {msg.actions && msg.actions.length > 0 && (
+                  <div style={{ marginTop: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                    {msg.actions.map(receipt => (
+                      <div key={receipt.id}>
+                        {receipt.status === 'pending' ? (
+                          <div
+                            style={{
+                              padding: 'var(--space-3)',
+                              borderRadius: 'var(--radius-md)',
+                              background: 'var(--warning-muted)',
+                              border: '1px solid var(--warning-border)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 'var(--space-2)',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--warning)' }}>
+                              <AlertTriangle size={15} aria-hidden="true" />
+                              Confirm Action Required
+                            </div>
+                            <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', lineHeight: 'var(--leading-body)' }}>
+                              {receipt.message}
+                            </div>
+                            <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-1)', flexWrap: 'wrap' }}>
+                              <button type="button" onClick={() => handleConfirmDelete(receipt)} className="v-pill-btn v-pill-btn-danger">
+                                Confirm &amp; Execute
+                              </button>
+                              <button type="button" onClick={() => handleCancelDelete(receipt)} className="v-pill-btn">
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : receipt.status === 'success' ? (
+                          <div
+                            style={{
+                              padding: 'var(--space-2) var(--space-3)',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'var(--success-muted)',
+                              border: '1px solid var(--success-border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 'var(--space-2)',
+                              fontSize: 'var(--text-xs)',
+                              color: 'var(--success)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <CheckCircle2 size={15} style={{ flexShrink: 0 }} aria-hidden="true" />
+                            <span>{receipt.message}</span>
+                          </div>
+                        ) : receipt.status === 'cancelled' ? (
+                          <div
+                            style={{
+                              padding: 'var(--space-2) var(--space-3)',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'var(--surface)',
+                              border: '1px solid var(--border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 'var(--space-2)',
+                              fontSize: 'var(--text-xs)',
+                              color: 'var(--text-muted)',
+                            }}
+                          >
+                            <X size={15} style={{ flexShrink: 0 }} aria-hidden="true" />
+                            <span>{receipt.message}</span>
+                          </div>
+                        ) : (
+                          <div
+                            style={{
+                              padding: 'var(--space-2) var(--space-3)',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'var(--danger-muted)',
+                              border: '1px solid var(--danger-border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 'var(--space-2)',
+                              fontSize: 'var(--text-xs)',
+                              color: 'var(--danger)',
+                            }}
+                          >
+                            <AlertTriangle size={15} style={{ flexShrink: 0 }} aria-hidden="true" />
+                            <span>{receipt.message}</span>
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-
-          {/* ── Live Hands-Free Duplex Voice Call Overlay ── */}
-          {isLiveCallActive && (
-            <div
-              style={{
-                padding: '16px 20px',
-                background: 'var(--sage-bg)',
-                borderBottom: '1px solid var(--sage-border)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 12,
-                position: 'relative',
-              }}
-            >
-              {/* Animated Cosmic Voice Orb */}
-              <div
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: '50%',
-                  background: isCallMuted ? 'var(--surface-elevated)' : 'var(--accent)',
-                  border: '2px solid var(--surface-border-bright)',
-                  boxShadow: isCallMuted
-                    ? 'none'
-                    : '0 0 24px var(--accent-glow)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  animation: isCallMuted ? 'none' : 'pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                  transition: 'all 0.3s ease',
-                }}
-              >
-                <Radio style={{ width: 28, height: 28, color: isCallMuted ? 'var(--text-muted)' : 'var(--ink)' }} />
-              </div>
-
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: isCallMuted ? 'var(--text-muted)' : 'var(--accent)', display: 'inline-block' }} />
-                  <span>
-                    {isCallMuted
-                      ? 'Microphone Muted'
-                      : callStatus === 'speaking'
-                      ? 'Sam’s AI is speaking...'
-                      : callStatus === 'thinking'
-                      ? 'Thinking...'
-                      : 'Listening... (Speak naturally, silence auto-submits)'}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 4, maxWidth: 420, fontStyle: 'italic', wordBreak: 'break-word' }}>
-                  {callSubtitle || 'Listening...'}
-                </div>
-              </div>
-
-              {/* Voice Mode Action Controls */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextMuted = !isCallMuted;
-                    setIsCallMuted(nextMuted);
-                    isCallMutedRef.current = nextMuted;
-                    if (nextMuted) {
-                      try { callRecognitionRef.current?.stop(); } catch {}
-                      setCallSubtitle('Microphone muted. Tap Unmute to resume.');
-                    } else {
-                      setCallSubtitle('Listening... Speak naturally.');
-                      startCallRecognition();
-                    }
-                  }}
-                  className={`v-pill-btn${isCallMuted ? ' v-pill-btn-primary' : ''}`}
-                  style={{
-                    fontSize: 11.5,
-                    padding: '5px 12px',
-                    gap: 5,
-                  }}
-                >
-                  {isCallMuted ? <MicOff size={13} /> : <Mic size={13} />}
-                  <span>{isCallMuted ? 'Unmute' : 'Mute'}</span>
-                </button>
-
-                {/* Interrupt Button */}
-                <button
-                  type="button"
-                  onClick={interruptCall}
-                  className="v-pill-btn"
-                  style={{
-                    fontSize: 11.5,
-                    padding: '5px 12px',
-                    gap: 5,
-                  }}
-                  title="Interrupt current speech playback and listen immediately"
-                >
-                  <Square size={12} />
-                  <span>Interrupt</span>
-                </button>
-
-                {/* End Call Button */}
-                <button
-                  type="button"
-                  onClick={stopLiveVoiceCall}
-                  className="v-pill-btn"
-                  style={{
-                    fontSize: 11.5,
-                    padding: '5px 12px',
-                    gap: 5,
-                  }}
-                  title="Exit hands-free live call"
-                >
-                  <X size={13} />
-                  <span>End Call</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ── 2. Quick Action Chips ── */}
-          <div className="chat-quick-actions">
-            <button
-              type="button"
-              onClick={() => handleSendMessage('What tasks do I still have today?')}
-              className="v-pill-btn chat-quick-action"
-            >
-              🎯 Current Tasks
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSendMessage('How much time do I have left today?')}
-              className="v-pill-btn chat-quick-action"
-            >
-              ⏱️ Time Left
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSendMessage('Summarize my progress this week.')}
-              className="v-pill-btn chat-quick-action"
-            >
-              📊 Weekly Progress
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSendMessage('Start the timer for 45 minutes.')}
-              className="v-pill-btn chat-quick-action chat-quick-action--timer"
-            >
-              ⚡ 45m Timer
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSendMessage('Explain how offline synchronization works.')}
-              className="v-pill-btn chat-quick-action"
-            >
-              🔄 Offline Sync
-            </button>
-          </div>
-
-          {/* ── 3. Chat Messages Stream ── */}
-          <div
-            style={{
-              flex: 1,
-              overflowY: 'auto',
-              padding: '16px 20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
-          >
-            {messages.map(msg => (
-              <div
-                key={msg.id}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                  gap: 6,
-                }}
-              >
-                {/* Header Badge */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: msg.role === 'user' ? 'var(--text-secondary)' : 'var(--text-primary)', padding: '0 4px' }}>
-                  {msg.role === 'user' ? (
-                    <span>You</span>
-                  ) : (
-                    <>
-                      <div
-                        style={{
-                          width: 14,
-                          height: 14,
-                          borderRadius: '50%',
-                          overflow: 'hidden',
-                          border: '1px solid var(--surface-border-bright)',
-                        }}
-                      >
-                        <img src={profileAvatar} alt="Sam's AI" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      </div>
-                      <span style={{ fontWeight: 600 }}>Sam’s AI</span>
-                      {msg.provider && (
-                        <span style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>
-                          · {msg.provider}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                {/* Message Bubble */}
-                <div
-                  style={{
-                    maxWidth: '92%',
-                    padding: '10px 14px',
-                    borderRadius: msg.role === 'user' ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
-                    background: msg.role === 'user'
-                      ? 'var(--surface-elevated)'
-                      : 'var(--sage-bg)',
-                    border: `1px solid ${msg.role === 'user' ? 'var(--surface-border-bright)' : 'var(--sage-border)'}`,
-                    fontSize: 13,
-                    lineHeight: 1.6,
-                    color: 'var(--text-primary)',
-                    whiteSpace: msg.role === 'user' ? 'pre-wrap' : 'normal',
-                    wordBreak: 'break-word',
-                  }}
-                  className="font-system"
-                >
-                  {/* Attachments preview if user message */}
-                  {msg.attachments && msg.attachments.length > 0 && (
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                      {msg.attachments.map((att, i) => (
-                        <div
-                          key={i}
-                          style={{
-                            padding: '4px 8px',
-                            background: 'var(--sage-surface)',
-                            border: '1px solid var(--sage-border)',
-                            borderRadius: 6,
-                            fontSize: 11,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            color: 'var(--text-primary)',
-                          }}
-                        >
-                          {att.dataUrl ? (
-                            <img src={att.dataUrl} alt={att.name} style={{ width: 20, height: 20, borderRadius: 3, objectFit: 'cover' }} />
-                          ) : (
-                            <FileText size={12} />
-                          )}
-                          <span>{att.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {msg.role === 'assistant' || msg.role === 'system' ? (
-                    <FormattedMessage content={msg.content} />
-                  ) : (
-                    <div>{msg.content}</div>
-                  )}
-
-                  {/* ── Action Receipts & Destructive Confirmations ── */}
-                  {msg.actions && msg.actions.length > 0 && (
-                    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {msg.actions.map(receipt => (
-                        <div key={receipt.id}>
-                          {/* Pending Destructive Confirmation Card */}
-                          {receipt.status === 'pending' ? (
-                            <div
-                              style={{
-                                padding: '10px 14px',
-                                borderRadius: 10,
-                                background: 'var(--accent-glow)',
-                                border: '1.5px solid var(--surface-border-bright)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 8,
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
-                                <AlertTriangle size={14} />
-                                Confirm Action Required
-                              </div>
-                              <div style={{ fontSize: 12.5, color: 'var(--text-primary)', lineHeight: 1.4 }}>
-                                {receipt.message}
-                              </div>
-                              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                                <button
-                                  type="button"
-                                  onClick={() => handleConfirmDelete(receipt)}
-                                  className="v-pill-btn v-pill-btn-primary"
-                                  style={{
-                                    padding: '5px 14px',
-                                    fontSize: 11.5,
-                                    fontWeight: 600,
-                                    minHeight: 30,
-                                  }}
-                                >
-                                  Confirm & Execute
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleCancelDelete(receipt)}
-                                  className="v-pill-btn"
-                                  style={{
-                                    padding: '5px 12px',
-                                    fontSize: 11.5,
-                                    minHeight: 30,
-                                  }}
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : receipt.status === 'success' ? (
-                            <div
-                              style={{
-                                padding: '8px 12px',
-                                borderRadius: 8,
-                                background: 'var(--accent-glow)',
-                                border: '1px solid var(--surface-border-bright)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 8,
-                                fontSize: 12,
-                                color: 'var(--text-primary)',
-                              }}
-                            >
-                              <CheckCircle2 size={14} style={{ flexShrink: 0, color: 'var(--accent)' }} />
-                              <span style={{ fontWeight: 600 }}>{receipt.message}</span>
-                            </div>
-                          ) : receipt.status === 'cancelled' ? (
-                            <div
-                              style={{
-                                padding: '8px 12px',
-                                borderRadius: 8,
-                                background: 'var(--surface-elevated)',
-                                border: '1px solid var(--surface-border)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 8,
-                                fontSize: 12,
-                                color: 'var(--text-muted)',
-                              }}
-                            >
-                              <X size={14} style={{ flexShrink: 0 }} />
-                              <span>{receipt.message}</span>
-                            </div>
-                          ) : (
-                            <div
-                              style={{
-                                padding: '8px 12px',
-                                borderRadius: 8,
-                                background: 'var(--surface-elevated)',
-                                border: '1px solid var(--surface-border-bright)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 8,
-                                fontSize: 12,
-                                color: 'var(--text-primary)',
-                              }}
-                            >
-                              <AlertTriangle size={14} style={{ flexShrink: 0 }} />
-                              <span>{receipt.message}</span>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Assistant Message Actions Toolbar */}
-                {msg.role === 'assistant' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingLeft: 4 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      {/* Speech / Audio Controls */}
-                      {speechLoadingId === msg.id ? (
-                        <span
-                          style={{
-                            color: 'var(--text-primary)',
-                            fontSize: 11,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            padding: '2px 4px',
-                          }}
-                        >
-                          <LoaderCircle size={12} className="animate-spin" />
-                          <span>Synthesizing audio...</span>
-                        </span>
-                      ) : isSpeakingMessageId === msg.id ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <button
-                            type="button"
-                            onClick={() => handleSpeakMessage(msg)}
-                            aria-label="Retry neural voice playback"
-                            title="Stop voice playback"
-                            style={{
-                              background: 'var(--surface-elevated)',
-                              border: '1px solid var(--surface-border)',
-                              borderRadius: 4,
-                              color: 'var(--text-primary)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 6px',
-                            }}
-                          >
-                            <VolumeX size={12} />
-                            <span>Stop</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (chatAudioRef.current) {
-                                chatAudioRef.current.pause();
-                                setIsPausedMessageId(msg.id);
-                              }
-                            }}
-                            title="Pause voice playback"
-                            style={{
-                              background: 'var(--surface-elevated)',
-                              border: '1px solid var(--surface-border)',
-                              borderRadius: 4,
-                              color: 'var(--text-primary)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 6px',
-                            }}
-                          >
-                            <Pause size={12} />
-                            <span>Pause</span>
-                          </button>
-                        </div>
-                      ) : isPausedMessageId === msg.id ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (chatAudioRef.current) {
-                                void chatAudioRef.current.play();
-                                setIsPausedMessageId(null);
-                              }
-                            }}
-                            title="Resume voice playback"
-                            style={{
-                              background: 'var(--surface-elevated)',
-                              border: '1px solid var(--surface-border)',
-                              borderRadius: 4,
-                              color: 'var(--text-primary)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 6px',
-                            }}
-                          >
-                            <Play size={12} />
-                            <span>Resume</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSpeakMessage(msg)}
-                            title="Stop voice playback"
-                            style={{
-                              background: 'var(--surface-elevated)',
-                              border: '1px solid var(--surface-border)',
-                              borderRadius: 4,
-                              color: 'var(--text-primary)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 6px',
-                            }}
-                          >
-                            <VolumeX size={12} />
-                            <span>Stop</span>
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleSpeakMessage(msg)}
-                          title="Read aloud with neural voice"
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: 'var(--text-muted)',
-                            fontSize: 11,
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            padding: '2px 4px',
-                          }}
-                        >
-                          <Volume2 size={12} />
-                          <span>Voice</span>
-                        </button>
-                      )}
-
-                      {/* Copy Message Button */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                            navigator.clipboard.writeText(msg.content);
-                          }
-                        }}
-                        title="Copy message text"
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--text-muted)',
-                          fontSize: 11,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: '2px 4px',
-                        }}
-                      >
-                        <Copy size={12} />
-                        <span>Copy</span>
-                      </button>
-
-                      {msg.content.startsWith('⚠️') && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const lastUser = [...messages].reverse().find(m => m.role === 'user');
-                              if (lastUser) {
-                                setMessages(prev => prev.filter(m => m.id !== msg.id && m.id !== lastUser.id));
-                                void handleSendMessage(lastUser.content);
-                              }
-                            }}
-                            title="Retry this request"
-                            style={{
-                              background: 'var(--surface-elevated)',
-                              border: '1px solid var(--surface-border)',
-                              color: 'var(--text-primary)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 8px',
-                              borderRadius: 6,
-                            }}
-                          >
-                            <RefreshCw size={11} />
-                            <span>Retry</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const lastUser = [...messages].reverse().find(m => m.role === 'user');
-                              if (lastUser) {
-                                setInput(lastUser.content);
-                                setMessages(prev => prev.filter(m => m.id !== msg.id && m.id !== lastUser.id));
-                              }
-                            }}
-                            title="Edit original prompt"
-                            style={{
-                              background: 'var(--surface-elevated)',
-                              border: '1px solid var(--surface-border)',
-                              color: 'var(--text-secondary)',
-                              fontSize: 11,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 8px',
-                              borderRadius: 6,
-                            }}
-                          >
-                            <Edit2 size={11} />
-                            <span>Edit prompt</span>
-                          </button>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Speech Fallback Notice */}
-                    {speechFallbackNotice?.messageId === msg.id && (
-                      <div
-                        style={{
-                          fontSize: 11,
-                          color: 'var(--text-primary)',
-                          background: 'var(--surface-elevated)',
-                          border: '1px solid var(--surface-border)',
-                          borderRadius: 6,
-                          padding: '4px 8px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <AlertTriangle size={12} />
-                        <span>Primary provider unavailable; synthesized using failover {speechFallbackNotice.providerName}.</span>
-                      </div>
-                    )}
-
-                    {/* Speech Error Banner with Retry & Browser Fallback */}
-                    {speechError?.messageId === msg.id && (
-                      <div
-                        style={{
-                          fontSize: 11,
-                          color: 'var(--text-primary)',
-                          background: 'var(--surface-elevated)',
-                          border: '1px solid var(--surface-border-bright)',
-                          borderRadius: 6,
-                          padding: '6px 8px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 4,
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <AlertTriangle size={12} />
-                          <span>{speechError.error}</span>
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
-                          <button
-                            type="button"
-                            onClick={() => handleSpeakMessage(msg)}
-                            style={{
-                              background: 'var(--accent)',
-                              border: 'none',
-                              borderRadius: 4,
-                              color: 'var(--ink)',
-                              padding: '2px 6px',
-                              fontSize: 10.5,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Retry Neural Voice
-                          </button>
-                          {speechError.canFallbackToBrowser && (
-                            <button
-                              type="button"
-                              onClick={() => handleSpeakMessage(msg, true)}
-                              aria-label="Use browser voice playback"
-                              style={{
-                                background: 'var(--surface)',
-                                border: '1px solid var(--surface-border)',
-                                borderRadius: 4,
-                                color: 'var(--text-secondary)',
-                                padding: '2px 6px',
-                                fontSize: 10.5,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Use Browser Voice
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
+                    ))}
                   </div>
                 )}
               </div>
-            ))}
 
-            {loading && lifecycleState !== 'streaming' && (
-              <div
-                role="status"
-                aria-live="polite"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '8px 14px',
-                  borderRadius: 14,
-                  background: 'var(--sage-bg)',
-                  border: '1px solid var(--sage-border)',
-                  alignSelf: 'flex-start',
-                  color: 'var(--text-primary)',
-                  fontSize: 12,
-                  marginTop: 4,
-                  marginBottom: 4,
-                  boxShadow: 'var(--shadow-card)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-primary)' }} />
-                  <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-secondary)', animationDelay: '0.2s' }} />
-                  <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-muted)', animationDelay: '0.4s' }} />
-                </div>
-                <span style={{ fontStyle: 'normal', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                  {activityLabel || 'Thinking...'}
-                </span>
-              </div>
-            )}
+              {msg.role === 'assistant' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', paddingLeft: 'var(--space-1)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                    {speechLoadingId === msg.id ? (
+                      <span style={{ color: 'var(--text-primary)', fontSize: 'var(--text-xs)', display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                        <LoaderCircle size={13} className="ui-spin" aria-hidden="true" />
+                        <span>Synthesizing audio…</span>
+                      </span>
+                    ) : isSpeakingMessageId === msg.id ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        <button type="button" onClick={() => handleSpeakMessage(msg)} aria-label="Retry neural voice playback" title="Stop voice playback" className="v-pill-btn" style={{ minHeight: 'var(--tap-min)', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}>
+                          <VolumeX size={13} aria-hidden="true" />
+                          <span>Stop</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (chatAudioRef.current) {
+                              chatAudioRef.current.pause();
+                              setIsPausedMessageId(msg.id);
+                            }
+                          }}
+                          title="Pause voice playback"
+                          className="v-pill-btn"
+                          style={{ minHeight: 'var(--tap-min)', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}
+                        >
+                          <Pause size={13} aria-hidden="true" />
+                          <span>Pause</span>
+                        </button>
+                      </div>
+                    ) : isPausedMessageId === msg.id ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (chatAudioRef.current) {
+                              void chatAudioRef.current.play();
+                              setIsPausedMessageId(null);
+                            }
+                          }}
+                          title="Resume voice playback"
+                          className="v-pill-btn"
+                          style={{ minHeight: 'var(--tap-min)', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}
+                        >
+                          <Play size={13} aria-hidden="true" />
+                          <span>Resume</span>
+                        </button>
+                        <button type="button" onClick={() => handleSpeakMessage(msg)} title="Stop voice playback" className="v-pill-btn" style={{ minHeight: 'var(--tap-min)', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}>
+                          <VolumeX size={13} aria-hidden="true" />
+                          <span>Stop</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSpeakMessage(msg)}
+                        title="Read aloud with neural voice"
+                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 'var(--text-xs)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', minHeight: 'var(--tap-min)', padding: '0 var(--space-2)' }}
+                      >
+                        <Volume2 size={14} aria-hidden="true" />
+                        <span>Voice</span>
+                      </button>
+                    )}
 
-            <div ref={messagesEndRef} />
-          </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                          navigator.clipboard.writeText(msg.content);
+                        }
+                      }}
+                      title="Copy message text"
+                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 'var(--text-xs)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)', minHeight: 'var(--tap-min)', padding: '0 var(--space-2)' }}
+                    >
+                      <Copy size={14} aria-hidden="true" />
+                      <span>Copy</span>
+                    </button>
 
-          {/* ── 4. Attached Files Chips Preview ── */}
-          {attachedFiles.length > 0 && (
-            <div style={{ padding: '6px 18px', background: 'var(--surface-elevated)', borderTop: '1px solid var(--surface-border)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {attachedFiles.map((file, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '4px 8px',
-                    borderRadius: 6,
-                    background: 'var(--surface)',
-                    border: '1px solid var(--surface-border)',
-                    fontSize: 11,
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  {file.dataUrl ? (
-                    <img src={file.dataUrl} alt={file.name} style={{ width: 18, height: 18, borderRadius: 3, objectFit: 'cover' }} />
-                  ) : (
-                    <FileText size={12} />
+                    {msg.content.startsWith('⚠️') && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const lastUser = [...messages].reverse().find(m => m.role === 'user');
+                            if (lastUser) {
+                              setMessages(prev => prev.filter(m => m.id !== msg.id && m.id !== lastUser.id));
+                              void handleSendMessage(lastUser.content);
+                            }
+                          }}
+                          title="Retry this request"
+                          className="v-pill-btn"
+                          style={{ minHeight: 'var(--tap-min)', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}
+                        >
+                          <RefreshCw size={13} aria-hidden="true" />
+                          <span>Retry</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const lastUser = [...messages].reverse().find(m => m.role === 'user');
+                            if (lastUser) {
+                              setInput(lastUser.content);
+                              setMessages(prev => prev.filter(m => m.id !== msg.id && m.id !== lastUser.id));
+                            }
+                          }}
+                          title="Edit original prompt"
+                          className="v-pill-btn"
+                          style={{ minHeight: 'var(--tap-min)', padding: 'var(--space-1) var(--space-3)', fontSize: 'var(--text-xs)' }}
+                        >
+                          <Edit2 size={13} aria-hidden="true" />
+                          <span>Edit prompt</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {speechFallbackNotice?.messageId === msg.id && (
+                    <div
+                      style={{
+                        fontSize: 'var(--text-xs)',
+                        color: 'var(--warning)',
+                        background: 'var(--warning-muted)',
+                        border: '1px solid var(--warning-border)',
+                        borderRadius: 'var(--radius-sm)',
+                        padding: 'var(--space-2) var(--space-3)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 'var(--space-2)',
+                      }}
+                    >
+                      <AlertTriangle size={14} aria-hidden="true" />
+                      <span>Primary provider unavailable; synthesized using failover {speechFallbackNotice.providerName}.</span>
+                    </div>
                   )}
-                  <span style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {file.name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeAttachment(idx)}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 1 }}
-                  >
-                    <X size={12} />
-                  </button>
+
+                  {speechError?.messageId === msg.id && (
+                    <div
+                      role="alert"
+                      style={{
+                        fontSize: 'var(--text-xs)',
+                        color: 'var(--danger)',
+                        background: 'var(--danger-muted)',
+                        border: '1px solid var(--danger-border)',
+                        borderRadius: 'var(--radius-sm)',
+                        padding: 'var(--space-2) var(--space-3)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 'var(--space-2)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        <AlertTriangle size={14} aria-hidden="true" />
+                        <span>{speechError.error}</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                        <button type="button" onClick={() => handleSpeakMessage(msg)} className="v-pill-btn v-pill-btn-primary" style={{ minHeight: 'var(--tap-min)', fontSize: 'var(--text-xs)' }}>
+                          Retry Neural Voice
+                        </button>
+                        {speechError.canFallbackToBrowser && (
+                          <button type="button" onClick={() => handleSpeakMessage(msg, true)} aria-label="Use browser voice playback" className="v-pill-btn" style={{ minHeight: 'var(--tap-min)', fontSize: 'var(--text-xs)' }}>
+                            Use Browser Voice
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))}
+              )}
+            </div>
+          ))}
+
+          {loading && lifecycleState !== 'streaming' && (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 'var(--space-3)',
+                padding: 'var(--space-2) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--surface-2)',
+                alignSelf: 'flex-start',
+                color: 'var(--text-secondary)',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 500,
+                boxShadow: 'var(--shadow-sm)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: 'var(--radius-pill)', background: 'var(--accent)' }} />
+                <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: 'var(--radius-pill)', background: 'var(--accent)', animationDelay: '0.2s' }} />
+                <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: 'var(--radius-pill)', background: 'var(--accent)', animationDelay: '0.4s' }} />
+              </div>
+              <span>{activityLabel || 'Thinking...'}</span>
             </div>
           )}
 
-          {/* ── 5. Composer Input Bar with Stop & Mic Controls ── */}
-          <form
-            onSubmit={e => {
-              e.preventDefault();
-              handleSendMessage();
-            }}
-            style={{
-              padding: '12px 18px',
-              borderTop: '1px solid var(--surface-border)',
-              display: 'flex',
-              alignItems: 'flex-end',
-              gap: 8,
-              background: 'var(--surface)',
-            }}
-          >
-            {/* Hidden File Input */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="image/*,.pdf,.txt,.md,.json,.csv"
-              onChange={handleFileSelect}
-              style={{ display: 'none' }}
-            />
-
-            {/* Paperclip Attachment Button */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="v-circle-btn"
-              style={{ width: 36, height: 36, flexShrink: 0 }}
-              title="Attach document or image"
-              aria-label="Attach file"
-            >
-              <Paperclip size={15} />
-            </button>
-
-            {/* Camera Capture Button */}
-            <button
-              type="button"
-              onClick={() => setIsCameraOpen(true)}
-              className="v-circle-btn"
-              style={{ width: 36, height: 36, flexShrink: 0 }}
-              title="Use Camera"
-              aria-label="Use Camera"
-            >
-              <Camera size={15} />
-            </button>
-
-            {/* Mic Voice Dictation Button */}
-            <button
-              type="button"
-              onClick={handleToggleDictation}
-              className={`v-circle-btn${isDictating ? ' active' : ''}`}
-              style={{
-                width: 36,
-                height: 36,
-                flexShrink: 0,
-              }}
-              title={isDictating ? "Stop voice dictation" : "Speak message with voice"}
-              aria-label="Voice dictation"
-            >
-              {isDictating ? <MicOff size={15} /> : <Mic size={15} />}
-            </button>
-
-            {/* Textarea Composer (auto expands with Shift+Enter) */}
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSendMessage();
-                }
-              }}
-              placeholder={isDictating ? "Listening to your voice..." : "Ask Sam’s AI or say 'Add 2h study task tomorrow'..."}
-              disabled={loading}
-              className="v-input font-system"
-              style={{
-                fontSize: 13,
-                flex: 1,
-                padding: '9px 12px',
-                minHeight: 38,
-                maxHeight: 120,
-                resize: 'none',
-                lineHeight: 1.4,
-              }}
-            />
-
-            {/* Stop or Send Button */}
-            {loading ? (
-              <button
-                type="button"
-                onClick={handleStopGeneration}
-                className="v-pill-btn v-pill-btn-primary"
-                style={{
-                  height: 38,
-                  padding: '0 12px',
-                  minHeight: 38,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  flexShrink: 0,
-                }}
-                title="Stop generation"
-              >
-                <Square size={12} fill="currentColor" />
-                <span>Stop</span>
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!input.trim() && attachedFiles.length === 0}
-                className="v-circle-btn"
-                style={{
-                  width: 38,
-                  height: 38,
-                  background: (input.trim() || attachedFiles.length > 0) ? 'var(--action-primary)' : 'var(--action-primary-soft)',
-                  borderColor: (input.trim() || attachedFiles.length > 0) ? 'var(--action-primary)' : 'var(--action-primary-border)',
-                  color: (input.trim() || attachedFiles.length > 0) ? 'var(--action-ink)' : 'var(--action-primary-text)',
-                  flexShrink: 0,
-                }}
-                aria-label="Send message (Enter)"
-              >
-                <Send size={15} />
-              </button>
-            )}
-          </form>
+          <div ref={messagesEndRef} />
         </div>
+
+        {/* 4. Attached Files Preview */}
+        {attachedFiles.length > 0 && (
+          <div style={{ padding: 'var(--space-2) var(--space-4)', background: 'var(--surface-2)', borderTop: '1px solid var(--border)', display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+            {attachedFiles.map((file, idx) => (
+              <div key={idx} className="v-status-badge" style={{ background: 'var(--surface)' }}>
+                {file.dataUrl ? (
+                  <img src={file.dataUrl} alt={file.name} style={{ width: 20, height: 20, borderRadius: 4, objectFit: 'cover' }} />
+                ) : (
+                  <FileText size={13} aria-hidden="true" />
+                )}
+                <span style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {file.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => removeAttachment(idx)}
+                  aria-label={`Remove ${file.name}`}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2 }}
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* 5. Composer Input Bar (Safe-Area & Keyboard Aware) */}
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            handleSendMessage();
+          }}
+          style={{
+            padding: 'var(--space-3) var(--space-4)',
+            paddingBottom: 'calc(var(--space-3) + var(--safe-bottom))',
+            borderTop: '1px solid var(--border)',
+            display: 'flex',
+            alignItems: 'flex-end',
+            gap: 'var(--space-2)',
+            background: 'var(--surface)',
+          }}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/*,.pdf,.txt,.md,.json,.csv"
+            onChange={handleFileSelect}
+            style={{ display: 'none' }}
+          />
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="v-circle-btn"
+            style={{ flexShrink: 0 }}
+            title="Attach document or image"
+            aria-label="Attach file"
+          >
+            <Paperclip size={17} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCameraOpen(true)}
+            className="v-circle-btn"
+            style={{ flexShrink: 0 }}
+            title="Use Camera"
+            aria-label="Use Camera"
+          >
+            <Camera size={17} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleDictation}
+            className={`v-circle-btn${isDictating ? ' v-pill-btn-primary' : ''}`}
+            style={{ flexShrink: 0 }}
+            title={isDictating ? 'Stop voice dictation' : 'Speak message with voice'}
+            aria-label="Voice dictation"
+          >
+            {isDictating ? <MicOff size={17} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
+          </button>
+
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage();
+              }
+            }}
+            placeholder={isDictating ? 'Listening to your voice...' : "Ask Sam’s AI or say 'Add 2h study task tomorrow'..."}
+            disabled={loading}
+            className="v-input font-system"
+            style={{
+              flex: 1,
+              maxHeight: 120,
+              resize: 'none',
+            }}
+          />
+
+          {loading ? (
+            <button
+              type="button"
+              onClick={handleStopGeneration}
+              className="v-pill-btn v-pill-btn-primary"
+              style={{ flexShrink: 0 }}
+              title="Stop generation"
+            >
+              <Square size={14} fill="currentColor" aria-hidden="true" />
+              <span>Stop</span>
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!input.trim() && attachedFiles.length === 0}
+              className={`v-circle-btn${input.trim() || attachedFiles.length > 0 ? ' v-pill-btn-primary' : ''}`}
+              style={{ flexShrink: 0 }}
+              aria-label="Send message (Enter)"
+            >
+              <Send size={17} aria-hidden="true" />
+            </button>
+          )}
+        </form>
       </div>
+    </div>
   );
 
   return (

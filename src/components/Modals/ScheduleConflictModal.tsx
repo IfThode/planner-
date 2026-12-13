@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Clock, Sparkles, X, ArrowRight, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Sparkles, X, ArrowRight } from 'lucide-react';
 import type { Task } from '@/types';
 import {
   detectScheduleConflicts,
@@ -61,10 +61,7 @@ export function ScheduleConflictModal({
       aria-modal="true"
       aria-labelledby="conflict-modal-title"
       className="v-modal-backdrop"
-      style={{
-        zIndex: 95,
-        padding: 16,
-      }}
+      style={{ zIndex: 95 }}
       onClick={onClose}
     >
       <div
@@ -73,52 +70,47 @@ export function ScheduleConflictModal({
         style={{
           width: '100%',
           maxWidth: 580,
-          maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 20,
-          background: 'var(--surface)',
-          border: '1.5px solid var(--surface-border-bright)',
-          boxShadow: 'var(--shadow-spatial)',
-          color: 'var(--text-primary)',
-          overflow: 'hidden',
         }}
       >
         {/* Header */}
         <div
           style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid var(--surface-border)',
+            padding: 'var(--space-4) var(--space-6)',
+            borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'var(--surface-elevated)',
+            gap: 'var(--space-3)',
+            background: 'var(--surface-2)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                background: 'var(--accent-glow)',
-                border: '1px solid var(--surface-border-bright)',
+                width: 40,
+                height: 40,
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--warning-muted)',
+                border: '1px solid var(--warning-border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--text-primary)',
+                color: 'var(--warning)',
+                flexShrink: 0,
               }}
             >
-              <AlertTriangle size={18} />
+              <AlertTriangle size={20} aria-hidden="true" />
             </div>
             <div>
               <h2
                 id="conflict-modal-title"
-                style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}
+                style={{ fontSize: 'var(--text-base)', fontWeight: 700, margin: 0, color: 'var(--text-primary)', lineHeight: 'var(--leading-tight)' }}
               >
-                Schedule Conflict & Overlap Resolver
+                Schedule Conflict &amp; Overlap Resolver
               </h2>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>
                 {analysis.timeCollisions.length} time collision(s) · Focus budget: {freeHours}h
               </div>
             </div>
@@ -128,45 +120,44 @@ export function ScheduleConflictModal({
             type="button"
             onClick={onClose}
             className="v-circle-btn"
-            style={{ width: 30, height: 30 }}
             aria-label="Close dialog"
           >
-            <X size={15} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {/* Content Body */}
         <div
           style={{
-            padding: '16px 20px',
+            padding: 'var(--space-4) var(--space-6)',
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: 16,
+            gap: 'var(--space-4)',
           }}
         >
           {/* Status Banners */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {analysis.timeCollisions.length > 0 && (
               <div
                 style={{
-                  padding: '10px 14px',
-                  borderRadius: 12,
-                  background: 'var(--accent-glow)',
-                  border: '1px solid var(--surface-border-bright)',
-                  fontSize: 12,
+                  padding: 'var(--space-3) var(--space-4)',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--warning-muted)',
+                  border: '1px solid var(--warning-border)',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--text-primary)',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 6,
+                  gap: 'var(--space-2)',
                 }}
               >
-                <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <AlertTriangle size={14} style={{ color: 'var(--text-primary)' }} />
-                  <span>Time Collisions Detected:</span>
+                <div style={{ fontWeight: 600, color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <AlertTriangle size={15} aria-hidden="true" />
+                  <span>Time Collisions Detected</span>
                 </div>
                 {analysis.timeCollisions.map((c, i) => (
-                  <div key={i} style={{ paddingLeft: 20, fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                  <div key={i} style={{ paddingLeft: 'var(--space-6)', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
                     • <strong>{c.taskTitleA}</strong> overlaps with <strong>{c.taskTitleB}</strong> by {c.overlapMinutes} mins ({c.timeWindow})
                   </div>
                 ))}
@@ -176,18 +167,18 @@ export function ScheduleConflictModal({
             {analysis.isOverBudget && (
               <div
                 style={{
-                  padding: '10px 14px',
-                  borderRadius: 12,
-                  background: 'var(--surface-elevated)',
-                  border: '1px solid var(--surface-border-bright)',
-                  fontSize: 12,
+                  padding: 'var(--space-3) var(--space-4)',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--danger-muted)',
+                  border: '1px solid var(--danger-border)',
+                  fontSize: 'var(--text-sm)',
                   color: 'var(--text-primary)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 8,
+                  gap: 'var(--space-2)',
                 }}
               >
-                <Clock size={15} style={{ color: 'var(--text-primary)', flexShrink: 0 }} />
+                <Clock size={16} color="var(--danger)" style={{ flexShrink: 0 }} aria-hidden="true" />
                 <span>
                   Planned tasks (<strong>{Math.round((analysis.totalPlannedMinutes / 60) * 10) / 10}h</strong>) exceed your daily budget (<strong>{freeHours}h</strong>) by {Math.round(analysis.budgetOverflowMinutes / 6) / 10}h.
                 </span>
@@ -196,27 +187,27 @@ export function ScheduleConflictModal({
           </div>
 
           {/* Proposed Auto-Resolution Preview */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
-              <Sparkles size={14} />
-              <span>Intelligent Sequential Schedule:</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
+              <Sparkles size={15} color="var(--accent)" aria-hidden="true" />
+              <span>Intelligent Sequential Schedule</span>
             </div>
 
             <div
+              className="ui-stagger-list"
               style={{
-                borderRadius: 12,
-                border: '1px solid var(--surface-border)',
-                background: 'var(--surface-elevated)',
-                padding: '8px 12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--surface-2)',
+                padding: 'var(--space-3)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 8,
-                maxHeight: 220,
+                gap: 'var(--space-2)',
+                maxHeight: 240,
                 overflowY: 'auto',
               }}
             >
               {resolveResult.changes.length === 0 ? (
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: '12px 0' }}>
+                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', textAlign: 'center', padding: 'var(--space-4) 0' }}>
                   No schedule shifts needed. All tasks are sequentially aligned.
                 </div>
               ) : (
@@ -227,22 +218,22 @@ export function ScheduleConflictModal({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '6px 8px',
-                      borderRadius: 8,
+                      padding: 'var(--space-2) var(--space-3)',
+                      borderRadius: 'var(--radius-sm)',
                       background: 'var(--surface)',
-                      border: '1px solid var(--surface-border)',
-                      fontSize: 11.5,
-                      gap: 8,
+                      boxShadow: 'var(--shadow-sm)',
+                      fontSize: 'var(--text-xs)',
+                      gap: 'var(--space-3)',
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {ch.title}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, fontFamily: 'monospace', fontSize: 11 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-xs)' }}>
                       <span style={{ color: 'var(--text-muted)', textDecoration: ch.oldStartTime ? 'line-through' : 'none' }}>
                         {ch.oldStartTime ? `${ch.oldStartTime}–${ch.oldEndTime}` : 'Unscheduled'}
                       </span>
-                      <ArrowRight size={11} style={{ color: 'var(--text-primary)' }} />
+                      <ArrowRight size={12} color="var(--text-muted)" aria-hidden="true" />
                       <span style={{ color: 'var(--accent)', fontWeight: 700 }}>
                         {ch.newStartTime}–{ch.newEndTime} ({ch.durationMinutes}m)
                       </span>
@@ -257,21 +248,17 @@ export function ScheduleConflictModal({
         {/* Footer Actions */}
         <div
           style={{
-            padding: '14px 20px',
-            borderTop: '1px solid var(--surface-border)',
+            padding: 'var(--space-4) var(--space-6)',
+            borderTop: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: 10,
-            background: 'var(--surface-elevated)',
+            flexWrap: 'wrap',
+            gap: 'var(--space-3)',
+            background: 'var(--surface-2)',
           }}
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="v-pill-btn"
-            style={{ padding: '6px 14px', fontSize: 12 }}
-          >
+          <button type="button" onClick={onClose} className="v-pill-btn">
             Cancel
           </button>
 
@@ -280,24 +267,18 @@ export function ScheduleConflictModal({
             disabled={isApplying || appliedSuccess}
             onClick={handleApplyResolution}
             className="v-pill-btn v-pill-btn-primary"
-            style={{
-              padding: '6px 18px',
-              fontSize: 12,
-              fontWeight: 700,
-              gap: 6,
-            }}
           >
             {appliedSuccess ? (
               <>
-                <CheckCircle2 size={14} />
+                <CheckCircle2 size={15} aria-hidden="true" />
                 <span>Schedule Conflicts Cleared!</span>
               </>
             ) : isApplying ? (
-              <span>Applying Schedule Updates...</span>
+              <span>Applying Schedule Updates…</span>
             ) : (
               <>
-                <Sparkles size={14} />
-                <span>Apply & Auto-Resolve All Conflicts</span>
+                <Sparkles size={15} aria-hidden="true" />
+                <span>Apply &amp; Auto-Resolve All Conflicts</span>
               </>
             )}
           </button>

@@ -2058,7 +2058,7 @@ export function FreeLLMAssistant({
           background: 'var(--sage-surface)',
           border: '2px solid var(--action-primary)',
           boxShadow: isDragging
-            ? '0 16px 36px rgba(24, 32, 25, 0.22), 0 0 0 4px var(--action-primary-glow)'
+            ? 'var(--shadow-lg), 0 0 0 4px var(--action-primary-glow)'
             : wakeWordEnabled && !isMicMuted
             ? '0 0 0 4px var(--sage-glow), var(--shadow-spatial)'
             : 'var(--shadow-spatial)',
@@ -2066,7 +2066,7 @@ export function FreeLLMAssistant({
           touchAction: 'none',
           userSelect: 'none',
           WebkitUserSelect: 'none',
-          transition: isDragging ? 'none' : 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
+        transition: isDragging ? 'none' : 'transform var(--dur-panel) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
           transform: isDragging ? 'scale(1.14)' : undefined,
         }}
         onMouseEnter={e => {
@@ -2095,7 +2095,7 @@ export function FreeLLMAssistant({
               width: 14,
               height: 14,
               color: 'var(--action-primary)',
-              animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              animation: 'ui-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
             }}
           />
           {/* Live Online Dot */}
@@ -2127,7 +2127,7 @@ export function FreeLLMAssistant({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                animation: 'pulse 1.8s infinite',
+                animation: 'ui-pulse 1.8s infinite',
               }}
             >
               <Mic style={{ width: 10, height: 10, color: 'var(--action-ink)' }} />
@@ -2156,6 +2156,7 @@ export function FreeLLMAssistant({
     <div
       role="dialog"
       aria-label="FreeLLM Multimodal Assistant Window"
+      className="freellm-window ui-page-enter"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -2165,7 +2166,7 @@ export function FreeLLMAssistant({
         right: isPhone || isMax ? 0 : 20,
         bottom: isPhone || isMax ? 0 : 20,
         width: isPhone || isMax ? '100vw' : isSidebarOpen ? 'min(760px, calc(100vw - 32px))' : 'min(500px, calc(100vw - 32px))',
-        height: miniAppMode ? 'var(--tg-viewport-height, 100dvh)' : isPhone || isMax ? '100vh' : 'min(730px, calc(100vh - 40px))',
+        height: miniAppMode ? 'var(--tg-viewport-height, 100dvh)' : isPhone || isMax ? '100dvh' : 'min(730px, calc(100dvh - 40px))',
         zIndex: 85,
         display: 'flex',
         flexDirection: 'column',
@@ -2176,7 +2177,7 @@ export function FreeLLMAssistant({
         overflow: 'hidden',
         color: 'var(--text-primary)',
         fontFamily: 'var(--font-system)',
-        transition: 'width 0.2s cubic-bezier(0.16, 1, 0.3, 1), height 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+        transition: 'transform var(--dur-panel) var(--ease-out), opacity var(--dur-panel) var(--ease-out)',
       }}
     >
       {/* ── Hidden File Picker ── */}
@@ -2223,7 +2224,7 @@ export function FreeLLMAssistant({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              transition: 'all 0.15s ease',
+              transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
             }}
           >
             <Menu style={{ width: 16, height: 16 }} />
@@ -2310,7 +2311,7 @@ export function FreeLLMAssistant({
               gap: 4,
               fontSize: 11,
               fontWeight: 600,
-              transition: 'all 0.15s ease',
+              transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
             }}
           >
             <Headphones style={{ width: 14, height: 14 }} />
@@ -2341,7 +2342,7 @@ export function FreeLLMAssistant({
               gap: 4,
               fontSize: 11,
               fontWeight: 600,
-              transition: 'all 0.15s ease',
+              transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
             }}
           >
             <Volume2 style={{ width: 14, height: 14 }} />
@@ -2377,7 +2378,7 @@ export function FreeLLMAssistant({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              transition: 'all 0.15s ease',
+              transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
             }}
           >
             <Settings style={{ width: 14, height: 14 }} />
@@ -2494,7 +2495,7 @@ export function FreeLLMAssistant({
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease',
+                  transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
                 }}
               >
                 <Plus style={{ width: 14, height: 14 }} />
@@ -2545,7 +2546,6 @@ export function FreeLLMAssistant({
                   border: '1px solid var(--sage-border)',
                   color: 'var(--text-primary)',
                   fontSize: 11,
-                  outline: 'none',
                   boxSizing: 'border-box',
                 }}
               />
@@ -2607,7 +2607,6 @@ export function FreeLLMAssistant({
                             padding: '3px 6px',
                             color: 'var(--text-primary)',
                             fontSize: 11,
-                            outline: 'none',
                           }}
                         />
                         <button
@@ -2645,7 +2644,7 @@ export function FreeLLMAssistant({
                         border: isActive
                           ? '1px solid var(--sage-border-strong)'
                           : '1px solid transparent',
-                        transition: 'all 0.15s ease',
+                        transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
                       }}
                       onMouseEnter={e => {
                         if (!isActive) {
@@ -2848,7 +2847,6 @@ export function FreeLLMAssistant({
                           borderRadius: 6,
                           padding: '6px 8px',
                           fontSize: 11.5,
-                          outline: 'none',
                         }}
                       />
                     </div>
@@ -2885,7 +2883,6 @@ export function FreeLLMAssistant({
                           borderRadius: 6,
                           padding: '6px 8px',
                           fontSize: 11.5,
-                          outline: 'none',
                         }}
                       />
                     </div>
@@ -2970,7 +2967,6 @@ export function FreeLLMAssistant({
                           borderRadius: 6,
                           padding: '6px 8px',
                           fontSize: 11.5,
-                          outline: 'none',
                         }}
                       >
                         <option value="elevenlabs">ElevenLabs Neural (Free Tier: 10k chars/mo)</option>
@@ -2995,7 +2991,6 @@ export function FreeLLMAssistant({
                           borderRadius: 6,
                           padding: '6px 8px',
                           fontSize: 11.5,
-                          outline: 'none',
                         }}
                       >
                         {(() => {
@@ -3036,7 +3031,6 @@ export function FreeLLMAssistant({
                               borderRadius: 6,
                               padding: '4px 8px',
                               fontSize: 10.5,
-                              outline: 'none',
                               fontFamily: 'monospace',
                             }}
                           />
@@ -3084,7 +3078,6 @@ export function FreeLLMAssistant({
                           borderRadius: 6,
                           padding: '4px 6px',
                           fontSize: 11,
-                          outline: 'none',
                         }}
                       >
                         <option value={0.8}>0.8x (Slower)</option>
@@ -3158,7 +3151,7 @@ export function FreeLLMAssistant({
                         >
                           {speechState.status === 'loading' && speechState.messageId === 'voice-settings-test' ? (
                             <>
-                              <LoaderCircle size={12} style={{ animation: 'sams-action-spin .8s linear infinite' }} />
+                              <LoaderCircle size={12} className="ui-spin" />
                               <span>Synthesizing...</span>
                             </>
                           ) : (
@@ -3417,7 +3410,6 @@ export function FreeLLMAssistant({
                           borderRadius: 6,
                           padding: '5px 8px',
                           fontSize: 11,
-                          outline: 'none',
                         }}
                       />
                       <button
@@ -3595,7 +3587,6 @@ export function FreeLLMAssistant({
                     borderRadius: 6,
                     padding: '2px 6px',
                     fontSize: 11,
-                    outline: 'none',
                   }}
                 />
                 <button
@@ -3648,7 +3639,6 @@ export function FreeLLMAssistant({
                 fontSize: 12,
                 borderRadius: 8,
                 padding: '3px 8px',
-                outline: 'none',
                 cursor: 'pointer',
                 maxWidth: isPhone ? '160px' : '260px',
               }}
@@ -3852,7 +3842,7 @@ export function FreeLLMAssistant({
                 height: 7,
                 borderRadius: '50%',
                 background: 'var(--action-primary)',
-                animation: 'pulse 1.8s infinite',
+                animation: 'ui-pulse 1.8s infinite',
               }}
             />
             <span style={{ fontWeight: 600, color: 'var(--sage-text)', flexShrink: 0 }}>
@@ -3937,8 +3927,8 @@ export function FreeLLMAssistant({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              animation: isMicMuted ? 'none' : 'pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-              transition: 'all 0.3s ease',
+              animation: isMicMuted ? 'none' : 'ui-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+              transition: 'transform var(--dur-panel) var(--ease-out), opacity var(--dur-panel) var(--ease-out)',
             }}
           >
             <Radio style={{ width: 30, height: 30, color: 'var(--action-ink)' }} />
@@ -4368,7 +4358,7 @@ export function FreeLLMAssistant({
                         padding: '2px 4px',
                       }}
                     >
-                      <LoaderCircle style={{ width: 12, height: 12, animation: 'sams-action-spin .8s linear infinite' }} />
+                      <LoaderCircle style={{ width: 12, height: 12 }} className="ui-spin" />
                       <span>Synthesizing voice...</span>
                     </span>
                   ) : speechState.messageId === msg.id && (speechState.status === 'playing' || speechState.status === 'paused') ? (
@@ -4648,7 +4638,7 @@ export function FreeLLMAssistant({
                     color: 'var(--sage-text)',
                     cursor: 'pointer',
                     textAlign: 'left',
-                    transition: 'all 0.15s ease',
+                    transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
                   }}
                   onMouseEnter={e => {
                     e.currentTarget.style.background = 'var(--action-primary-soft)';
@@ -4688,9 +4678,9 @@ export function FreeLLMAssistant({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: '#ffffff' }} />
-              <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: '#d4d4d8', animationDelay: '0.2s' }} />
-              <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: '#a1a1aa', animationDelay: '0.4s' }} />
+              <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} />
+              <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-secondary)', animationDelay: '0.2s' }} />
+              <span className="typing-dot" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-muted)', animationDelay: '0.4s' }} />
             </div>
             <span style={{ fontStyle: 'normal', color: 'var(--text-secondary)', fontWeight: 500 }}>
               {activityLabel || 'Thinking...'}
@@ -4704,26 +4694,20 @@ export function FreeLLMAssistant({
       {/* ── Lightbox Image Zoom Modal ── */}
       {zoomedImage && (
         <div
+          className="v-modal-backdrop"
           onClick={() => setZoomedImage(null)}
           style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(24, 32, 25, 0.42)',
             zIndex: 100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
           }}
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="sage-media-frame"
+            className="v-modal-dialog sage-media-frame"
             style={{
               position: 'relative',
               maxWidth: '90vw',
-              maxHeight: '90vh',
-              borderRadius: 16,
+              maxHeight: 'calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom))',
+              borderRadius: 'var(--radius-lg)',
               overflow: 'hidden',
               boxShadow: 'var(--shadow-spatial)',
             }}
@@ -4733,22 +4717,22 @@ export function FreeLLMAssistant({
               alt={zoomedImage.prompt}
               style={{
                 width: '100%',
-                maxHeight: '85vh',
+                maxHeight: 'calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom))',
                 objectFit: 'contain',
                 display: 'block',
               }}
             />
             <button
               onClick={() => setZoomedImage(null)}
+              className="v-circle-btn"
+              aria-label="Close image preview"
               style={{
                 position: 'absolute',
-                top: 12,
-                right: 12,
+                top: 'var(--space-3)',
+                right: 'var(--space-3)',
                 background: 'var(--action-primary)',
                 border: '1px solid var(--action-primary)',
                 borderRadius: '50%',
-                width: 32,
-                height: 32,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -4930,7 +4914,8 @@ export function FreeLLMAssistant({
       {/* ── Input Bar ── */}
       <footer
         style={{
-          padding: '10px 14px',
+          padding: 'var(--space-3) var(--space-4)',
+          paddingBottom: 'calc(var(--space-3) + var(--safe-bottom))',
           background: 'var(--surface-elevated)',
           borderTop: '1px solid var(--surface-border)',
           display: 'flex',
@@ -4943,9 +4928,8 @@ export function FreeLLMAssistant({
           onClick={() => fileInputRef.current?.click()}
           aria-label="Attach file or image"
           title="Attach photos, PDFs, docs, audio, or code"
+          className="g-icon-btn"
           style={{
-            width: 36,
-            height: 36,
             borderRadius: 10,
             background: 'var(--surface)',
             border: '1px solid var(--surface-border)',
@@ -4966,9 +4950,8 @@ export function FreeLLMAssistant({
           onClick={() => setIsCameraOpen(true)}
           aria-label="Use Camera"
           title="Take photo with camera"
+          className="g-icon-btn"
           style={{
-            width: 36,
-            height: 36,
             borderRadius: 10,
             background: 'var(--surface)',
             border: '1px solid var(--surface-border)',
@@ -5003,7 +4986,7 @@ export function FreeLLMAssistant({
           style={{
             flex: 1,
             maxHeight: 120,
-            minHeight: 36,
+            minHeight: 'var(--tap-min)',
             padding: '8px 12px',
             borderRadius: 10,
             background: 'var(--surface)',
@@ -5012,7 +4995,6 @@ export function FreeLLMAssistant({
               : '1px solid var(--surface-border)',
             color: 'var(--text-primary)',
             fontSize: 13,
-            outline: 'none',
             resize: 'none',
             lineHeight: 1.4,
             fontFamily: 'inherit',
@@ -5024,9 +5006,8 @@ export function FreeLLMAssistant({
           onClick={toggleDictation}
           aria-label={isDictating ? 'Stop microphone dictation' : 'Start microphone dictation'}
           title={isDictating ? 'Stop Recording' : 'Dictate with Voice'}
+          className="g-icon-btn"
           style={{
-            width: 36,
-            height: 36,
             borderRadius: 10,
             background: isDictating
               ? 'var(--action-primary)'
@@ -5038,7 +5019,7 @@ export function FreeLLMAssistant({
             justifyContent: 'center',
             cursor: 'pointer',
             flexShrink: 0,
-            animation: isDictating ? 'pulse 1.2s infinite' : 'none',
+            animation: isDictating ? 'ui-pulse 1.2s infinite' : 'none',
           }}
         >
           <Mic style={{ width: 16, height: 16 }} />
@@ -5049,9 +5030,8 @@ export function FreeLLMAssistant({
           onClick={() => isLoading ? activeRequestRef.current?.abort() : handleSendMessage()}
           disabled={!isLoading && !input.trim() && attachments.length === 0}
           aria-label={isLoading ? 'Stop response' : 'Send message'}
+          className="g-icon-btn"
           style={{
-            width: 36,
-            height: 36,
             borderRadius: 10,
             background:
               (input.trim() || attachments.length > 0) && !isLoading
@@ -5063,7 +5043,7 @@ export function FreeLLMAssistant({
             alignItems: 'center',
             justifyContent: 'center',
             cursor: (input.trim() || attachments.length > 0) && !isLoading ? 'pointer' : 'default',
-            transition: 'all 0.15s ease',
+            transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
             flexShrink: 0,
             boxShadow:
               (input.trim() || attachments.length > 0) && !isLoading

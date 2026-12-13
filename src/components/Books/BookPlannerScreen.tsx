@@ -90,16 +90,7 @@ function SendNowButton({
       className={`v-pill-btn ${isDelivered ? 'v-pill-btn-success' : 'v-pill-btn-accent'}`}
       disabled={sending}
       onClick={onSend}
-      style={{
-        padding: '7px 14px',
-        minHeight: 34,
-        fontSize: 12,
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 6,
-        fontWeight: 600,
-        cursor: sending ? 'wait' : 'pointer',
-      }}
+      style={{ cursor: sending ? 'wait' : 'pointer' }}
       title={
         isDelivered
           ? 'Section already delivered to Telegram. Click to send again.'
@@ -108,17 +99,17 @@ function SendNowButton({
     >
       {sending ? (
         <>
-          <LoaderCircle size={14} style={{ animation: 'sams-action-spin .8s linear infinite' }} />
+          <LoaderCircle size={15} className="ui-spin" aria-hidden="true" />
           <span>Sending to Telegram…</span>
         </>
       ) : isDelivered ? (
         <>
-          <CheckCircle2 size={14} />
+          <CheckCircle2 size={15} aria-hidden="true" />
           <span>Sent to Telegram · Resend</span>
         </>
       ) : (
         <>
-          <Send size={14} />
+          <Send size={15} aria-hidden="true" />
           <span>Send Now</span>
         </>
       )}
@@ -252,7 +243,6 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
         return;
       }
 
-      // Ensure pending offline deletes & progress edits run BEFORE fetching server books
       await syncEngine.processPendingSyncOps();
 
       const response = await apiFetch('/api/books');
@@ -301,7 +291,6 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
         setCollapsedBooks(new Set(loadedBooks.filter(book => book.id !== initialBookId).map(book => book.id)));
         initializedCollapsedBooksRef.current = true;
       }
-      // Fetch assignments for all loaded books so schedules resolve immediately and stay separated
       for (const b of loadedBooks) {
         void apiFetch(`/api/books/${encodeURIComponent(b.id)}/assignments`)
           .then(res => res.json())
@@ -338,6 +327,7 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
       }
     };
   }, [refresh, loadCachedBooks]);
+
   useEffect(() => {
     if (!initialBookId) return;
     setCollapsedBooks(current => {
@@ -346,12 +336,14 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
       return next;
     });
   }, [initialBookId]);
+
   const automationPending = books.some(book => book.autoPublish !== false && (book.automationStatus === 'queued' || book.automationStatus === 'processing' || (!book.automationStatus && book.extractionStatus !== 'completed')));
   useEffect(() => {
     if (!automationPending) return;
     const timer = window.setInterval(() => { void refresh(); }, 5000);
     return () => window.clearInterval(timer);
   }, [automationPending, refresh]);
+
   useEffect(() => {
     if (!processingId) return;
     const timer = window.setInterval(() => { void refresh(); }, 2000);
@@ -850,8 +842,6 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
     const deletedAt = Date.now();
 
     try {
-      // Persist deletion tombstone & queued delete operation locally BEFORE network request
-      // so the deleted book never reappears across offline reload or transient failures.
       await db.transaction('rw', [db.books, db.bookTombstones], async () => {
         await db.bookTombstones.put({ id: book.id, userId: book.userId, deletedAt });
         await db.books.delete(book.id);
@@ -877,7 +867,6 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
         return;
       }
 
-      // Server returned non-404 error: keep queued op + local tombstone and retry automatically
       syncEngine.notifyLocalMutation();
       showNotice(`Removed “${book.title}” from your library; completing server deletion automatically.`);
     } catch {
@@ -889,37 +878,69 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
   }
 
   return (
-    <section data-reveal-container="true" style={{ display: 'grid', gap: 18 }}>
-      <header data-scroll-reveal="true" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <BookOpen size={24} color="var(--accent-color)" />
+    <section data-reveal-container="true" style={{ display: 'grid', gap: 'var(--space-6)', paddingBottom: 'var(--safe-bottom)' }}>
+      <header data-scroll-reveal="true" style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+        <BookOpen size={24} color="var(--accent)" aria-hidden="true" />
         <div>
-          <h2 style={{ margin: 0 }}>Book Reading Planner</h2>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: 13 }}>Upload a book once; Moon prepares its daily Telegram lessons at your chosen time.</p>
+          <h2 style={{ margin: 0, fontSize: 'var(--text-xl)', lineHeight: 'var(--leading-tight)' }}>Book Reading Planner</h2>
+          <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
+            Upload a book once; Moon prepares its daily Telegram lessons at your chosen time.
+          </p>
         </div>
       </header>
 
       {/* Persistent visible feedback banners */}
       {notice && (
-        <div className="v-card sage-section-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <span style={{ color: 'var(--text-primary)', fontSize: 13 }}>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} className="v-circle-btn" style={{ width: 28, height: 28, minHeight: 28 }} aria-label="Dismiss message"><X size={13} /></button>
+        <div
+          role="status"
+          className="v-card"
+          style={{
+            padding: 'var(--space-3) var(--space-4)',
+            background: 'var(--success-muted)',
+            borderColor: 'var(--success-border)',
+            color: 'var(--success)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--space-3)',
+          }}
+        >
+          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 500 }}>{notice}</span>
+          <button type="button" onClick={() => setNotice('')} className="v-circle-btn" aria-label="Dismiss message">
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
       {error && (
-        <div className="v-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderColor: 'var(--action-primary-border)', background: 'var(--action-primary-soft)' }}>
-          <span style={{ color: 'var(--action-primary-text)', fontSize: 13, fontWeight: 600 }}>{error}</span>
-          <button type="button" onClick={() => setError('')} className="v-circle-btn" style={{ width: 28, height: 28, minHeight: 28 }} aria-label="Dismiss error"><X size={13} /></button>
+        <div
+          role="alert"
+          className="v-card"
+          style={{
+            padding: 'var(--space-3) var(--space-4)',
+            borderColor: 'var(--danger-border)',
+            background: 'var(--danger-muted)',
+            color: 'var(--danger)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--space-3)',
+          }}
+        >
+          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>{error}</span>
+          <button type="button" onClick={() => setError('')} className="v-circle-btn" aria-label="Dismiss error">
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 
-      <div className="v-card sage-section-card" style={{ padding: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <TriangleAlert size={19} color="var(--sage-text)" style={{ flexShrink: 0, marginTop: 2 }} />
-        <div style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+      <div className="v-card" style={{ padding: 'var(--space-4)', background: 'var(--surface-2)', display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-start' }}>
+        <TriangleAlert size={19} color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+        <div style={{ fontSize: 'var(--text-sm)', lineHeight: 'var(--leading-body)', color: 'var(--text-secondary)' }}>
           <strong style={{ color: 'var(--text-primary)' }}>Daily Telegram lessons run automatically.</strong> Each post includes the original reading, a summary, concepts, definitions, an illustrative example, revision questions, and a page image. Scanned or uncertain right-to-left pages pause for a quick visual review before publishing.
         </div>
       </div>
 
-      {/* Live Countdown Timer & Alarm for Next Scheduled Book Delivery */}
+      {/* Live Countdown Timer & Alarm */}
       <LiveBookDeliveryCountdown
         books={books}
         assignmentsByBook={assignmentsByBook}
@@ -971,716 +992,858 @@ export function BookPlannerScreen({ initialBookId, initialAssignmentId }: BookPl
           hidden={!isAddBookExpanded}
           onSubmit={handleUpload}
         >
-        <label className={styles.bookField}>
-          <span>Book file (PDF, EPUB, DOCX, TXT, MD, HTML · up to 100 MB)</span>
-          <input
-            name="pdf"
-            type="file"
-            accept={BOOK_UPLOAD_ACCEPT}
-            required
-            className={`${styles.bookInput} ${styles.bookFileInput}`}
-            onChange={event => {
-              const chosen = event.currentTarget.files?.[0];
-              if (!chosen) {
-                setSelectedBookFile(null);
-                return;
-              }
-              setSelectedBookFile({ name: chosen.name, size: chosen.size });
-              const formEl = event.currentTarget.form;
-              const titleInput = formEl?.elements.namedItem('title') as HTMLInputElement | null;
-              if (titleInput && !titleInput.value.trim()) {
-                titleInput.value = chosen.name.replace(/\.[^.]+$/, '').replace(/\s+/g, ' ').trim().slice(0, 240);
-              }
-            }}
-          />
-          {selectedBookFile && (
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              Selected: {selectedBookFile.name} ({(selectedBookFile.size / (1024 * 1024)).toFixed(1)} MB)
-              {selectedBookFile.size > 3 * 1024 * 1024 ? ' · uses automatic chunked upload' : ''}
-            </span>
-          )}
-        </label>
-        <div className={styles.formGridTwo}>
           <label className={styles.bookField}>
-            <span>Title</span>
-            <input name="title" required maxLength={240} className={styles.bookInput} />
-          </label>
-          <label className={styles.bookField}>
-            <span>Author</span>
-            <input name="author" maxLength={240} placeholder="Author or publisher (optional)" className={styles.bookInput} />
-          </label>
-        </div>
-        <label className={styles.bookField}>
-          <span>Optional metadata</span>
-          <input name="metadata" maxLength={2000} placeholder="Edition, ISBN, notes" className={styles.bookInput} />
-        </label>
-        <div className={styles.formGridMetrics}>
-          <label className={styles.bookField}>
-            <span>Starting PDF page</span>
+            <span>Book file (PDF, EPUB, DOCX, TXT, MD, HTML · up to 100 MB)</span>
             <input
-              name="startPage"
-              type="number"
-              min={1}
-              value={startPage}
-              onChange={event => {
-                const next = Math.max(1, Number(event.target.value) || 1);
-                setStartPage(next);
-                if (endPage < next) setEndPage(next);
-                if (currentPage < next) setCurrentPage(next);
-              }}
+              name="pdf"
+              type="file"
+              accept={BOOK_UPLOAD_ACCEPT}
               required
-              className={styles.bookInput}
-            />
-          </label>
-          <label className={styles.bookField}>
-            <span>Ending PDF page</span>
-            <input
-              name="endPage"
-              type="number"
-              min={startPage}
-              value={endPage}
+              className={`${styles.bookInput} ${styles.bookFileInput}`}
               onChange={event => {
-                const next = Math.max(startPage, Number(event.target.value) || startPage);
-                setEndPage(next);
-                if (currentPage > next) setCurrentPage(next);
+                const chosen = event.currentTarget.files?.[0];
+                if (!chosen) {
+                  setSelectedBookFile(null);
+                  return;
+                }
+                setSelectedBookFile({ name: chosen.name, size: chosen.size });
+                const formEl = event.currentTarget.form;
+                const titleInput = formEl?.elements.namedItem('title') as HTMLInputElement | null;
+                if (titleInput && !titleInput.value.trim()) {
+                  titleInput.value = chosen.name.replace(/\.[^.]+$/, '').replace(/\s+/g, ' ').trim().slice(0, 240);
+                }
               }}
-              required
-              className={styles.bookInput}
             />
-          </label>
-          <label className={styles.bookField}>
-            <span>Reading days</span>
-            <input name="durationDays" type="number" min={1} max={1095} defaultValue={30} required className={styles.bookInput} />
-          </label>
-          <label className={styles.bookField}>
-            <span>Plan start date</span>
-            <input name="startDate" type="date" defaultValue={new Date().toLocaleDateString('en-CA')} required className={styles.bookInput} />
-          </label>
-          <label className={styles.bookField}>
-            <span>Study minutes per day</span>
-            <input name="studyMinutes" type="number" min={5} max={1440} defaultValue={60} required className={styles.bookInput} />
-          </label>
-        </div>
-        <div className={styles.formGridThree}>
-          <label className={styles.bookField}>
-            <span>Daily posting time</span>
-            <input name="postingTime" type="time" value={addPostingTime} onChange={e => setAddPostingTime(e.target.value)} required className={styles.bookInput} />
-          </label>
-          <label className={styles.bookField}>
-            <span>Timezone</span>
-            <input name="timezone" value={addTimezone} onChange={e => setAddTimezone(e.target.value)} required className={styles.bookInput} />
-          </label>
-          <label className={styles.bookField}>
-            <span>Current PDF page</span>
-            <input
-              name="currentPage"
-              type="number"
-              min={startPage}
-              max={endPage}
-              value={currentPage}
-              onChange={event => {
-                const next = Math.max(startPage, Math.min(endPage, Number(event.target.value) || startPage));
-                setCurrentPage(next);
-              }}
-              required
-              className={styles.bookInput}
-            />
-          </label>
-        </div>
-        {(() => {
-          const preview = describeScheduleRemaining(addPostingTime, null, addTimezone);
-          return (
-            <div className={styles.schedulePreview}>
-              <Clock3 size={14} className={styles.schedulePreviewIcon} />
-              <span className={styles.schedulePreviewText}>
-                <strong>Next delivery estimate:</strong> {preview.remainingText} (at {addPostingTime} in {addTimezone})
+            {selectedBookFile && (
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                Selected: {selectedBookFile.name} ({(selectedBookFile.size / (1024 * 1024)).toFixed(1)} MB)
+                {selectedBookFile.size > 3 * 1024 * 1024 ? ' · uses automatic chunked upload' : ''}
               </span>
-            </div>
-          );
-        })()}
-        <div className={styles.formActions}>
-          <button
-            className={`v-pill-btn v-pill-btn-primary ${styles.submitBookButton}`}
-            type="submit"
-            disabled={isUploading}
-            style={{ cursor: isUploading ? 'wait' : 'pointer' }}
-          >
-            <FileUp size={17} /> {isUploading ? (uploadProgressLabel || 'Saving PDF…') : 'Queue daily Telegram delivery'}
-          </button>
-        </div>
+            )}
+          </label>
+          <div className={styles.formGridTwo}>
+            <label className={styles.bookField}>
+              <span>Title</span>
+              <input name="title" required maxLength={240} className={styles.bookInput} />
+            </label>
+            <label className={styles.bookField}>
+              <span>Author</span>
+              <input name="author" maxLength={240} placeholder="Author or publisher (optional)" className={styles.bookInput} />
+            </label>
+          </div>
+          <label className={styles.bookField}>
+            <span>Optional metadata</span>
+            <input name="metadata" maxLength={2000} placeholder="Edition, ISBN, notes" className={styles.bookInput} />
+          </label>
+          <div className={styles.formGridMetrics}>
+            <label className={styles.bookField}>
+              <span>Starting PDF page</span>
+              <input
+                name="startPage"
+                type="number"
+                min={1}
+                value={startPage}
+                onChange={event => {
+                  const next = Math.max(1, Number(event.target.value) || 1);
+                  setStartPage(next);
+                  if (endPage < next) setEndPage(next);
+                  if (currentPage < next) setCurrentPage(next);
+                }}
+                required
+                className={styles.bookInput}
+              />
+            </label>
+            <label className={styles.bookField}>
+              <span>Ending PDF page</span>
+              <input
+                name="endPage"
+                type="number"
+                min={startPage}
+                value={endPage}
+                onChange={event => {
+                  const next = Math.max(startPage, Number(event.target.value) || startPage);
+                  setEndPage(next);
+                  if (currentPage > next) setCurrentPage(next);
+                }}
+                required
+                className={styles.bookInput}
+              />
+            </label>
+            <label className={styles.bookField}>
+              <span>Reading days</span>
+              <input name="durationDays" type="number" min={1} max={1095} defaultValue={30} required className={styles.bookInput} />
+            </label>
+            <label className={styles.bookField}>
+              <span>Plan start date</span>
+              <input name="startDate" type="date" defaultValue={new Date().toLocaleDateString('en-CA')} required className={styles.bookInput} />
+            </label>
+            <label className={styles.bookField}>
+              <span>Study minutes per day</span>
+              <input name="studyMinutes" type="number" min={5} max={1440} defaultValue={60} required className={styles.bookInput} />
+            </label>
+          </div>
+          <div className={styles.formGridThree}>
+            <label className={styles.bookField}>
+              <span>Daily posting time</span>
+              <input name="postingTime" type="time" value={addPostingTime} onChange={e => setAddPostingTime(e.target.value)} required className={styles.bookInput} />
+            </label>
+            <label className={styles.bookField}>
+              <span>Timezone</span>
+              <input name="timezone" value={addTimezone} onChange={e => setAddTimezone(e.target.value)} required className={styles.bookInput} />
+            </label>
+            <label className={styles.bookField}>
+              <span>Current PDF page</span>
+              <input
+                name="currentPage"
+                type="number"
+                min={startPage}
+                max={endPage}
+                value={currentPage}
+                onChange={event => {
+                  const next = Math.max(startPage, Math.min(endPage, Number(event.target.value) || startPage));
+                  setCurrentPage(next);
+                }}
+                required
+                className={styles.bookInput}
+              />
+            </label>
+          </div>
+          {(() => {
+            const preview = describeScheduleRemaining(addPostingTime, null, addTimezone);
+            return (
+              <div className={styles.schedulePreview}>
+                <Clock3 size={15} className={styles.schedulePreviewIcon} aria-hidden="true" />
+                <span className={styles.schedulePreviewText}>
+                  <strong>Next delivery estimate:</strong> {preview.remainingText} (at {addPostingTime} in {addTimezone})
+                </span>
+              </div>
+            );
+          })()}
+          <div className={styles.formActions}>
+            <button
+              className={`v-pill-btn v-pill-btn-primary ${styles.submitBookButton}`}
+              type="submit"
+              disabled={isUploading}
+              style={{ cursor: isUploading ? 'wait' : 'pointer' }}
+            >
+              <FileUp size={17} aria-hidden="true" /> {isUploading ? (uploadProgressLabel || 'Saving PDF…') : 'Queue daily Telegram delivery'}
+            </button>
+          </div>
         </form>
       </section>
 
-      <div className="v-card" data-reveal-container="true" style={{ padding: 18, display: 'grid', gap: 14 }}>
-        <h3 data-scroll-reveal="true" style={{ margin: 0 }}>Saved books</h3>
-        {loading ? <p style={{ color: 'var(--text-muted)' }}>Loading…</p> : books.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No books saved yet.</p> : books.map(book => (
-          <article key={book.id} data-scroll-reveal="true" style={{ padding: 16, borderRadius: 16, border: '1px solid var(--sage-border)', background: 'var(--surface)', display: 'grid', gap: 14, marginBottom: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-              <div className={styles.savedBookTitle}>
-                <span className={styles.savedBookIcon} aria-hidden="true"><BookOpen size={19} /></span>
-                <span className={styles.savedBookText}>
-                  <strong>{book.title}</strong>
-                  <span>{book.author}</span>
-                </span>
-              </div>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{book.automationStatus === 'processing' ? 'Preparing daily posts…' : book.automationStatus === 'failed' ? 'Automation needs attention' : book.automationStatus === 'ready' ? 'Daily Telegram posts active' : 'Daily Telegram posts queued'}</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="v-pill-btn v-pill-btn-accent"
-                onClick={() => void openBookAnalytics(book)}
-                style={{
-                  padding: '7px 12px',
-                  display: 'inline-flex',
-                  gap: 6,
-                  alignItems: 'center',
-                  minHeight: 34,
-                  fontSize: 12,
-                  fontWeight: 600,
-                }}
-              >
-                <BarChart3 size={15} />
-                <span>BA (Book Analytics)</span>
-              </button>
-              <button
-                type="button"
-                className={`v-pill-btn ${styles.bookDisclosure}`}
-                aria-expanded={!collapsedBooks.has(book.id)}
-                aria-label={`${collapsedBooks.has(book.id) ? 'Expand' : 'Collapse'} ${book.title}`}
-                onClick={() => setCollapsedBooks(current => { const next = new Set(current); if (next.has(book.id)) next.delete(book.id); else next.add(book.id); return next; })}
-              >
-                {collapsedBooks.has(book.id) ? <Plus size={16} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}
-              </button>
-              <button type="button" className="v-pill-btn" disabled={deletingBookId === book.id} onClick={() => void removeBook(book)} style={{ padding: '7px 12px', display: 'inline-flex', gap: 6, alignItems: 'center', color: 'var(--text-secondary)', cursor: deletingBookId === book.id ? 'wait' : 'pointer' }}>
-                <Trash2 size={14} /> {deletingBookId === book.id ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-
-            {/* Current Reading Status Card */}
-            {!collapsedBooks.has(book.id) && (() => {
-              const bookAssignments = assignmentsByBook[book.id] || [];
-              const totalSelected = Math.max(1, book.endPage - book.startPage + 1);
-              const pagesRead = Math.max(0, Math.min(totalSelected, (book.currentPage || book.startPage) - book.startPage));
-              const progressPct = Math.min(100, Math.round((pagesRead / totalSelected) * 100));
-              const remainingPages = Math.max(0, book.endPage - (book.currentPage - 1));
-              const nextPending = bookAssignments
-                .filter(a => a.status !== 'completed' && a.status !== 'superseded')
-                .sort((a, b) => a.startPdfPage - b.startPdfPage)[0];
-
-              return (
-                <div
-                  className="sage-section-card"
-                  style={{
-                    padding: 12,
-                    display: 'grid',
-                    gap: 8,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: 12 }}>
-                    <div>
-                      <strong style={{ color: 'var(--text-primary)' }}>Reading Position: Page {book.currentPage}</strong>
-                      <span style={{ color: 'var(--text-muted)' }}> (pp. {book.startPage}–{book.endPage})</span>
-                    </div>
-                    <div style={{ color: 'var(--text-secondary)' }}>
-                      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{pagesRead} pages sent</span>
-                      {' · '}
-                      <span>{remainingPages} pages remaining</span>
-                      {' · '}
-                      <span style={{ color: 'var(--sage-text)', fontWeight: 700 }}>{progressPct}%</span>
-                    </div>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="v-budget-bar" style={{ height: 6 }}>
-                    <div
-                      className="v-budget-bar-fill"
-                      style={{
-                        width: `${progressPct}%`,
-                      }}
-                    />
-                  </div>
-
-                  {/* Next Pending Section Bar */}
-                  {nextPending ? (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
-                      <div style={{ fontSize: 12 }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Current Pending: </span>
-                        <strong style={{ color: 'var(--text-primary)' }}>
-                          Day {nextPending.dayNumber}{nextPending.sectionNumber ? ` · Part ${nextPending.sectionNumber}` : ''}
-                        </strong>
-                        <span style={{ color: 'var(--text-primary)' }}> (pp. {nextPending.startPdfPage}–{nextPending.endPdfPage})</span>
-                        <span style={{ color: 'var(--text-muted)' }}> · Scheduled: {nextPending.scheduledDate} {nextPending.postingTime || book.postingTime}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span
-                          className="v-status-badge"
-                          style={{
-                            fontSize: 10,
-                            padding: '2px 7px',
-                            borderRadius: 6,
-                          }}
-                          title={nextPending.lastDeliveryError || undefined}
-                        >
-                          {nextPending.deliveryState === 'sending' || nextPending.deliveryStatus === 'sending'
-                            ? 'Sending…'
-                            : nextPending.deliveryState === 'generating'
-                              ? 'Generating…'
-                              : nextPending.deliveryState === 'failed' || nextPending.deliveryStatus === 'failed'
-                                ? nextPending.deliveryUncertain
-                                  ? 'Uncertain — Check Telegram'
-                                  : nextPending.nextRetryAt
-                                    ? `Failed (Retry ${Math.min(5, nextPending.retryCount || 1)}/5)`
-                                    : 'Failed'
-                                : nextPending.deliveryState === 'ready'
-                                  ? 'Ready'
-                                  : nextPending.status === 'approved'
-                                    ? 'Scheduled'
-                                    : 'Draft'}
-                        </span>
-                        <SendNowButton
-                          assignment={nextPending}
-                          sending={sendingAssignmentId === nextPending.id}
-                          onSend={() => void sendAssignmentNow(book, nextPending)}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>
-                      ✓ All scheduled sections for this book have been completed and delivered to Telegram.
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {!collapsedBooks.has(book.id) && <div className={styles.bookDetails}>
-            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', color: 'var(--text-secondary)', fontSize: 12 }}>
-              <span>Pages {book.startPage}–{book.endPage}</span><span>Current page {book.currentPage}</span><span>{book.durationDays} days · Start {book.startDate}</span><span><Clock3 size={13} style={{ verticalAlign: 'middle' }} /> {book.postingTime} · {book.timezone}</span><span><FileText size={13} style={{ verticalAlign: 'middle' }} /> Markdown document</span>
-            </div>
-            {book.extractionProgress && <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 12 }}>Progress: {book.extractionProgress.completedPages} / {book.extractionProgress.totalPages} pages</p>}
-            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.5 }}>{book.extractionMessage}</p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <button type="button" className="v-pill-btn" disabled={processingId !== null} onClick={() => void extractBook(book, { openReaderOnComplete: book.extractionStatus !== 'completed', force: true })} style={{ padding: '8px 12px', cursor: processingId !== null ? 'wait' : 'pointer' }}>{processingId === book.id ? 'Extracting Markdown…' : book.extractionStatus === 'pending' ? 'Extract Markdown' : book.extractionStatus === 'processing' ? 'Resume Extraction' : 'Re-extract Markdown'}</button>
-              {processingId === book.id && (
-                <button
-                  type="button"
-                  className="v-pill-btn"
-                  onClick={cancelExtraction}
-                  style={{
-                    padding: '8px 12px',
-                    background: 'var(--surface-elevated)',
-                    borderColor: 'var(--surface-border-bright)',
-                    color: 'var(--text-secondary)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <X size={14} /> Cancel Extraction
-                </button>
-              )}
-              {book.extractionStatus !== 'pending' && (
-                <button
-                  type="button"
-                  className="v-pill-btn v-pill-btn-primary"
-                  onClick={() => setMarkdownModal({ book })}
-                  style={{ padding: '8px 14px', display: 'inline-flex', gap: 6, alignItems: 'center', fontWeight: 600 }}
-                >
-                  <FileText size={14} /> Read Markdown
-                </button>
-              )}
-              <button type="button" className="v-pill-btn" onClick={() => void openBookAnalytics(book, 'pages')} style={{ padding: '8px 12px', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                <Eye size={14} /> View Markdown in BA
-              </button>
-              <button
-                type="button"
-                className={`v-pill-btn${schedulerBookId === book.id ? ' v-pill-btn-primary' : ''}`}
-                onClick={() => schedulerBookId === book.id ? setSchedulerBookId(null) : beginTotalScheduler(book)}
-                style={{ padding: '8px 14px', display: 'inline-flex', gap: 6, alignItems: 'center', fontWeight: 600 }}
-                aria-expanded={schedulerBookId === book.id}
-              >
-                <CalendarClock size={14} />
-                <span>{schedulerBookId === book.id ? 'Hide Total Scheduler' : 'Total Book Scheduler'}</span>
-              </button>
-            </div>
-            {schedulerBookId === book.id && schedulerDraft && (
-              <section
-                aria-label="Total Book Scheduler"
+      <div className="v-card" data-reveal-container="true" style={{ padding: 'var(--space-4)', display: 'grid', gap: 'var(--space-4)' }}>
+        <h3 data-scroll-reveal="true" style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 700 }}>Saved books</h3>
+        {loading ? (
+          <div role="status" aria-label="Loading saved books" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+            <div className="ui-skeleton" style={{ height: 88 }} />
+            <div className="ui-skeleton" style={{ height: 88 }} />
+            <div className="ui-skeleton" style={{ height: 88 }} />
+          </div>
+        ) : books.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', margin: 0 }}>
+            No books saved yet. Use <strong>Add Book</strong> above to upload your first reading.
+          </p>
+        ) : (
+          <div className="ui-stagger-list" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+            {books.map(book => (
+              <article
+                key={book.id}
+                data-scroll-reveal="true"
                 className="v-card"
                 style={{
-                  padding: 18,
-                  borderRadius: 14,
-                  background: 'var(--surface-elevated)',
-                  border: '1px solid var(--sage-border)',
+                  padding: 'var(--space-4)',
+                  background: 'var(--surface-2)',
                   display: 'grid',
-                  gap: 16,
+                  gap: 'var(--space-3)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <CalendarClock size={16} color="var(--sage-text)" />
-                    <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>
-                      Total Book Scheduler &amp; Settings
-                    </strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                  <div className={styles.savedBookTitle}>
+                    <span className={styles.savedBookIcon} aria-hidden="true"><BookOpen size={19} /></span>
+                    <span className={styles.savedBookText}>
+                      <strong>{book.title}</strong>
+                      <span>{book.author}</span>
+                    </span>
                   </div>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    Reschedules all remaining sections &amp; Telegram jobs for this book
+                  <span className="v-status-badge">
+                    {book.automationStatus === 'processing'
+                      ? 'Preparing daily posts…'
+                      : book.automationStatus === 'failed'
+                      ? 'Automation needs attention'
+                      : book.automationStatus === 'ready'
+                      ? 'Daily Telegram posts active'
+                      : 'Daily Telegram posts queued'}
                   </span>
                 </div>
 
-                <div className={styles.formGridTwo}>
-                  <label className={styles.bookField}>
-                    <span>Title</span>
-                    <input
-                      className={styles.bookInput}
-                      value={schedulerDraft.title}
-                      onChange={e => setSchedulerDraft(c => c ? { ...c, title: e.target.value } : c)}
-                    />
-                  </label>
-                  <label className={styles.bookField}>
-                    <span>Author</span>
-                    <input
-                      className={styles.bookInput}
-                      value={schedulerDraft.author}
-                      onChange={e => setSchedulerDraft(c => c ? { ...c, author: e.target.value } : c)}
-                    />
-                  </label>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <button type="button" className="v-pill-btn v-pill-btn-accent" onClick={() => void openBookAnalytics(book)}>
+                    <BarChart3 size={16} aria-hidden="true" />
+                    <span>BA (Book Analytics)</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`v-pill-btn ${styles.bookDisclosure}`}
+                    aria-expanded={!collapsedBooks.has(book.id)}
+                    aria-label={`${collapsedBooks.has(book.id) ? 'Expand' : 'Collapse'} ${book.title}`}
+                    onClick={() => setCollapsedBooks(current => { const next = new Set(current); if (next.has(book.id)) next.delete(book.id); else next.add(book.id); return next; })}
+                  >
+                    {collapsedBooks.has(book.id) ? <Plus size={16} aria-hidden="true" /> : <Minus size={16} aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
+                    className="v-pill-btn v-pill-btn-danger"
+                    disabled={deletingBookId === book.id}
+                    onClick={() => void removeBook(book)}
+                    style={{ cursor: deletingBookId === book.id ? 'wait' : 'pointer' }}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    <span>{deletingBookId === book.id ? 'Deleting…' : 'Delete'}</span>
+                  </button>
                 </div>
 
-                <label className={styles.bookField}>
-                  <span>Optional metadata</span>
-                  <input
-                    className={styles.bookInput}
-                    value={schedulerDraft.metadata}
-                    onChange={e => setSchedulerDraft(c => c ? { ...c, metadata: e.target.value } : c)}
-                  />
-                </label>
+                {/* Current Reading Status Card */}
+                {!collapsedBooks.has(book.id) && (() => {
+                  const bookAssignments = assignmentsByBook[book.id] || [];
+                  const totalSelected = Math.max(1, book.endPage - book.startPage + 1);
+                  const pagesRead = Math.max(0, Math.min(totalSelected, (book.currentPage || book.startPage) - book.startPage));
+                  const progressPct = Math.min(100, Math.round((pagesRead / totalSelected) * 100));
+                  const remainingPages = Math.max(0, book.endPage - (book.currentPage - 1));
+                  const nextPending = bookAssignments
+                    .filter(a => a.status !== 'completed' && a.status !== 'superseded')
+                    .sort((a, b) => a.startPdfPage - b.startPdfPage)[0];
 
-                <div className={styles.formGridMetrics}>
-                  <label className={styles.bookField}>
-                    <span>Plan start date</span>
-                    <input
-                      type="date"
-                      className={styles.bookInput}
-                      value={schedulerDraft.startDate}
-                      onChange={e => setSchedulerDraft(c => c ? { ...c, startDate: e.target.value } : c)}
-                    />
-                  </label>
-                  <label className={styles.bookField}>
-                    <span>Total reading days</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={1095}
-                      className={styles.bookInput}
-                      value={schedulerDraft.durationDays}
-                      onChange={e => {
-                        const next = Math.max(1, Math.min(1095, Number(e.target.value) || 1));
-                        setSchedulerDraft(c => c ? { ...c, durationDays: next, repartitionRemaining: next !== book.durationDays || c.repartitionRemaining } : c);
+                  return (
+                    <div
+                      style={{
+                        padding: 'var(--space-3) var(--space-4)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--surface)',
+                        display: 'grid',
+                        gap: 'var(--space-2)',
                       }}
-                    />
-                  </label>
-                  <label className={styles.bookField}>
-                    <span>Study minutes / day</span>
-                    <input
-                      type="number"
-                      min={5}
-                      max={1440}
-                      className={styles.bookInput}
-                      value={schedulerDraft.studyMinutes}
-                      onChange={e => setSchedulerDraft(c => c ? { ...c, studyMinutes: Math.max(5, Math.min(1440, Number(e.target.value) || 5)) } : c)}
-                    />
-                  </label>
-                  <label className={styles.bookField}>
-                    <span>Timezone</span>
-                    <input
-                      className={styles.bookInput}
-                      value={schedulerDraft.timezone}
-                      onChange={e => setSchedulerDraft(c => c ? { ...c, timezone: e.target.value } : c)}
-                    />
-                  </label>
-                </div>
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', fontSize: 'var(--text-xs)' }}>
+                        <div>
+                          <strong style={{ color: 'var(--text-primary)' }}>Reading Position: Page {book.currentPage}</strong>
+                          <span style={{ color: 'var(--text-muted)' }}> (pp. {book.startPage}–{book.endPage})</span>
+                        </div>
+                        <div style={{ color: 'var(--text-secondary)' }}>
+                          <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{pagesRead} pages sent</span>
+                          {' · '}
+                          <span>{remainingPages} pages remaining</span>
+                          {' · '}
+                          <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{progressPct}%</span>
+                        </div>
+                      </div>
 
-                <div className={styles.formGridThree}>
-                  <label className={styles.bookField}>
-                    <span>Starting PDF page</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={schedulerDraft.endPage}
-                      className={styles.bookInput}
-                      value={schedulerDraft.startPage}
-                      onChange={e => {
-                        const next = Math.max(1, Number(e.target.value) || 1);
-                        setSchedulerDraft(c => c ? {
-                          ...c,
-                          startPage: next,
-                          endPage: Math.max(next, c.endPage),
-                          currentPage: Math.max(next, c.currentPage),
-                          repartitionRemaining: next !== book.startPage || c.repartitionRemaining,
-                        } : c);
-                      }}
-                    />
-                  </label>
-                  <label className={styles.bookField}>
-                    <span>Ending PDF page</span>
-                    <input
-                      type="number"
-                      min={schedulerDraft.startPage}
-                      max={book.totalPdfPages ? Math.max(book.endPage, book.totalPdfPages) : undefined}
-                      className={styles.bookInput}
-                      value={schedulerDraft.endPage}
-                      onChange={e => {
-                        const next = Math.max(schedulerDraft.startPage, Number(e.target.value) || schedulerDraft.startPage);
-                        setSchedulerDraft(c => c ? {
-                          ...c,
-                          endPage: next,
-                          currentPage: Math.min(next + 1, c.currentPage),
-                          repartitionRemaining: next !== book.endPage || c.repartitionRemaining,
-                        } : c);
-                      }}
-                    />
-                  </label>
-                  <label className={styles.bookField}>
-                    <span>Current PDF page</span>
-                    <input
-                      type="number"
-                      min={schedulerDraft.startPage}
-                      max={schedulerDraft.endPage + 1}
-                      className={styles.bookInput}
-                      value={schedulerDraft.currentPage}
-                      onChange={e => {
-                        const next = Math.max(schedulerDraft.startPage, Math.min(schedulerDraft.endPage + 1, Number(e.target.value) || schedulerDraft.startPage));
-                        setSchedulerDraft(c => c ? { ...c, currentPage: next } : c);
-                      }}
-                    />
-                  </label>
-                </div>
-
-                <div style={{ display: 'grid', gap: 10 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
-                    Daily sections &amp; Telegram posting time(s)
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    {[1, 2, 3, 4].map(count => (
-                      <button
-                        key={count}
-                        type="button"
-                        className={`v-pill-btn${schedulerDraft.sectionsPerDay === count ? ' v-pill-btn-primary' : ''}`}
-                        style={{ padding: '6px 14px', fontSize: 12.5 }}
-                        onClick={() => {
-                          setSchedulerDraft(c => {
-                            if (!c) return c;
-                            const nextTimes = defaultPostingTimes(count, c.postingTime);
-                            c.postingTimes.forEach((val, idx) => {
-                              if (idx < count && val) nextTimes[idx] = val;
-                            });
-                            return {
-                              ...c,
-                              sectionsPerDay: count,
-                              postingTimes: nextTimes,
-                              postingTime: nextTimes[0] || c.postingTime,
-                              repartitionRemaining: count !== (book.sectionsPerDay || 1) || c.repartitionRemaining,
-                            };
-                          });
-                        }}
-                      >
-                        {count} {count === 1 ? 'part / day' : 'parts / day'}
-                      </button>
-                    ))}
-                  </div>
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    {Array.from({ length: schedulerDraft.sectionsPerDay }).map((_, idx) => (
-                      <label key={idx} className={styles.bookField} style={{ minWidth: 140 }}>
-                        <span>{schedulerDraft.sectionsPerDay > 1 ? `Part ${idx + 1} time` : 'Daily posting time'}</span>
-                        <input
-                          type="time"
-                          className={styles.bookInput}
-                          value={schedulerDraft.postingTimes[idx] || schedulerDraft.postingTime}
-                          onChange={e => {
-                            const nextVal = e.target.value;
-                            setSchedulerDraft(c => {
-                              if (!c) return c;
-                              const nextTimes = [...c.postingTimes];
-                              nextTimes[idx] = nextVal;
-                              return {
-                                ...c,
-                                postingTimes: nextTimes,
-                                postingTime: idx === 0 ? nextVal : c.postingTime,
-                              };
-                            });
+                      <div className="v-budget-bar">
+                        <div
+                          className="v-budget-bar-fill"
+                          style={{
+                            width: '100%',
+                            transform: `scaleX(${Math.max(0, Math.min(1, progressPct / 100))})`,
+                            background: 'var(--accent)',
                           }}
                         />
-                      </label>
-                    ))}
+                      </div>
+
+                      {nextPending ? (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}>
+                          <div style={{ fontSize: 'var(--text-xs)' }}>
+                            <span style={{ color: 'var(--text-muted)' }}>Current Pending: </span>
+                            <strong style={{ color: 'var(--text-primary)' }}>
+                              Day {nextPending.dayNumber}{nextPending.sectionNumber ? ` · Part ${nextPending.sectionNumber}` : ''}
+                            </strong>
+                            <span style={{ color: 'var(--text-primary)' }}> (pp. {nextPending.startPdfPage}–{nextPending.endPdfPage})</span>
+                            <span style={{ color: 'var(--text-muted)' }}> · Scheduled: {nextPending.scheduledDate} {nextPending.postingTime || book.postingTime}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                            <span className="v-status-badge" title={nextPending.lastDeliveryError || undefined}>
+                              {nextPending.deliveryState === 'sending' || nextPending.deliveryStatus === 'sending'
+                                ? 'Sending…'
+                                : nextPending.deliveryState === 'generating'
+                                  ? 'Generating…'
+                                  : nextPending.deliveryState === 'failed' || nextPending.deliveryStatus === 'failed'
+                                    ? nextPending.deliveryUncertain
+                                      ? 'Uncertain — Check Telegram'
+                                      : nextPending.nextRetryAt
+                                        ? `Failed (Retry ${Math.min(5, nextPending.retryCount || 1)}/5)`
+                                        : 'Failed'
+                                    : nextPending.deliveryState === 'ready'
+                                      ? 'Ready'
+                                      : nextPending.status === 'approved'
+                                        ? 'Scheduled'
+                                        : 'Draft'}
+                            </span>
+                            <SendNowButton
+                              assignment={nextPending}
+                              sending={sendingAssignmentId === nextPending.id}
+                              onSend={() => void sendAssignmentNow(book, nextPending)}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--success)', fontWeight: 600 }}>
+                          ✓ All scheduled sections for this book have been completed and delivered to Telegram.
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {!collapsedBooks.has(book.id) && (
+                  <div className={styles.bookDetails}>
+                    <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', color: 'var(--text-secondary)', fontSize: 'var(--text-xs)' }}>
+                      <span>Pages {book.startPage}–{book.endPage}</span>
+                      <span>Current page {book.currentPage}</span>
+                      <span>{book.durationDays} days · Start {book.startDate}</span>
+                      <span><Clock3 size={13} style={{ verticalAlign: 'middle' }} aria-hidden="true" /> {book.postingTime} · {book.timezone}</span>
+                      <span><FileText size={13} style={{ verticalAlign: 'middle' }} aria-hidden="true" /> Markdown document</span>
+                    </div>
+                    {book.extractionProgress && (
+                      <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--text-xs)' }}>
+                        Progress: {book.extractionProgress.completedPages} / {book.extractionProgress.totalPages} pages
+                      </p>
+                    )}
+                    <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 'var(--text-xs)', lineHeight: 'var(--leading-body)' }}>
+                      {book.extractionMessage}
+                    </p>
+                    <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="v-pill-btn"
+                        disabled={processingId !== null}
+                        onClick={() => void extractBook(book, { openReaderOnComplete: book.extractionStatus !== 'completed', force: true })}
+                        style={{ cursor: processingId !== null ? 'wait' : 'pointer' }}
+                      >
+                        {processingId === book.id
+                          ? 'Extracting Markdown…'
+                          : book.extractionStatus === 'pending'
+                          ? 'Extract Markdown'
+                          : book.extractionStatus === 'processing'
+                          ? 'Resume Extraction'
+                          : 'Re-extract Markdown'}
+                      </button>
+                      {processingId === book.id && (
+                        <button type="button" className="v-pill-btn" onClick={cancelExtraction}>
+                          <X size={15} aria-hidden="true" /> Cancel Extraction
+                        </button>
+                      )}
+                      {book.extractionStatus !== 'pending' && (
+                        <button type="button" className="v-pill-btn v-pill-btn-primary" onClick={() => setMarkdownModal({ book })}>
+                          <FileText size={15} aria-hidden="true" /> Read Markdown
+                        </button>
+                      )}
+                      <button type="button" className="v-pill-btn" onClick={() => void openBookAnalytics(book, 'pages')}>
+                        <Eye size={15} aria-hidden="true" /> View Markdown in BA
+                      </button>
+                      <button
+                        type="button"
+                        className={`v-pill-btn${schedulerBookId === book.id ? ' v-pill-btn-primary' : ''}`}
+                        onClick={() => schedulerBookId === book.id ? setSchedulerBookId(null) : beginTotalScheduler(book)}
+                        aria-expanded={schedulerBookId === book.id}
+                      >
+                        <CalendarClock size={15} aria-hidden="true" />
+                        <span>{schedulerBookId === book.id ? 'Hide Total Scheduler' : 'Total Book Scheduler'}</span>
+                      </button>
+                    </div>
+
+                    {schedulerBookId === book.id && schedulerDraft && (
+                      <section
+                        aria-label="Total Book Scheduler"
+                        className="v-card"
+                        style={{
+                          padding: 'var(--space-4)',
+                          background: 'var(--surface)',
+                          display: 'grid',
+                          gap: 'var(--space-4)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                            <CalendarClock size={16} color="var(--accent)" aria-hidden="true" />
+                            <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
+                              Total Book Scheduler &amp; Settings
+                            </strong>
+                          </div>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                            Reschedules all remaining sections &amp; Telegram jobs for this book
+                          </span>
+                        </div>
+
+                        <div className={styles.formGridTwo}>
+                          <label className={styles.bookField}>
+                            <span>Title</span>
+                            <input
+                              className={styles.bookInput}
+                              value={schedulerDraft.title}
+                              onChange={e => setSchedulerDraft(c => c ? { ...c, title: e.target.value } : c)}
+                            />
+                          </label>
+                          <label className={styles.bookField}>
+                            <span>Author</span>
+                            <input
+                              className={styles.bookInput}
+                              value={schedulerDraft.author}
+                              onChange={e => setSchedulerDraft(c => c ? { ...c, author: e.target.value } : c)}
+                            />
+                          </label>
+                        </div>
+
+                        <label className={styles.bookField}>
+                          <span>Optional metadata</span>
+                          <input
+                            className={styles.bookInput}
+                            value={schedulerDraft.metadata}
+                            onChange={e => setSchedulerDraft(c => c ? { ...c, metadata: e.target.value } : c)}
+                          />
+                        </label>
+
+                        <div className={styles.formGridMetrics}>
+                          <label className={styles.bookField}>
+                            <span>Plan start date</span>
+                            <input
+                              type="date"
+                              className={styles.bookInput}
+                              value={schedulerDraft.startDate}
+                              onChange={e => setSchedulerDraft(c => c ? { ...c, startDate: e.target.value } : c)}
+                            />
+                          </label>
+                          <label className={styles.bookField}>
+                            <span>Total reading days</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={1095}
+                              className={styles.bookInput}
+                              value={schedulerDraft.durationDays}
+                              onChange={e => {
+                                const next = Math.max(1, Math.min(1095, Number(e.target.value) || 1));
+                                setSchedulerDraft(c => c ? { ...c, durationDays: next, repartitionRemaining: next !== book.durationDays || c.repartitionRemaining } : c);
+                              }}
+                            />
+                          </label>
+                          <label className={styles.bookField}>
+                            <span>Study minutes / day</span>
+                            <input
+                              type="number"
+                              min={5}
+                              max={1440}
+                              className={styles.bookInput}
+                              value={schedulerDraft.studyMinutes}
+                              onChange={e => setSchedulerDraft(c => c ? { ...c, studyMinutes: Math.max(5, Math.min(1440, Number(e.target.value) || 5)) } : c)}
+                            />
+                          </label>
+                          <label className={styles.bookField}>
+                            <span>Timezone</span>
+                            <input
+                              className={styles.bookInput}
+                              value={schedulerDraft.timezone}
+                              onChange={e => setSchedulerDraft(c => c ? { ...c, timezone: e.target.value } : c)}
+                            />
+                          </label>
+                        </div>
+
+                        <div className={styles.formGridThree}>
+                          <label className={styles.bookField}>
+                            <span>Starting PDF page</span>
+                            <input
+                              type="number"
+                              min={1}
+                              max={schedulerDraft.endPage}
+                              className={styles.bookInput}
+                              value={schedulerDraft.startPage}
+                              onChange={e => {
+                                const next = Math.max(1, Number(e.target.value) || 1);
+                                setSchedulerDraft(c => c ? {
+                                  ...c,
+                                  startPage: next,
+                                  endPage: Math.max(next, c.endPage),
+                                  currentPage: Math.max(next, c.currentPage),
+                                  repartitionRemaining: next !== book.startPage || c.repartitionRemaining,
+                                } : c);
+                              }}
+                            />
+                          </label>
+                          <label className={styles.bookField}>
+                            <span>Ending PDF page</span>
+                            <input
+                              type="number"
+                              min={schedulerDraft.startPage}
+                              max={book.totalPdfPages ? Math.max(book.endPage, book.totalPdfPages) : undefined}
+                              className={styles.bookInput}
+                              value={schedulerDraft.endPage}
+                              onChange={e => {
+                                const next = Math.max(schedulerDraft.startPage, Number(e.target.value) || schedulerDraft.startPage);
+                                setSchedulerDraft(c => c ? {
+                                  ...c,
+                                  endPage: next,
+                                  currentPage: Math.min(next + 1, c.currentPage),
+                                  repartitionRemaining: next !== book.endPage || c.repartitionRemaining,
+                                } : c);
+                              }}
+                            />
+                          </label>
+                          <label className={styles.bookField}>
+                            <span>Current PDF page</span>
+                            <input
+                              type="number"
+                              min={schedulerDraft.startPage}
+                              max={schedulerDraft.endPage + 1}
+                              className={styles.bookInput}
+                              value={schedulerDraft.currentPage}
+                              onChange={e => {
+                                const next = Math.max(schedulerDraft.startPage, Math.min(schedulerDraft.endPage + 1, Number(e.target.value) || schedulerDraft.startPage));
+                                setSchedulerDraft(c => c ? { ...c, currentPage: next } : c);
+                              }}
+                            />
+                          </label>
+                        </div>
+
+                        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+                          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                            Daily sections &amp; Telegram posting time(s)
+                          </div>
+                          <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                            {[1, 2, 3, 4].map(count => (
+                              <button
+                                key={count}
+                                type="button"
+                                className={`v-pill-btn${schedulerDraft.sectionsPerDay === count ? ' v-pill-btn-primary' : ''}`}
+                                onClick={() => {
+                                  setSchedulerDraft(c => {
+                                    if (!c) return c;
+                                    const nextTimes = defaultPostingTimes(count, c.postingTime);
+                                    c.postingTimes.forEach((val, idx) => {
+                                      if (idx < count && val) nextTimes[idx] = val;
+                                    });
+                                    return {
+                                      ...c,
+                                      sectionsPerDay: count,
+                                      postingTimes: nextTimes,
+                                      postingTime: nextTimes[0] || c.postingTime,
+                                      repartitionRemaining: count !== (book.sectionsPerDay || 1) || c.repartitionRemaining,
+                                    };
+                                  });
+                                }}
+                              >
+                                {count} {count === 1 ? 'part / day' : 'parts / day'}
+                              </button>
+                            ))}
+                          </div>
+                          <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                            {Array.from({ length: schedulerDraft.sectionsPerDay }).map((_, idx) => (
+                              <label key={idx} className={styles.bookField} style={{ minWidth: 140 }}>
+                                <span>{schedulerDraft.sectionsPerDay > 1 ? `Part ${idx + 1} time` : 'Daily posting time'}</span>
+                                <input
+                                  type="time"
+                                  className={styles.bookInput}
+                                  value={schedulerDraft.postingTimes[idx] || schedulerDraft.postingTime}
+                                  onChange={e => {
+                                    const nextVal = e.target.value;
+                                    setSchedulerDraft(c => {
+                                      if (!c) return c;
+                                      const nextTimes = [...c.postingTimes];
+                                      nextTimes[idx] = nextVal;
+                                      return {
+                                        ...c,
+                                        postingTimes: nextTimes,
+                                        postingTime: idx === 0 ? nextVal : c.postingTime,
+                                      };
+                                    });
+                                  }}
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', minHeight: 'var(--tap-min)', cursor: 'pointer' }}>
+                            <input
+                              type="checkbox"
+                              checked={schedulerDraft.autoPublish}
+                              onChange={e => setSchedulerDraft(c => c ? { ...c, autoPublish: e.target.checked } : c)}
+                              style={{ width: 'var(--tap-min)', height: 'var(--tap-min)', accentColor: 'var(--accent)' }}
+                            />
+                            <span>Enable automatic daily Telegram delivery for this book</span>
+                          </label>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', minHeight: 'var(--tap-min)', cursor: 'pointer' }}>
+                            <input
+                              type="checkbox"
+                              checked={schedulerDraft.repartitionRemaining}
+                              onChange={e => setSchedulerDraft(c => c ? { ...c, repartitionRemaining: e.target.checked } : c)}
+                              style={{ width: 'var(--tap-min)', height: 'var(--tap-min)', accentColor: 'var(--accent)' }}
+                            />
+                            <span>Re-partition unread pages across the updated reading days &amp; parts per day</span>
+                          </label>
+                        </div>
+
+                        {(() => {
+                          const preview = describeScheduleRemaining(
+                            schedulerDraft.postingTime || '08:00',
+                            schedulerDraft.startDate || null,
+                            schedulerDraft.timezone || 'Africa/Addis_Ababa'
+                          );
+                          const estimatedEndDate = addLocalCalendarDays(
+                            schedulerDraft.startDate,
+                            Math.max(0, schedulerDraft.durationDays - 1)
+                          );
+                          return (
+                            <div className={styles.schedulePreview}>
+                              <Clock3 size={15} className={styles.schedulePreviewIcon} aria-hidden="true" />
+                              <span className={styles.schedulePreviewText}>
+                                <strong>Whole-book schedule:</strong> {schedulerDraft.startDate} to {estimatedEndDate} ({schedulerDraft.durationDays} day{schedulerDraft.durationDays === 1 ? '' : 's'} · {schedulerDraft.sectionsPerDay} part{schedulerDraft.sectionsPerDay === 1 ? '' : 's'}/day).{' '}
+                                <strong>Next delivery estimate:</strong> {preview.remainingText} (at {schedulerDraft.postingTime} in {schedulerDraft.timezone})
+                              </span>
+                            </div>
+                          );
+                        })()}
+
+                        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="v-pill-btn v-pill-btn-primary"
+                            disabled={savingSchedulerBookId === book.id}
+                            onClick={() => void saveTotalBookSchedule(book)}
+                            style={{ cursor: savingSchedulerBookId === book.id ? 'wait' : 'pointer' }}
+                          >
+                            <Save size={15} aria-hidden="true" />
+                            <span>{savingSchedulerBookId === book.id ? 'Rescheduling whole book…' : 'Reschedule Whole Book & Save'}</span>
+                          </button>
+                          <button type="button" className="v-pill-btn" onClick={() => setSchedulerBookId(null)}>
+                            <X size={15} aria-hidden="true" />
+                            <span>Close</span>
+                          </button>
+                        </div>
+                      </section>
+                    )}
+
+                    {(book.extractionStatus === 'completed' || book.extractionStatus === 'needs_review' || (assignmentsByBook[book.id] && assignmentsByBook[book.id].length > 0)) && (
+                      <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          className="v-pill-btn"
+                          disabled={generatingPlanBookId === book.id}
+                          onClick={() => void generatePlan(book)}
+                          style={{ cursor: generatingPlanBookId === book.id ? 'wait' : 'pointer' }}
+                        >
+                          {generatingPlanBookId === book.id ? 'Generating plan…' : 'Generate concept-based plan'}
+                        </button>
+                        {generatingPlanBookId === book.id && (
+                          <button type="button" className="v-pill-btn" onClick={cancelPlanGeneration}>
+                            <X size={15} aria-hidden="true" /> Cancel Plan Generation
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="v-pill-btn"
+                          disabled={loadingAssignmentsBookId === book.id}
+                          onClick={() => void loadAssignments(book)}
+                          style={{ cursor: loadingAssignmentsBookId === book.id ? 'wait' : 'pointer' }}
+                        >
+                          {loadingAssignmentsBookId === book.id ? 'Loading plan…' : 'Load saved plan'}
+                        </button>
+                      </div>
+                    )}
+
+                    {assignmentsByBook[book.id] && assignmentsByBook[book.id].length > 0 && (
+                      <div className="ui-stagger-list" style={{ display: 'grid', gap: 'var(--space-3)' }}>
+                        {assignmentsByBook[book.id].map(assignment => (
+                          <section
+                            key={assignment.id}
+                            data-scroll-reveal="true"
+                            style={{
+                              background: 'var(--surface)',
+                              borderRadius: 'var(--radius-md)',
+                              padding: 'var(--space-4)',
+                              display: 'grid',
+                              gap: 'var(--space-2)',
+                              boxShadow: 'var(--shadow-sm)',
+                            }}
+                          >
+                            <strong style={{ fontSize: 'var(--text-sm)' }}>
+                              Day {assignment.dayNumber}{assignment.sectionNumber ? ` · Part ${assignment.sectionNumber}` : ''} · {assignment.scheduledDate} · PDF pages {assignment.startPdfPage}–{assignment.endPdfPage}
+                            </strong>
+                            <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
+                              {assignment.status} · estimated {assignment.estimatedMinutes} minutes · original text remains in extracted pages
+                            </span>
+                            <div style={{ display: 'grid', gap: 'var(--space-1)' }}>
+                              {assignment.concepts.map((concept, index) => (
+                                <div key={`${assignment.id}-${index}`} style={{ fontSize: 'var(--text-sm)' }}>
+                                  <strong>{concept.title}</strong>
+                                  <div style={{ color: 'var(--text-secondary)' }}>{concept.concept}</div>
+                                </div>
+                              ))}
+                            </div>
+                            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
+                              Why this section: {assignment.rationale}
+                            </p>
+                            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center', marginTop: 'var(--space-1)' }}>
+                              <button type="button" className="v-pill-btn" onClick={() => void openAssignment(book, assignment)}>
+                                Review original reading and notes
+                              </button>
+                              <button
+                                type="button"
+                                className="v-pill-btn"
+                                onClick={() => void openBookAnalytics(book)}
+                                title="Open Book Analytics and Interactive Quiz"
+                              >
+                                <HelpCircle size={15} aria-hidden="true" />
+                                <span>Interactive Quiz</span>
+                              </button>
+                              <SendNowButton
+                                assignment={assignment}
+                                sending={sendingAssignmentId === assignment.id}
+                                onSend={() => void sendAssignmentNow(book, assignment)}
+                              />
+                            </div>
+                            {assignmentDetails[assignment.id] && (() => {
+                              const detail = assignmentDetails[assignment.id];
+                              const candidatePackage = learningPackages[assignment.id] || detail.assignment.learningPackage;
+                              const sourceComplete = (detail.missingPages || []).length === 0 && detail.originalPages.length === assignment.endPdfPage - assignment.startPdfPage + 1;
+                              const pkg = candidatePackage?.sourceFingerprint === detail.sourceFingerprint ? candidatePackage : undefined;
+                              const returnTo = `/?tab=books&bookId=${encodeURIComponent(book.id)}&assignmentId=${encodeURIComponent(assignment.id)}`;
+                              const sectionMarkdown = rewriteBookMarkdownAssets(
+                                detail.markdown?.trim()
+                                  || detail.originalPages.map(page => `<!-- page ${page.pdfPage} -->\n\n${page.text || ''}`).join('\n\n'),
+                                book.id,
+                              );
+                              return (
+                                <div style={{ display: 'grid', gap: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--border)' }}>
+                                  <h4 style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
+                                    1. Reading Section (Markdown) · PDF pages {assignment.startPdfPage}–{assignment.endPdfPage}
+                                  </h4>
+                                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                                    <button type="button" className="v-pill-btn" onClick={() => openFullBookReader(book)}>
+                                      Read full book Markdown
+                                    </button>
+                                    <button type="button" className="v-pill-btn" onClick={() => setMarkdownModal({ book, fromPage: assignment.startPdfPage, toPage: assignment.endPdfPage })}>
+                                      Expand section in reader
+                                    </button>
+                                  </div>
+                                  <section
+                                    data-scroll-reveal="true"
+                                    style={{
+                                      padding: 'var(--space-4)',
+                                      borderRadius: 'var(--radius-md)',
+                                      background: 'var(--surface-2)',
+                                      lineHeight: 1.65,
+                                    }}
+                                  >
+                                    <FormattedMessage content={sectionMarkdown || '*(No Markdown extracted for this range yet.)*'} />
+                                  </section>
+                                  {!!detail.missingPages?.length && (
+                                    <p
+                                      role="alert"
+                                      style={{
+                                        margin: 0,
+                                        padding: 'var(--space-3)',
+                                        borderRadius: 'var(--radius-md)',
+                                        border: '1px solid var(--danger-border)',
+                                        background: 'var(--danger-muted)',
+                                        color: 'var(--danger)',
+                                        fontSize: 'var(--text-xs)',
+                                      }}
+                                    >
+                                      Extraction is incomplete for PDF pages {detail.missingPages.join(', ')}. Re-extract Markdown to update this section.
+                                    </p>
+                                  )}
+                                  {sourceComplete && !pkg ? (
+                                    <button
+                                      type="button"
+                                      className="v-pill-btn v-pill-btn-primary"
+                                      disabled={learningPackageLoadingId === assignment.id}
+                                      onClick={() => void loadLearningPackage(book, assignment)}
+                                      style={{ justifySelf: 'start' }}
+                                    >
+                                      {learningPackageLoadingId === assignment.id ? 'Preparing study unit…' : 'Prepare concept study unit'}
+                                    </button>
+                                  ) : sourceComplete && pkg ? (
+                                    <div
+                                      data-reveal-container="true"
+                                      style={{
+                                        display: 'grid',
+                                        gap: 'var(--space-3)',
+                                        padding: 'var(--space-4)',
+                                        borderRadius: 'var(--radius-md)',
+                                        background: 'var(--surface-2)',
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        className="v-pill-btn"
+                                        disabled={learningPackageLoadingId === assignment.id}
+                                        onClick={() => void loadLearningPackage(book, assignment)}
+                                        style={{ justifySelf: 'start' }}
+                                      >
+                                        {learningPackageLoadingId === assignment.id ? 'Refreshing…' : 'Refresh study material'}
+                                      </button>
+                                      <h4 data-scroll-reveal="true" style={{ margin: 0 }}>2. Study summary</h4>
+                                      <p style={{ margin: 0, lineHeight: 1.65 }}>{pkg.summary}</p>
+                                      <h4 data-scroll-reveal="true" style={{ margin: 'var(--space-2) 0 0' }}>3. Definitions</h4>
+                                      {pkg.definitions?.length ? (
+                                        pkg.definitions.map((item, index) => (
+                                          <p key={`${item.term}-${index}`} style={{ margin: 0 }}>
+                                            <strong>{item.term}</strong>: {item.explanation} <span style={{ color: 'var(--text-muted)' }}>(PDF p. {item.pdfPage})</span>
+                                          </p>
+                                        ))
+                                      ) : (
+                                        <p style={{ margin: 0, color: 'var(--text-muted)' }}>No source-grounded definitions were identified for this section.</p>
+                                      )}
+                                      <h4 data-scroll-reveal="true" style={{ margin: 'var(--space-2) 0 0' }}>4. Connection to Yesterday&apos;s Post</h4>
+                                      <p style={{ margin: 0, lineHeight: 1.6 }}>{pkg.previousUnitConnection?.explanation || 'No previous study unit from this book is available yet.'}</p>
+                                      <h4 data-scroll-reveal="true" style={{ margin: 'var(--space-2) 0 0' }}>5. &#x1F3DB;&#xFE0F; Real-Life Examples</h4>
+                                      {(pkg.realLifeExamples || []).length ? (
+                                        (pkg.realLifeExamples || []).map((example, index) => (
+                                          <div key={`${example.title}-${index}`} data-scroll-reveal="true" style={{ display: 'grid', gap: 'var(--space-1)' }}>
+                                            <strong>{example.title}</strong>
+                                            <p style={{ margin: 0 }}>{example.situation}</p>
+                                            <span style={{ color: 'var(--text-secondary)' }}>Connection: {example.connection}</span>
+                                            {example.lesson && <span>Lesson: {example.lesson}</span>}
+                                            <small style={{ color: 'var(--text-muted)' }}>
+                                              {example.sourceDisclosure || example.attribution}{example.sourcePdfPages?.length ? ` - PDF p. ${example.sourcePdfPages.join(', ')}` : ''}
+                                            </small>
+                                          </div>
+                                        ))
+                                      ) : (
+                                        <p style={{ margin: 0, color: 'var(--text-muted)' }}>No examples are available for this unit.</p>
+                                      )}
+                                      <h4 data-scroll-reveal="true" style={{ margin: 'var(--space-2) 0 0' }}>6. &#x1F4AC; Quotes</h4>
+                                      {pkg.quotes?.length ? (
+                                        pkg.quotes.map((quote, index) => (
+                                          <blockquote key={`${quote.pdfPage}-${index}`} data-scroll-reveal="true" style={{ margin: 0, paddingLeft: 'var(--space-3)', borderLeft: '3px solid var(--accent)' }}>
+                                            &ldquo;{quote.text}&rdquo; <small style={{ color: 'var(--text-muted)' }}>(PDF p. {quote.pdfPage})</small>
+                                          </blockquote>
+                                        ))
+                                      ) : (
+                                        <p style={{ margin: 0, color: 'var(--text-muted)' }}>No verified quotation is available in this unit&apos;s extracted source.</p>
+                                      )}
+                                      <h4 data-scroll-reveal="true" style={{ margin: 'var(--space-2) 0 0' }}>7. Quiz</h4>
+                                      <a
+                                        className="v-pill-btn v-pill-btn-primary"
+                                        href={`/quiz?assignmentId=${encodeURIComponent(assignment.id)}&returnTo=${encodeURIComponent(returnTo)}`}
+                                        style={{ justifySelf: 'start', textDecoration: 'none' }}
+                                      >
+                                        Start this unit&apos;s quiz
+                                      </a>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              );
+                            })()}
+                          </section>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={schedulerDraft.autoPublish}
-                      onChange={e => setSchedulerDraft(c => c ? { ...c, autoPublish: e.target.checked } : c)}
-                    />
-                    <span>Enable automatic daily Telegram delivery for this book</span>
-                  </label>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={schedulerDraft.repartitionRemaining}
-                      onChange={e => setSchedulerDraft(c => c ? { ...c, repartitionRemaining: e.target.checked } : c)}
-                    />
-                    <span>Re-partition unread pages across the updated reading days &amp; parts per day</span>
-                  </label>
-                </div>
-
-                {(() => {
-                  const preview = describeScheduleRemaining(
-                    schedulerDraft.postingTime || '08:00',
-                    schedulerDraft.startDate || null,
-                    schedulerDraft.timezone || 'Africa/Addis_Ababa'
-                  );
-                  const estimatedEndDate = addLocalCalendarDays(
-                    schedulerDraft.startDate,
-                    Math.max(0, schedulerDraft.durationDays - 1)
-                  );
-                  return (
-                    <div className={styles.schedulePreview}>
-                      <Clock3 size={14} className={styles.schedulePreviewIcon} />
-                      <span className={styles.schedulePreviewText}>
-                        <strong>Whole-book schedule:</strong> {schedulerDraft.startDate} to {estimatedEndDate} ({schedulerDraft.durationDays} day{schedulerDraft.durationDays === 1 ? '' : 's'} · {schedulerDraft.sectionsPerDay} part{schedulerDraft.sectionsPerDay === 1 ? '' : 's'}/day).{' '}
-                        <strong>Next delivery estimate:</strong> {preview.remainingText} (at {schedulerDraft.postingTime} in {schedulerDraft.timezone})
-                      </span>
-                    </div>
-                  );
-                })()}
-
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="v-pill-btn v-pill-btn-primary"
-                    disabled={savingSchedulerBookId === book.id}
-                    onClick={() => void saveTotalBookSchedule(book)}
-                    style={{ padding: '9px 18px', display: 'inline-flex', gap: 6, alignItems: 'center', fontWeight: 700, cursor: savingSchedulerBookId === book.id ? 'wait' : 'pointer' }}
-                  >
-                    <Save size={14} />
-                    <span>{savingSchedulerBookId === book.id ? 'Rescheduling whole book…' : 'Reschedule Whole Book & Save'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="v-pill-btn"
-                    onClick={() => setSchedulerBookId(null)}
-                    style={{ padding: '9px 14px', display: 'inline-flex', gap: 6, alignItems: 'center' }}
-                  >
-                    <X size={14} />
-                    <span>Close</span>
-                  </button>
-                </div>
-              </section>
-            )}
-            {(book.extractionStatus === 'completed' || book.extractionStatus === 'needs_review' || (assignmentsByBook[book.id] && assignmentsByBook[book.id].length > 0)) && (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  className="v-pill-btn"
-                  disabled={generatingPlanBookId === book.id}
-                  onClick={() => void generatePlan(book)}
-                  style={{ padding: '8px 12px', cursor: generatingPlanBookId === book.id ? 'wait' : 'pointer' }}
-                >
-                  {generatingPlanBookId === book.id ? 'Generating plan…' : 'Generate concept-based plan'}
-                </button>
-                {generatingPlanBookId === book.id && (
-                  <button
-                    type="button"
-                    className="v-pill-btn"
-                    onClick={cancelPlanGeneration}
-                    style={{
-                      padding: '8px 12px',
-                      background: 'var(--surface-elevated)',
-                      borderColor: 'var(--surface-border-bright)',
-                      color: 'var(--text-secondary)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
-                  >
-                    <X size={14} /> Cancel Plan Generation
-                  </button>
                 )}
-                <button
-                  type="button"
-                  className="v-pill-btn"
-                  disabled={loadingAssignmentsBookId === book.id}
-                  onClick={() => void loadAssignments(book)}
-                  style={{ padding: '8px 12px', cursor: loadingAssignmentsBookId === book.id ? 'wait' : 'pointer' }}
-                >
-                  {loadingAssignmentsBookId === book.id ? 'Loading plan…' : 'Load saved plan'}
-                </button>
-              </div>
-            )}
-            {assignmentsByBook[book.id]?.map(assignment => (
-              <section key={assignment.id} data-scroll-reveal="true" style={{ border: '1px solid var(--sage-border)', background: 'var(--sage-bg)', borderRadius: 12, padding: 12, display: 'grid', gap: 8 }}>
-                <strong>Day {assignment.dayNumber}{assignment.sectionNumber ? ` · Part ${assignment.sectionNumber}` : ''} · {assignment.scheduledDate} · PDF pages {assignment.startPdfPage}–{assignment.endPdfPage}</strong>
-                <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{assignment.status} · estimated {assignment.estimatedMinutes} minutes · original text remains in extracted pages</span>
-                <div style={{ display: 'grid', gap: 5 }}>{assignment.concepts.map((concept, index) => <div key={`${assignment.id}-${index}`} style={{ fontSize: 13 }}><strong>{concept.title}</strong><div style={{ color: 'var(--text-secondary)' }}>{concept.concept}</div></div>)}</div>
-                <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 12 }}>Why this section: {assignment.rationale}</p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button type="button" className="v-pill-btn" onClick={() => void openAssignment(book, assignment)} style={{ padding: '8px 12px' }}>Review original reading and notes</button>
-                  <button
-                    type="button"
-                    className="v-pill-btn"
-                    onClick={() => void openBookAnalytics(book)}
-                    style={{ padding: '8px 12px', display: 'inline-flex', gap: 6, alignItems: 'center' }}
-                    title="Open Book Analytics and Interactive Quiz"
-                  >
-                    <HelpCircle size={14} />
-                    <span>Interactive Quiz</span>
-                  </button>
-                  <SendNowButton
-                    assignment={assignment}
-                    sending={sendingAssignmentId === assignment.id}
-                    onSend={() => void sendAssignmentNow(book, assignment)}
-                  />
-                </div>
-                {assignmentDetails[assignment.id] && (() => {
-                  const detail = assignmentDetails[assignment.id];
-                  const candidatePackage = learningPackages[assignment.id] || detail.assignment.learningPackage;
-                  const sourceComplete = (detail.missingPages || []).length === 0 && detail.originalPages.length === assignment.endPdfPage - assignment.startPdfPage + 1;
-                  const pkg = candidatePackage?.sourceFingerprint === detail.sourceFingerprint ? candidatePackage : undefined;
-                  const returnTo = `/?tab=books&bookId=${encodeURIComponent(book.id)}&assignmentId=${encodeURIComponent(assignment.id)}`;
-                  const sectionMarkdown = rewriteBookMarkdownAssets(
-                    detail.markdown?.trim()
-                      || detail.originalPages.map(page => `<!-- page ${page.pdfPage} -->\n\n${page.text || ''}`).join('\n\n'),
-                    book.id,
-                  );
-                  return <div style={{ display: 'grid', gap: 12, paddingTop: 8 }}>
-                    <h4 style={{ margin: 0 }}>1. Reading Section (Markdown) · PDF pages {assignment.startPdfPage}–{assignment.endPdfPage}</h4>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button type="button" className="v-pill-btn" onClick={() => openFullBookReader(book)} style={{ padding: '8px 12px' }}>Read full book Markdown</button>
-                      <button type="button" className="v-pill-btn" onClick={() => setMarkdownModal({ book, fromPage: assignment.startPdfPage, toPage: assignment.endPdfPage })} style={{ padding: '8px 12px' }}>Expand section in reader</button>
-                    </div>
-                    <section data-scroll-reveal="true" className="sage-section-card" style={{ padding: '14px 16px', lineHeight: 1.7 }}>
-                      <FormattedMessage content={sectionMarkdown || '*(No Markdown extracted for this range yet.)*'} />
-                    </section>
-                    {!!detail.missingPages?.length && <p role="alert" style={{ margin: 0, padding: 12, borderRadius: 12, border: '1px solid var(--action-primary-border)', background: 'var(--action-primary-soft)', color: 'var(--action-primary-text)' }}>Extraction is incomplete for PDF pages {detail.missingPages.join(', ')}. Re-extract Markdown to update this section.</p>}
-                    {sourceComplete && !pkg ? <button type="button" className="v-pill-btn v-pill-btn-primary" disabled={learningPackageLoadingId === assignment.id} onClick={() => void loadLearningPackage(book, assignment)} style={{ justifySelf: 'start', padding: '9px 15px' }}>{learningPackageLoadingId === assignment.id ? 'Preparing study unit...' : 'Prepare concept study unit'}</button> : sourceComplete && pkg ? <div data-reveal-container="true" className="sage-section-card" style={{ display: 'grid', gap: 12, padding: 16 }}>
-                      <button type="button" className="v-pill-btn" disabled={learningPackageLoadingId === assignment.id} onClick={() => void loadLearningPackage(book, assignment)} style={{ justifySelf: 'start', padding: '8px 12px' }}>{learningPackageLoadingId === assignment.id ? 'Refreshing...' : 'Refresh study material'}</button>
-                      <h4 data-scroll-reveal="true" style={{ margin: 0 }}>2. Study summary</h4><p style={{ margin: 0, lineHeight: 1.65 }}>{pkg.summary}</p>
-                      <h4 data-scroll-reveal="true" style={{ margin: '6px 0 0' }}>3. Definitions</h4>{pkg.definitions?.length ? pkg.definitions.map((item, index) => <p key={`${item.term}-${index}`} style={{ margin: 0 }}><strong>{item.term}</strong>: {item.explanation} <span style={{ color: 'var(--text-muted)' }}>(PDF p. {item.pdfPage})</span></p>) : <p style={{ margin: 0, color: 'var(--text-muted)' }}>No source-grounded definitions were identified for this section.</p>}
-                      <h4 data-scroll-reveal="true" style={{ margin: '6px 0 0' }}>4. Connection to Yesterday&apos;s Post</h4><p style={{ margin: 0, lineHeight: 1.6 }}>{pkg.previousUnitConnection?.explanation || 'No previous study unit from this book is available yet.'}</p>
-                      <h4 data-scroll-reveal="true" style={{ margin: '6px 0 0' }}>5. &#x1F3DB;&#xFE0F; Real-Life Examples</h4>{(pkg.realLifeExamples || []).length ? (pkg.realLifeExamples || []).map((example, index) => <div key={`${example.title}-${index}`} data-scroll-reveal="true" style={{ display: 'grid', gap: 4 }}><strong>{example.title}</strong><p style={{ margin: 0 }}>{example.situation}</p><span style={{ color: 'var(--text-secondary)' }}>Connection: {example.connection}</span>{example.lesson && <span>Lesson: {example.lesson}</span>}<small style={{ color: 'var(--text-muted)' }}>{example.sourceDisclosure || example.attribution}{example.sourcePdfPages?.length ? ` - PDF p. ${example.sourcePdfPages.join(', ')}` : ''}</small></div>) : <p style={{ margin: 0, color: 'var(--text-muted)' }}>No examples are available for this unit.</p>}
-                      <h4 data-scroll-reveal="true" style={{ margin: '6px 0 0' }}>6. &#x1F4AC; Quotes</h4>{pkg.quotes?.length ? pkg.quotes.map((quote, index) => <blockquote key={`${quote.pdfPage}-${index}`} data-scroll-reveal="true" style={{ margin: 0, paddingLeft: 12, borderLeft: '3px solid var(--sage-accent)' }}>&ldquo;{quote.text}&rdquo; <small style={{ color: 'var(--text-muted)' }}>(PDF p. {quote.pdfPage})</small></blockquote>) : <p style={{ margin: 0, color: 'var(--text-muted)' }}>No verified quotation is available in this unit&apos;s extracted source.</p>}
-                      <h4 data-scroll-reveal="true" style={{ margin: '6px 0 0' }}>7. Quiz</h4><a className="v-pill-btn v-pill-btn-primary" href={`/quiz?assignmentId=${encodeURIComponent(assignment.id)}&returnTo=${encodeURIComponent(returnTo)}`} style={{ justifySelf: 'start', padding: '9px 15px', textDecoration: 'none' }}>Start this unit&apos;s quiz</a>
-                    </div> : null}
-                  </div>;
-                })()}
-              </section>
+              </article>
             ))}
-            </div>}
-          </article>
-        ))}
+          </div>
+        )}
       </div>
 
       {/* Book Analytics Modal */}

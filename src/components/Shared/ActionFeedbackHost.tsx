@@ -15,7 +15,10 @@ export function ActionFeedbackHost() {
       if (timer) window.clearTimeout(timer);
       setNotice(detail);
       if (detail.status !== 'pending') {
-        timer = window.setTimeout(() => setNotice(current => current?.id === detail.id ? null : current), detail.status === 'error' ? 5000 : 2200);
+        timer = window.setTimeout(
+          () => setNotice(current => (current?.id === detail.id ? null : current)),
+          detail.status === 'error' ? 5000 : 2200
+        );
       }
     };
     window.addEventListener('samsspace:action-feedback', onFeedback);
@@ -28,26 +31,26 @@ export function ActionFeedbackHost() {
   if (!notice) return null;
   const pending = notice.status === 'pending';
   const error = notice.status === 'error';
+  const variantClass = error
+    ? 'ui-toast--error'
+    : pending
+    ? 'ui-toast--pending'
+    : 'ui-toast--success';
+
   return (
-    <>
-      <style>{'@keyframes sams-action-spin{to{transform:rotate(360deg)}}'}</style>
-      <div
-        role={error ? 'alert' : 'status'}
-        aria-live={error ? 'assertive' : 'polite'}
-        style={{
-          position: 'fixed', top: 16, right: 16, zIndex: 2000, display: 'flex', alignItems: 'center', gap: 10,
-          maxWidth: 'min(420px, calc(100vw - 32px))', padding: '11px 14px', borderRadius: 14,
-          color: error ? 'var(--action-primary-text)' : 'var(--text-primary)',
-          background: error ? 'var(--action-primary-soft)' : 'var(--sage-bg)',
-          border: `1px solid ${error ? 'var(--action-primary-border-strong)' : 'var(--sage-border-strong)'}`,
-          boxShadow: 'var(--shadow-spatial)', fontSize: 13, fontWeight: 500,
-        }}
-      >
-        {pending ? <LoaderCircle size={17} style={{ flexShrink: 0, animation: 'sams-action-spin .8s linear infinite' }} />
-          : error ? <AlertCircle size={17} color="var(--text-primary)" style={{ flexShrink: 0 }} />
-            : <CheckCircle2 size={17} color="var(--text-primary)" style={{ flexShrink: 0 }} />}
-        <span style={{ overflowWrap: 'anywhere' }}>{notice.message}</span>
-      </div>
-    </>
+    <div
+      role={error ? 'alert' : 'status'}
+      aria-live={error ? 'assertive' : 'polite'}
+      className={`ui-toast ${variantClass}`}
+    >
+      {pending ? (
+        <LoaderCircle size={18} className="ui-spin" color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
+      ) : error ? (
+        <AlertCircle size={18} color="var(--danger)" style={{ flexShrink: 0 }} aria-hidden="true" />
+      ) : (
+        <CheckCircle2 size={18} color="var(--success)" style={{ flexShrink: 0 }} aria-hidden="true" />
+      )}
+      <span style={{ overflowWrap: 'anywhere' }}>{notice.message}</span>
+    </div>
   );
 }

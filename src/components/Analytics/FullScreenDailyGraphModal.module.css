@@ -5,13 +5,14 @@
   display: flex;
   flex-direction: column;
   width: 100vw;
-  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   color: var(--text-primary);
-  background: var(--bg-void);
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg);
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-inline: var(--safe-left) var(--safe-right);
+  animation: ui-fade-in var(--dur-panel) var(--ease-out) both;
 }
 
 .header {
@@ -19,10 +20,10 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-3);
   min-height: 64px;
-  padding: 10px clamp(14px, 2.6vw, 36px);
-  border-bottom: 1px solid var(--surface-border);
+  padding: var(--space-3) clamp(var(--space-4), 2.6vw, var(--space-8));
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 
@@ -30,14 +31,16 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
 }
 
 .headerTitle h2 {
   overflow: hidden;
   margin: 0;
-  font-size: clamp(18px, 2.2vw, 25px);
-  line-height: 1.1;
+  font-size: clamp(var(--text-lg), 2.2vw, var(--text-2xl));
+  font-weight: 700;
+  line-height: var(--leading-tight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -45,64 +48,65 @@
 .weekLabel {
   overflow: hidden;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .weekStatus {
   flex: 0 0 auto;
-  padding: 4px 8px;
-  border: 1px solid var(--surface-border-bright);
-  border-radius: 999px;
-  color: var(--accent-color);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-muted);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .main {
   display: grid;
   flex: 1 1 auto;
   grid-template-rows: auto auto minmax(220px, 1fr);
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
   min-height: 0;
-  padding: 14px clamp(12px, 2.4vw, 36px) 16px;
+  padding: var(--space-4) clamp(var(--space-4), 2.4vw, var(--space-8));
   overflow-y: auto;
 }
 
 .summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .metricCard {
   display: grid;
   grid-template-columns: 20px 1fr;
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--space-2);
   min-width: 0;
-  padding: 9px 12px;
-  border: 1px solid var(--surface-border);
-  border-radius: 12px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-micro) var(--ease-out);
 }
 
 .metricCard svg {
   grid-row: span 2;
   width: 18px;
   height: 18px;
-  color: var(--accent-color);
+  color: var(--accent);
 }
 
 .metricCard span {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -110,8 +114,9 @@
 .metricCard strong {
   overflow: hidden;
   color: var(--text-primary);
-  font-size: clamp(16px, 2vw, 21px);
-  line-height: 1.1;
+  font-size: clamp(var(--text-base), 2vw, var(--text-xl));
+  font-weight: 700;
+  line-height: var(--leading-tight);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -120,64 +125,76 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
 .weekNavigation,
 .metricSwitch {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
 }
 
 .weekNavigation {
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .iconButton {
   display: inline-flex;
-  flex: 0 0 42px;
+  flex: 0 0 var(--tap-min);
   align-items: center;
   justify-content: center;
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
+  width: var(--tap-min);
+  min-width: var(--tap-min);
+  height: var(--tap-min);
   padding: 0;
-  border: 1px solid var(--action-primary-border);
-  border-radius: 10px;
-  color: var(--action-primary-text);
-  background: var(--action-primary-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  background: var(--surface);
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+  touch-action: manipulation;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    opacity var(--dur-micro) var(--ease-out);
 }
 
-.iconButton:hover:not(:disabled) {
-  border-color: var(--action-primary);
-  background: var(--action-primary-soft-hover);
-  color: var(--action-primary-active);
+@media (hover: hover) and (pointer: fine) {
+  .iconButton:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: var(--surface-2);
+    border-color: var(--accent-border);
+  }
+  .selected:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+}
+
+.iconButton:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .iconButton:disabled {
-  opacity: 0.48;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-.iconButton:focus-visible,
-.weekSelect:focus-visible {
-  outline: 2px solid var(--action-primary);
-  outline-offset: 2px;
-}
-
 .weekSelect {
-  width: clamp(150px, 24vw, 300px);
+  flex: 1 1 auto;
+  max-width: 300px;
   min-width: 0;
-  height: 42px;
-  padding: 0 12px;
-  border: 1px solid var(--surface-border);
-  border-radius: 10px;
+  height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   color: var(--text-primary);
-  background: var(--surface-elevated);
-  font: 600 13px/1.2 var(--font-body);
+  background: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -187,14 +204,9 @@
 }
 
 .selected {
-  border-color: var(--action-primary);
-  color: var(--action-ink);
-  background: var(--action-primary);
-}
-
-.selected:hover:not(:disabled) {
-  color: var(--action-ink);
-  background: var(--action-primary-hover);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  background: var(--accent);
 }
 
 .chartPanel {
@@ -202,10 +214,10 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  padding: 14px clamp(12px, 2vw, 24px) 10px;
-  border: 1px solid var(--sage-border);
-  border-radius: 16px;
-  background: var(--sage-bg);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .chartHeading {
@@ -213,20 +225,21 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 2px 8px;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
 }
 
 .chartHeading h3 {
   margin: 0;
   color: var(--text-primary);
-  font-size: clamp(13px, 1.7vw, 17px);
+  font-size: clamp(var(--text-sm), 1.7vw, var(--text-lg));
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .chartHeading strong {
-  color: var(--accent-color);
-  font: 700 clamp(17px, 2vw, 23px)/1 var(--font-mono, monospace);
+  color: var(--accent);
+  font: 700 clamp(var(--text-lg), 2vw, var(--text-xl)) / 1 var(--font-mono);
   white-space: nowrap;
 }
 
@@ -244,38 +257,38 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--text-muted);
   text-align: center;
 }
 
 .emptyState svg {
-  color: var(--accent-color);
+  color: var(--accent);
 }
 
 .emptyState strong {
   color: var(--text-primary);
+  font-size: var(--text-base);
 }
 
 .emptyState span {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .tooltip {
-  min-width: 145px;
-  padding: 10px 12px;
-  border: 1px solid var(--surface-border-bright);
-  border-radius: 10px;
+  min-width: 150px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
   color: var(--text-primary);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
 }
 
 .tooltipLabel {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 .tooltipRow,
@@ -286,117 +299,37 @@
 
 .tooltipRow {
   justify-content: space-between;
-  gap: 12px;
-  font-size: 12px;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .tooltipName {
-  gap: 6px;
+  gap: var(--space-2);
   color: var(--text-secondary);
 }
 
 .tooltipDot {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: var(--radius-pill);
 }
 
-@media (max-width: 640px) {
-  .header {
-    min-height: 56px;
-    gap: 8px;
-    padding-inline: 12px;
-  }
-
-  .headerTitle {
-    flex-wrap: wrap;
-    gap: 5px 8px;
-  }
-
-  .weekLabel {
-    font-size: 11px;
-  }
-
-  .weekStatus {
-    padding: 3px 6px;
-    font-size: 8px;
-  }
-
-  .main {
-    grid-template-rows: auto auto minmax(220px, 1fr);
-    gap: 9px;
-    padding: 10px 10px 12px;
-  }
-
+@media (min-width: 641px) {
   .summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-
-  .metricCard {
-    padding: 7px 9px;
-  }
-
-  .metricCard span {
-    font-size: 8px;
-  }
-
-  .controls {
-    gap: 8px;
-  }
-
-  .weekNavigation,
-  .metricSwitch {
-    gap: 5px;
-  }
-
-  .iconButton {
-    flex-basis: 40px;
-    width: 40px;
-    min-width: 40px;
-    height: 40px;
-  }
-
-  .weekSelect {
-    width: auto;
-    max-width: min(42vw, 210px);
-    flex: 1 1 auto;
-    padding-inline: 8px;
-    font-size: 11px;
-  }
-
-  .chartPanel {
-    padding: 10px 8px 6px;
-    border-radius: 12px;
-  }
-}
-
-@media (max-width: 360px) {
-  .weekStatus {
-    display: none;
-  }
-
-  .metricSwitch {
-    display: flex;
-  }
-
-  .controls {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
   .weekNavigation {
-    flex: 1 1 100%;
-    justify-content: center;
+    flex: 0 1 auto;
   }
 }
 
-@media (pointer: coarse) {
-  .iconButton {
-    flex-basis: 44px;
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .iconButton,
+  .metricCard {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
   }
 }

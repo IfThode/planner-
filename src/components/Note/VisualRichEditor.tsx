@@ -38,7 +38,6 @@ export function VisualRichEditor({
   const [selectedHighlight, setSelectedHighlight] = useState<string>('transparent');
   const [isFocused, setIsFocused] = useState(false);
 
-  // Sync external value (e.g. date change or db load) into innerHTML only when not focused
   useEffect(() => {
     if (!editorRef.current) return;
     if (document.activeElement !== editorRef.current) {
@@ -172,77 +171,76 @@ export function VisualRichEditor({
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
-          padding: '8px 12px',
-          background: 'var(--sage-bg)',
-          borderTopLeftRadius: 14,
-          borderTopRightRadius: 14,
-          border: '1.5px solid var(--sage-border)',
+          gap: 'var(--space-2)',
+          padding: 'var(--space-2) var(--space-3)',
+          background: 'var(--surface-2)',
+          borderTopLeftRadius: 'var(--radius-md)',
+          borderTopRightRadius: 'var(--radius-md)',
+          border: '1px solid var(--border)',
           borderBottom: 'none',
           flexWrap: 'wrap',
           position: 'relative',
           zIndex: 10,
         }}
       >
-        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em', marginRight: 4 }}>
+        <span
+          style={{
+            fontSize: 'var(--text-xs)',
+            fontWeight: 600,
+            color: 'var(--text-muted)',
+            letterSpacing: '0.04em',
+            marginRight: 'var(--space-1)',
+          }}
+        >
           FORMAT:
         </span>
 
-        {/* Bold */}
         <button
           type="button"
           onMouseDown={e => { e.preventDefault(); applyFormat('bold'); }}
           className="v-circle-btn"
-          style={{ width: 30, height: 30, fontWeight: 700 }}
           title="Bold (Select text & click)"
           aria-label="Bold"
         >
-          <BoldIcon size={13} />
+          <BoldIcon size={16} aria-hidden="true" />
         </button>
 
-        {/* Underline */}
         <button
           type="button"
           onMouseDown={e => { e.preventDefault(); applyFormat('underline'); }}
           className="v-circle-btn"
-          style={{ width: 30, height: 30 }}
           title="Underline (Select text & click)"
           aria-label="Underline"
         >
-          <UnderlineIcon size={13} />
+          <UnderlineIcon size={16} aria-hidden="true" />
         </button>
 
-        {/* Strikethrough */}
         <button
           type="button"
           onMouseDown={e => { e.preventDefault(); applyFormat('strikeThrough'); }}
           className="v-circle-btn"
-          style={{ width: 30, height: 30 }}
           title="Strikethrough (Select text & click)"
           aria-label="Strikethrough"
         >
-          <StrikethroughIcon size={13} />
+          <StrikethroughIcon size={16} aria-hidden="true" />
         </button>
 
-        <div style={{ width: 1, height: 16, background: 'var(--sage-border)', margin: '0 4px' }} />
+        <div style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 var(--space-1)' }} />
 
-        {/* Clear formatting */}
         <button
           type="button"
           onMouseDown={e => { e.preventDefault(); clearFormatting(); }}
           className="v-circle-btn"
-          style={{ width: 30, height: 30 }}
           title="Clear formatting on selection"
           aria-label="Clear formatting"
         >
-          <RotateCcw size={12} />
+          <RotateCcw size={15} aria-hidden="true" />
         </button>
 
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 'auto' }}>
+        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginLeft: 'auto' }}>
           Select text to format
         </span>
 
-        {/* Always-Visible Standard Writing Color & Highlight Swatches */}
         <div style={{ flexBasis: '100%', width: '100%' }}>
           <WritingColorControls
             selectedColor={selectedColor}
@@ -278,24 +276,23 @@ export function VisualRichEditor({
           className={`rich-text-editor font-system ${className}`}
           style={{
             minHeight,
-            padding: '16px',
+            padding: 'var(--space-4)',
             background: 'var(--surface)',
-            border: '1.5px solid var(--sage-border)',
-            borderBottomLeftRadius: 14,
-            borderBottomRightRadius: 14,
-            outline: isFocused ? '2px solid var(--sage-accent)' : 'none',
+            border: `1px solid ${isFocused ? 'var(--accent)' : 'var(--border)'}`,
+            borderBottomLeftRadius: 'var(--radius-md)',
+            borderBottomRightRadius: 'var(--radius-md)',
+            outline: isFocused ? '2px solid var(--accent-muted)' : 'none',
             outlineOffset: -1,
             color: 'var(--text-primary)',
-            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-            fontSize: 15,
-            lineHeight: 1.6,
+            fontFamily: 'var(--font-sans)',
+            fontSize: 'var(--text-base)',
+            lineHeight: 'var(--leading-body)',
             wordBreak: 'break-word',
             whiteSpace: 'pre-wrap',
             cursor: 'text',
           }}
         />
 
-        {/* Visual placeholder when empty */}
         {isEmpty && !isFocused && (
           <div
             onClick={() => {
@@ -303,12 +300,13 @@ export function VisualRichEditor({
             }}
             style={{
               position: 'absolute',
-              top: 16,
-              left: 16,
+              top: 'var(--space-4)',
+              left: 'var(--space-4)',
+              right: 'var(--space-4)',
               color: 'var(--text-muted)',
-              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-              fontSize: 15,
-              lineHeight: 1.6,
+              fontFamily: 'var(--font-sans)',
+              fontSize: 'var(--text-base)',
+              lineHeight: 'var(--leading-body)',
               pointerEvents: 'none',
               userSelect: 'none',
             }}

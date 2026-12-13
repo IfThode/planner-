@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Lock, Eye, EyeOff, ArrowRight, ShieldCheck, AlertTriangle, WifiOff, CheckCircle2 } from 'lucide-react';
+import { Lock, Eye, EyeOff, ArrowRight, ShieldCheck, AlertTriangle, WifiOff, CheckCircle2, LoaderCircle } from 'lucide-react';
 import { apiFetch, storeSessionToken } from '@/lib/api/apiClient';
 import {
   loadOfflinePasswordVerifier,
@@ -23,7 +23,6 @@ export function MasterLockScreen({ onUnlock }: MasterLockScreenProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Brief delay so the mount animation has started before we focus
     const tid = setTimeout(() => inputRef.current?.focus(), 150);
     let cancelled = false;
     void loadOfflinePasswordVerifier().then(verifier => {
@@ -117,93 +116,110 @@ export function MasterLockScreen({ onUnlock }: MasterLockScreenProps) {
   return (
     <div
       style={{
-        position: 'fixed', inset: 0, zIndex: 100,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 'max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom))',
-        background: 'var(--bg-void)',
+        position: 'fixed',
+        inset: 0,
+        zIndex: 100,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding:
+          'max(var(--space-4), var(--safe-top)) var(--space-4) max(var(--space-4), var(--safe-bottom))',
+        background: 'var(--bg)',
       }}
     >
       <div className="vision-room-bg" />
 
       <div
-        className="v-card"
+        className="v-card ui-page-enter"
         style={{
-          width: '100%', maxWidth: 400,
-          padding: '40px 32px',
-          display: 'flex', flexDirection: 'column', alignItems: 'center',
-          position: 'relative', zIndex: 10,
-          borderRadius: 18,
-          animation: 'vScaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+          width: '100%',
+          maxWidth: 400,
+          padding: 'var(--space-8) var(--space-6)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          position: 'relative',
+          zIndex: 10,
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--shadow-lg)',
         }}
       >
-        {/* Logo badge */}
-        <div style={{ position: 'relative', marginBottom: 24 }}>
+        <div style={{ position: 'relative', marginBottom: 'var(--space-6)' }}>
           <div
             style={{
-              width: 76, height: 76, borderRadius: '50%', overflow: 'hidden', padding: 4,
-              background: 'var(--sage-surface)',
-              border: '2px solid var(--sage-border-strong)',
-              boxShadow: 'var(--shadow-card)',
+              width: 76,
+              height: 76,
+              borderRadius: 'var(--radius-pill)',
+              overflow: 'hidden',
+              padding: 'var(--space-1)',
+              background: 'var(--accent-muted)',
+              border: '2px solid var(--accent-border)',
+              boxShadow: 'var(--shadow-sm)',
             }}
           >
             <img
               src="/icons/icon-192.png"
               alt="Sam'Space"
-              style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+              style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-pill)', objectFit: 'cover' }}
             />
           </div>
-          {/* Lock badge */}
           <div
             style={{
-              position: 'absolute', bottom: -4, right: -4,
-              width: 26, height: 26, borderRadius: '50%',
-              background: 'var(--action-primary)',
+              position: 'absolute',
+              bottom: -4,
+              right: -4,
+              width: 28,
+              height: 28,
+              borderRadius: 'var(--radius-pill)',
+              background: 'var(--accent)',
               border: '2px solid var(--surface)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: 'var(--shadow-btn)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <Lock size={13} style={{ color: 'var(--action-ink)' }} />
+            <Lock size={14} color="var(--accent-contrast)" aria-hidden="true" />
           </div>
         </div>
 
-        {/* Title */}
         <h1
           style={{
-            fontSize: 26, fontWeight: 700, letterSpacing: '0.03em',
-            margin: '0 0 6px', color: 'var(--text-primary)', textAlign: 'center',
-            fontFamily: 'var(--font-heading)',
+            fontSize: 'var(--text-2xl)',
+            fontWeight: 700,
+            lineHeight: 'var(--leading-tight)',
+            margin: '0 0 var(--space-2)',
+            color: 'var(--text-primary)',
+            textAlign: 'center',
           }}
         >
           Sam&rsquo;Space
         </h1>
         <p
           style={{
-            fontSize: 13, color: 'var(--text-muted)', textAlign: 'center',
-            margin: '0 0 12px', maxWidth: '28ch', lineHeight: 1.5,
+            fontSize: 'var(--text-sm)',
+            color: 'var(--text-muted)',
+            textAlign: 'center',
+            margin: '0 0 var(--space-4)',
+            maxWidth: '28ch',
+            lineHeight: 'var(--leading-body)',
           }}
         >
           Protected workspace · Enter your master password
         </p>
 
         <div
+          className="v-status-badge"
           style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '5px 12px',
-            borderRadius: 999,
-            marginBottom: 20,
-            fontSize: 11.5,
-            fontWeight: 600,
-            background: 'var(--sage-bg)',
-            border: '1px solid var(--sage-border)',
-            color: 'var(--text-secondary)',
+            marginBottom: 'var(--space-6)',
+            padding: 'var(--space-2) var(--space-3)',
+            background: !isOnline ? 'var(--warning-muted)' : 'var(--success-muted)',
+            borderColor: !isOnline ? 'var(--warning-border)' : 'var(--success-border)',
+            color: !isOnline ? 'var(--warning)' : 'var(--success)',
           }}
         >
           {!isOnline ? (
             <>
-              <WifiOff size={12} style={{ color: 'var(--sage-text)', flexShrink: 0 }} />
+              <WifiOff size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>
                 {offlineReady
                   ? 'Offline mode · Synced password unlock ready'
@@ -212,7 +228,7 @@ export function MasterLockScreen({ onUnlock }: MasterLockScreenProps) {
             </>
           ) : (
             <>
-              <CheckCircle2 size={12} style={{ color: 'var(--sage-text)', flexShrink: 0 }} />
+              <CheckCircle2 size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>
                 {offlineReady
                   ? 'Offline password synced · 5h saved session'
@@ -222,28 +238,33 @@ export function MasterLockScreen({ onUnlock }: MasterLockScreenProps) {
           )}
         </div>
 
-        {/* Error */}
         {error && (
           <div
             id="lock-error"
             role="alert"
             style={{
-              width: '100%', padding: '10px 14px', borderRadius: 12, marginBottom: 18,
-              background: 'var(--action-primary-soft)',
-              border: '1px solid var(--action-primary-border)',
-              color: 'var(--action-primary-text)', fontSize: 12.5, fontWeight: 600,
-              display: 'flex', alignItems: 'center', gap: 8,
+              width: '100%',
+              padding: 'var(--space-3) var(--space-4)',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: 'var(--space-4)',
+              background: 'var(--danger-muted)',
+              border: '1px solid var(--danger-border)',
+              color: 'var(--danger)',
+              fontSize: 'var(--text-sm)',
+              fontWeight: 500,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
             }}
           >
-            <AlertTriangle size={14} style={{ flexShrink: 0 }} />
-            {error}
+            <AlertTriangle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
+            <span>{error}</span>
           </div>
         )}
 
-        {/* Form */}
         <form
           onSubmit={handleUnlock}
-          style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}
+          style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
           aria-label="Unlock form"
         >
           <div style={{ position: 'relative', width: '100%' }}>
@@ -254,7 +275,7 @@ export function MasterLockScreen({ onUnlock }: MasterLockScreenProps) {
               onChange={e => { setPassword(e.target.value); if (error) setError(''); }}
               placeholder="Master password…"
               className="v-input"
-              style={{ fontSize: 14, padding: '12px 44px 12px 16px', minHeight: 48 }}
+              style={{ paddingRight: 48, minHeight: 48 }}
               disabled={loading}
               autoComplete="current-password"
               aria-label="Master password"
@@ -264,13 +285,24 @@ export function MasterLockScreen({ onUnlock }: MasterLockScreenProps) {
               type="button"
               onClick={() => setShowPwd(p => !p)}
               style={{
-                position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                background: 'none', border: 'none', color: 'var(--text-muted)',
-                cursor: 'pointer', padding: 6, display: 'flex',
+                position: 'absolute',
+                right: 2,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                width: 44,
+                height: 44,
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 'var(--radius-sm)',
               }}
               aria-label={showPwd ? 'Hide password' : 'Show password'}
             >
-              {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showPwd ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
 
@@ -278,26 +310,19 @@ export function MasterLockScreen({ onUnlock }: MasterLockScreenProps) {
             type="submit"
             disabled={!password.trim() || loading}
             className="v-pill-btn v-pill-btn-primary"
-            style={{ width: '100%', padding: '13px', fontSize: 14, fontWeight: 700, gap: 8, minHeight: 48 }}
+            style={{ width: '100%', minHeight: 48 }}
             aria-busy={loading}
           >
             {loading ? (
               <>
-                <span
-                  style={{
-                    width: 15, height: 15, borderRadius: '50%',
-                    border: '2px solid color-mix(in srgb, var(--ink) 35%, transparent)', borderTopColor: 'var(--ink)',
-                    display: 'inline-block', animation: 'spin 0.7s linear infinite',
-                    flexShrink: 0,
-                  }}
-                />
-                Verifying…
+                <LoaderCircle size={16} className="ui-spin" aria-hidden="true" />
+                <span>Verifying…</span>
               </>
             ) : (
               <>
-                <ShieldCheck size={16} />
-                Unlock Workspace
-                <ArrowRight size={15} />
+                <ShieldCheck size={17} aria-hidden="true" />
+                <span>Unlock Workspace</span>
+                <ArrowRight size={16} aria-hidden="true" />
               </>
             )}
           </button>

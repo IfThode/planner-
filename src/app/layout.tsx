@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { SmoothScrollProvider } from '@/components/Layout/SmoothScrollProvider';
 import { ScrollRevealController } from '@/components/Layout/ScrollRevealController';
 import './globals.css';
+import '@/styles/design-tokens.css';
 
 export const metadata: Metadata = {
   title: "Sam'Space",
@@ -25,7 +26,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#F8F6F0',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f6f7f9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0e14' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,

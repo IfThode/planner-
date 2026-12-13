@@ -14,31 +14,23 @@ export function ImagePreviewModal({ imageUrl, title, onClose }: ImagePreviewModa
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 70,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        background: 'rgba(24, 32, 25, 0.42)',
-      }}
+      className="v-modal-backdrop"
+      style={{ zIndex: 70 }}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Preview of ${title}`}
     >
       <div
-        className="g-card sage-media-frame"
+        className="g-card v-card v-modal-dialog sage-media-frame"
         style={{
           maxWidth: '90vw',
-          maxHeight: '90vh',
+          maxHeight: 'calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom))',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
           position: 'relative',
-          padding: 8,
+          padding: 'var(--space-2)',
           background: 'var(--sage-bg)',
         }}
         onClick={e => e.stopPropagation()}
@@ -46,7 +38,7 @@ export function ImagePreviewModal({ imageUrl, title, onClose }: ImagePreviewModa
         <button
           onClick={onClose}
           className="g-icon-btn"
-          style={{ position: 'absolute', top: 14, right: 14, zIndex: 10, width: 34, height: 34 }}
+          style={{ position: 'absolute', top: 'var(--space-3)', right: 'var(--space-3)', zIndex: 10 }}
           aria-label="Close image preview"
         >
           <X size={15} />
@@ -55,11 +47,11 @@ export function ImagePreviewModal({ imageUrl, title, onClose }: ImagePreviewModa
         <img
           src={imageUrl}
           alt={title}
-          style={{ maxHeight: '78vh', width: 'auto', objectFit: 'contain', margin: '0 auto', borderRadius: 10 }}
+          style={{ maxHeight: 'min(78dvh, calc(100dvh - var(--space-16) - var(--safe-top) - var(--safe-bottom)))', width: 'auto', objectFit: 'contain', margin: '0 auto', borderRadius: 'var(--radius-md)' }}
         />
 
-        <div style={{ padding: '10px 16px', marginTop: 8, borderRadius: 10, background: 'var(--sage-surface)', border: '1px solid var(--sage-border)', textAlign: 'center' }}>
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--sage-text)' }}>{title}</p>
+        <div style={{ padding: 'var(--space-2) var(--space-4)', marginTop: 'var(--space-2)', borderRadius: 'var(--radius-md)', background: 'var(--sage-surface)', border: '1px solid var(--sage-border)', textAlign: 'center' }}>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--sage-text)' }}>{title}</p>
         </div>
       </div>
     </div>

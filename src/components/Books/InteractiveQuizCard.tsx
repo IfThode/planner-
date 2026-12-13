@@ -50,7 +50,6 @@ export function InteractiveQuizCard({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, number | string>>({});
-  // Separate answer key & explanations remain strictly hidden until finished
   const [isCompleted, setIsCompleted] = useState(false);
 
   const currentQuestion = orderedQuestions[currentIndex];
@@ -59,16 +58,18 @@ export function InteractiveQuizCard({
   if (!questions || totalQuestions === 0 || !currentQuestion) {
     return (
       <div
-        className="v-card sage-section-card"
+        className="v-card"
         style={{
-          padding: 24,
+          padding: 'var(--space-6)',
           textAlign: 'center',
           color: 'var(--text-secondary)',
         }}
       >
-        <Brain size={36} style={{ margin: '0 auto 12px auto', color: 'var(--sage-text)' }} />
-        <h4 style={{ margin: '0 0 8px 0', color: 'var(--text-primary)' }}>No Quiz Questions Available</h4>
-        <p style={{ margin: '0 0 16px 0', fontSize: 13 }}>
+        <Brain size={36} style={{ margin: '0 auto var(--space-3) auto', color: 'var(--accent)' }} aria-hidden="true" />
+        <h4 style={{ margin: '0 0 var(--space-2) 0', fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>
+          No Quiz Questions Available
+        </h4>
+        <p style={{ margin: '0 0 var(--space-4) 0', fontSize: 'var(--text-sm)' }}>
           Quiz questions for this reading section have not been generated yet or pages were empty.
         </p>
         {onRegenerateQuiz && (
@@ -77,7 +78,6 @@ export function InteractiveQuizCard({
             className="v-pill-btn v-pill-btn-primary"
             onClick={onRegenerateQuiz}
             disabled={isRegenerating}
-            style={{ padding: '8px 18px', fontSize: 12, fontWeight: 600 }}
           >
             {isRegenerating ? 'Generating Question Set…' : 'Generate Multi-Format Questions'}
           </button>
@@ -138,15 +138,15 @@ export function InteractiveQuizCard({
     setIsCompleted(false);
   };
 
-  // --- Separate Answer Key & Results Screen (Visible ONLY after completion) ---
+  // --- Separate Answer Key & Results Screen ---
   if (isCompleted) {
     return (
       <div
-        className="v-card sage-section-card"
+        className="v-card ui-page-enter"
         style={{
-          padding: 24,
+          padding: 'var(--space-6)',
           display: 'grid',
-          gap: 18,
+          gap: 'var(--space-6)',
         }}
       >
         <div style={{ textAlign: 'center' }}>
@@ -154,72 +154,69 @@ export function InteractiveQuizCard({
             style={{
               width: 52,
               height: 52,
-              borderRadius: '50%',
-              margin: '0 auto 10px auto',
+              borderRadius: 'var(--radius-pill)',
+              margin: '0 auto var(--space-3) auto',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'var(--sage-surface)',
-              border: '1px solid var(--sage-border-strong)',
-              color: 'var(--sage-text)',
+              background: 'var(--accent-muted)',
+              color: 'var(--accent)',
             }}
           >
-            <Award size={28} />
+            <Award size={28} aria-hidden="true" />
           </div>
-          <h3 style={{ margin: '0 0 6px 0', color: 'var(--text-primary)' }}>
+          <h3 style={{ margin: '0 0 var(--space-2) 0', fontSize: 'var(--text-lg)', color: 'var(--text-primary)' }}>
             Question Set Completed — Answer Key Unlocked
           </h3>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
             {bookTitle} · {assignmentTitle}
           </p>
         </div>
 
         <div
           style={{
-            padding: 16,
-            borderRadius: 12,
-            background: 'var(--surface-elevated)',
-            border: '1px solid var(--surface-border-bright)',
+            padding: 'var(--space-4)',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--surface-2)',
             display: 'flex',
             justifyContent: 'space-around',
             alignItems: 'center',
             textAlign: 'center',
-            gap: 12,
+            gap: 'var(--space-3)',
             flexWrap: 'wrap',
           }}
         >
           {objectiveQuestions.length > 0 && (
             <div>
-              <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)' }}>
+              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {correctObjectiveCount} / {objectiveQuestions.length}
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Choice Accuracy</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Choice Accuracy</div>
             </div>
           )}
           <div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--text-primary)' }}>
               {answeredCount} / {totalQuestions}
             </div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Responses Completed</div>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Responses Completed</div>
           </div>
           <div>
-            <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--accent)' }}>
               {scorePercent}%
             </div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Mastery Score</div>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Mastery Score</div>
           </div>
         </div>
 
-        {/* Separate Answer Key Organized by Category */}
-        <div style={{ display: 'grid', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)', fontWeight: 700, fontSize: 14 }}>
-            <KeyRound size={16} />
+        <div className="ui-stagger-list" style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--text-primary)', fontWeight: 700, fontSize: 'var(--text-base)' }}>
+            <KeyRound size={16} color="var(--accent)" aria-hidden="true" />
             <span>Separate Answer Key &amp; Explanations</span>
           </div>
 
           {orderedGroups.map(({ meta, items }) => (
-            <div key={meta.id} style={{ display: 'grid', gap: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <div key={meta.id} style={{ display: 'grid', gap: 'var(--space-3)' }}>
+              <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {meta.order}. {meta.label}
               </div>
 
@@ -234,39 +231,52 @@ export function InteractiveQuizCard({
                   <div
                     key={q.id}
                     style={{
-                      padding: 14,
-                      borderRadius: 12,
-                      background: 'var(--surface)',
-                      border: '1px solid var(--surface-border)',
+                      padding: 'var(--space-4)',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'var(--surface-2)',
                       display: 'grid',
-                      gap: 8,
+                      gap: 'var(--space-2)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-primary)' }}>
                           Q{displayNumber}
                         </span>
-                        <span style={{ fontSize: 10.5, padding: '2px 7px', borderRadius: 5, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', color: 'var(--text-secondary)' }}>
+                        <span className="v-status-badge">
                           {QUIZ_DIFFICULTY_LABELS[diffKey]} · {QUIZ_FORMAT_LABELS[formatKey]}
                         </span>
                       </div>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        {choiceBacked && (isRight ? <CheckCircle2 size={14} /> : <XCircle size={14} />)}
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
+                        {choiceBacked &&
+                          (isRight ? (
+                            <CheckCircle2 size={15} color="var(--success)" aria-label="Correct" />
+                          ) : (
+                            <XCircle size={15} color="var(--danger)" aria-label="Incorrect" />
+                          ))}
                         PDF p. {q.sourcePdfPages.join(', ')}
                       </span>
                     </div>
 
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {q.question}
                     </div>
 
                     {choiceBacked ? (
-                      <div style={{ fontSize: 12.5, padding: '8px 10px', borderRadius: 8, background: 'var(--accent-glow)', border: '1px solid var(--surface-border-bright)', color: 'var(--text-primary)' }}>
+                      <div
+                        style={{
+                          fontSize: 'var(--text-sm)',
+                          padding: 'var(--space-2) var(--space-3)',
+                          borderRadius: 'var(--radius-sm)',
+                          background: 'var(--success-muted)',
+                          border: '1px solid var(--success-border)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
                         <strong>Correct Answer: </strong>
                         {String.fromCharCode(65 + q.correctOptionIndex)}: {q.options[q.correctOptionIndex]}
                         {typeof userVal === 'number' && userVal !== q.correctOptionIndex && (
-                          <div style={{ marginTop: 4, color: 'var(--text-muted)', fontSize: 11.5 }}>
+                          <div style={{ marginTop: 'var(--space-1)', color: 'var(--danger)', fontSize: 'var(--text-xs)' }}>
                             Your selection: {String.fromCharCode(65 + userVal)}: {q.options[userVal]}
                           </div>
                         )}
@@ -274,13 +284,30 @@ export function InteractiveQuizCard({
                     ) : (
                       <>
                         {typeof userVal === 'string' && userVal.trim() && (
-                          <div style={{ fontSize: 12, padding: '8px 10px', borderRadius: 8, background: 'var(--surface-elevated)', border: '1px solid var(--surface-border)', color: 'var(--text-secondary)' }}>
+                          <div
+                            style={{
+                              fontSize: 'var(--text-sm)',
+                              padding: 'var(--space-2) var(--space-3)',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'var(--surface)',
+                              color: 'var(--text-secondary)',
+                            }}
+                          >
                             <strong style={{ color: 'var(--text-primary)' }}>Your Response: </strong>
                             {userVal}
                           </div>
                         )}
                         {q.sampleAnswer && (
-                          <div style={{ fontSize: 12.5, padding: '8px 10px', borderRadius: 8, background: 'var(--accent-glow)', border: '1px solid var(--surface-border-bright)', color: 'var(--text-primary)' }}>
+                          <div
+                            style={{
+                              fontSize: 'var(--text-sm)',
+                              padding: 'var(--space-2) var(--space-3)',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'var(--success-muted)',
+                              border: '1px solid var(--success-border)',
+                              color: 'var(--text-primary)',
+                            }}
+                          >
                             <strong>Model Answer: </strong>
                             {q.sampleAnswer}
                           </div>
@@ -289,22 +316,22 @@ export function InteractiveQuizCard({
                     )}
 
                     {q.authorPrinciple && (
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
                         <strong style={{ color: 'var(--text-primary)' }}>Author&apos;s Principle: </strong>
                         {q.authorPrinciple}
                       </div>
                     )}
 
                     {q.interpretation && (
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
                         <strong style={{ color: 'var(--text-primary)' }}>Interpretation: </strong>
                         {q.interpretation}
                       </div>
                     )}
 
-                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
                       <strong style={{ color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Sparkles size={12} /> Explanation:{' '}
+                        <Sparkles size={13} color="var(--accent)" aria-hidden="true" /> Explanation:{' '}
                       </strong>
                       {q.explanation}
                     </div>
@@ -315,14 +342,9 @@ export function InteractiveQuizCard({
           ))}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <button
-            type="button"
-            className="v-pill-btn"
-            onClick={handleRetry}
-            style={{ padding: '8px 18px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-          >
-            <RotateCcw size={14} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+          <button type="button" className="v-pill-btn" onClick={handleRetry}>
+            <RotateCcw size={15} aria-hidden="true" />
             <span>Retry Question Set</span>
           </button>
 
@@ -337,9 +359,8 @@ export function InteractiveQuizCard({
                 await onRegenerateQuiz();
               }}
               disabled={isRegenerating}
-              style={{ padding: '8px 18px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              <BookOpen size={14} />
+              <BookOpen size={15} aria-hidden="true" />
               <span>{isRegenerating ? 'Regenerating…' : 'Generate Fresh Set'}</span>
             </button>
           )}
@@ -348,7 +369,7 @@ export function InteractiveQuizCard({
     );
   }
 
-  // --- Active Question Screen (Answer Key stays hidden until finished) ---
+  // --- Active Question Screen ---
   const categoryMeta = getQuizCategoryMeta(normalizeQuizCategory(currentQuestion.category, currentIndex));
   const choiceBacked = isChoiceQuestion(currentQuestion);
   const diffKey = normalizeQuizDifficulty(currentQuestion.difficulty, currentIndex);
@@ -358,46 +379,40 @@ export function InteractiveQuizCard({
 
   return (
     <div
-      className="v-card sage-section-card"
+      className="v-card"
       style={{
-        padding: 22,
+        padding: 'var(--space-6)',
         display: 'grid',
-        gap: 16,
+        gap: 'var(--space-4)',
       }}
     >
       {/* Top Metadata Badges */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
             Question {currentIndex + 1} of {totalQuestions}
           </span>
-          <span className="v-status-badge">
-            {categoryMeta.order}. {categoryMeta.label}
-          </span>
-          <span className="v-status-badge">
-            {QUIZ_DIFFICULTY_LABELS[diffKey]}
-          </span>
-          <span className="v-status-badge">
-            {QUIZ_FORMAT_LABELS[formatKey]}
-          </span>
+          <span className="v-status-badge">{categoryMeta.order}. {categoryMeta.label}</span>
+          <span className="v-status-badge">{QUIZ_DIFFICULTY_LABELS[diffKey]}</span>
+          <span className="v-status-badge">{QUIZ_FORMAT_LABELS[formatKey]}</span>
           {currentQuestion.sourcePdfPages?.length > 0 && (
-            <span className="v-status-badge">
-              PDF p. {currentQuestion.sourcePdfPages.join(', ')}
-            </span>
+            <span className="v-status-badge">PDF p. {currentQuestion.sourcePdfPages.join(', ')}</span>
           )}
         </div>
 
-        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
           {answeredCount}/{totalQuestions} answered · Answer key hidden until finish
         </div>
       </div>
 
-      {/* Progress Bar */}
-      <div className="v-budget-bar" style={{ height: 6 }}>
+      {/* Progress Bar (GPU-only scaleX) */}
+      <div className="v-budget-bar">
         <div
           className="v-budget-bar-fill"
           style={{
-            width: `${((currentIndex + 1) / totalQuestions) * 100}%`,
+            width: '100%',
+            transform: `scaleX(${(currentIndex + 1) / totalQuestions})`,
+            background: 'var(--accent)',
           }}
         />
       </div>
@@ -405,19 +420,19 @@ export function InteractiveQuizCard({
       {/* Question Prompt */}
       <div
         style={{
-          fontSize: 15,
+          fontSize: 'var(--text-base)',
           fontWeight: 600,
           color: 'var(--text-primary)',
-          lineHeight: 1.5,
-          padding: '4px 0',
+          lineHeight: 'var(--leading-body)',
+          padding: 'var(--space-1) 0',
         }}
       >
         {currentQuestion.question}
       </div>
 
-      {/* Answer Input: Choice buttons OR Written Reflection/Analysis Textarea */}
+      {/* Answer Input */}
       {choiceBacked ? (
-        <div style={{ display: 'grid', gap: 10 }}>
+        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
           {currentQuestion.options.map((option, optIdx) => {
             const letter = optionLetters[optIdx] || `#${optIdx + 1}`;
             const isSelected = currentResponse === optIdx;
@@ -426,36 +441,36 @@ export function InteractiveQuizCard({
               <button
                 key={optIdx}
                 type="button"
+                className="v-card--interactive"
                 onClick={() => setResponses(prev => ({ ...prev, [currentQuestion.id]: optIdx }))}
                 style={{
-                  padding: '12px 16px',
-                  borderRadius: 12,
-                  border: `1px solid ${isSelected ? 'var(--sage-accent)' : 'var(--surface-border)'}`,
-                  background: isSelected ? 'var(--sage-surface)' : 'var(--surface)',
+                  minHeight: 'var(--tap-min)',
+                  padding: 'var(--space-3) var(--space-4)',
+                  borderRadius: 'var(--radius-md)',
+                  border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
+                  background: isSelected ? 'var(--accent-muted)' : 'var(--surface)',
                   color: 'var(--text-primary)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 12,
+                  gap: 'var(--space-3)',
                   textAlign: 'left',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  fontSize: 13,
-                  lineHeight: 1.4,
+                  fontSize: 'var(--text-sm)',
+                  lineHeight: 'var(--leading-body)',
                 }}
               >
                 <span
                   style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: '50%',
+                    width: 28,
+                    height: 28,
+                    borderRadius: 'var(--radius-pill)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 700,
-                    fontSize: 11,
-                    background: isSelected ? 'var(--accent)' : 'var(--surface-elevated)',
-                    color: isSelected ? 'var(--ink)' : 'var(--text-secondary)',
-                    border: '1px solid var(--surface-border)',
+                    fontSize: 'var(--text-xs)',
+                    background: isSelected ? 'var(--accent)' : 'var(--surface-2)',
+                    color: isSelected ? 'var(--accent-contrast)' : 'var(--text-secondary)',
                     flexShrink: 0,
                   }}
                 >
@@ -474,11 +489,7 @@ export function InteractiveQuizCard({
           placeholder="Write your response based on the reading..."
           className="v-input font-system"
           style={{
-            width: '100%',
-            padding: '12px 14px',
-            fontSize: 13,
-            lineHeight: 1.5,
-            minHeight: 108,
+            minHeight: 112,
             resize: 'vertical',
           }}
         />
@@ -490,9 +501,9 @@ export function InteractiveQuizCard({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginTop: 4,
+          marginTop: 'var(--space-1)',
           flexWrap: 'wrap',
-          gap: 10,
+          gap: 'var(--space-3)',
         }}
       >
         <button
@@ -500,44 +511,20 @@ export function InteractiveQuizCard({
           className="v-pill-btn"
           disabled={currentIndex === 0}
           onClick={handlePrevious}
-          style={{
-            padding: '7px 14px',
-            fontSize: 12,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={15} aria-hidden="true" />
           <span>Previous</span>
         </button>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {currentIndex < totalQuestions - 1 && (
-            <button
-              type="button"
-              className="v-pill-btn"
-              onClick={handleFinishQuiz}
-              style={{ padding: '7px 14px', fontSize: 12, fontWeight: 600 }}
-            >
+            <button type="button" className="v-pill-btn" onClick={handleFinishQuiz}>
               Finish &amp; Reveal Key
             </button>
           )}
-          <button
-            type="button"
-            className="v-pill-btn v-pill-btn-accent"
-            onClick={handleNext}
-            style={{
-              padding: '8px 20px',
-              fontSize: 12,
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
+          <button type="button" className="v-pill-btn v-pill-btn-accent" onClick={handleNext}>
             <span>{currentIndex === totalQuestions - 1 ? 'Finish & Reveal Answer Key' : 'Next Question'}</span>
-            <ArrowRight size={14} />
+            <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       </div>

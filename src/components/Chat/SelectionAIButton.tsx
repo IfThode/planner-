@@ -357,7 +357,7 @@ export function SelectionAIButton({
 
   if (!target || typeof window === 'undefined') return null;
 
-  const buttonSize = target.isTouch ? 28 : 24;
+  const buttonSize = target.isTouch ? 44 : 28;
   const coords = computeSelectionButtonPosition(
     target.rect,
     { width: window.innerWidth, height: window.innerHeight },
@@ -391,6 +391,7 @@ export function SelectionAIButton({
         left: `${coords.left}px`,
         width: `${buttonSize}px`,
         height: `${buttonSize}px`,
+        boxShadow: 'var(--shadow-md)',
       }}
       onMouseDown={(e) => {
         e.preventDefault();

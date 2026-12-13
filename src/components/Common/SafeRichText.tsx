@@ -42,11 +42,6 @@ interface StackFrame {
   children: React.ReactNode[];
 }
 
-/**
- * Safely converts basic inline markup (`<b>`, `<strong>`, `<i>`, `<em>`, `<u>`, `<s>`, `<code>`, `<mark>`, `<br>`,
- * `<font color="...">`, and safe `<span style="color:...;background-color:...">`) into React elements without `dangerouslySetInnerHTML`.
- * Unknown tags or event-handler attributes render literally as plain text.
- */
 export function SafeRichText({
   text,
   className,
@@ -88,10 +83,10 @@ export function SafeRichText({
           <mark
             key={key}
             style={{
-              backgroundColor: frame.backgroundColor || '#FEF08A',
-              color: frame.color || 'inherit',
-              padding: '0 2px',
-              borderRadius: 3,
+              backgroundColor: frame.backgroundColor || 'var(--warning-muted)',
+              color: frame.color || 'var(--text-primary)',
+              padding: '0 var(--space-1)',
+              borderRadius: 'var(--radius-sm)',
             }}
           >
             {frame.children}
@@ -103,7 +98,9 @@ export function SafeRichText({
           frame.color || frame.backgroundColor
             ? {
                 ...(frame.color ? { color: frame.color } : {}),
-                ...(frame.backgroundColor ? { backgroundColor: frame.backgroundColor, padding: '0 2px', borderRadius: 3 } : {}),
+                ...(frame.backgroundColor
+                  ? { backgroundColor: frame.backgroundColor, padding: '0 var(--space-1)', borderRadius: 'var(--radius-sm)' }
+                  : {}),
               }
             : undefined;
         return (
@@ -157,7 +154,6 @@ export function SafeRichText({
       } else if (!attrs.trim()) {
         stack.push({ tag: tagName, children: [] });
       } else {
-        // Ignore attributes on basic formatting tags while still formatting inner text safely.
         stack.push({ tag: tagName, children: [] });
       }
     }

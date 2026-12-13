@@ -56,25 +56,25 @@ export function ManualTimeModal({ taskId, taskTitle, isOpen, onClose }: ManualTi
         style={{
           width: '100%',
           maxWidth: 380,
-          padding: 24,
+          padding: 'var(--space-6)',
           position: 'relative',
         }}
       >
         <button
           onClick={onClose}
           className="g-icon-btn"
-          style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30 }}
+          style={{ position: 'absolute', top: 'var(--space-3)', right: 'var(--space-3)' }}
           aria-label="Close manual time dialog"
         >
           <X size={14} />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-3)', paddingRight: 'var(--space-8)' }}>
           <div
             style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
+              width: 'var(--tap-min)',
+              height: 'var(--tap-min)',
+              borderRadius: 'var(--radius-md)',
               background: 'var(--sage-surface)',
               border: '1px solid var(--sage-border-strong)',
               display: 'flex',
@@ -85,23 +85,23 @@ export function ManualTimeModal({ taskId, taskTitle, isOpen, onClose }: ManualTi
             <Clock size={16} style={{ color: 'var(--sage-text)' }} />
           </div>
           <div>
-            <h2 id="manual-time-title" className="font-bloody" style={{ fontSize: 18, margin: 0, color: 'var(--text-primary)' }}>
+            <h2 id="manual-time-title" className="font-bloody" style={{ fontSize: 'var(--text-lg)', margin: 0, color: 'var(--text-primary)' }}>
               Log Time Manually
             </h2>
-            <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <p style={{ margin: 'var(--space-1) 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {taskTitle}
             </p>
           </div>
         </div>
 
         {/* Quick Add Buttons */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, margin: '16px 0' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-2)', margin: 'var(--space-4) 0' }}>
           {[15, 30, 45, 60, 90, 120].map(m => (
             <button
               key={m}
               onClick={event => { void withActionFeedback('Logging time', () => handleAdd(m), event.currentTarget); }}
               className="g-btn"
-              style={{ padding: '8px 0', textAlign: 'center', fontSize: 12, fontWeight: 600 }}
+              style={{ padding: 'var(--space-2) 0', textAlign: 'center', fontSize: 'var(--text-xs)', fontWeight: 600 }}
             >
               +{m >= 60 ? `${m / 60}h` : `${m}m`}
             </button>
@@ -109,11 +109,11 @@ export function ManualTimeModal({ taskId, taskTitle, isOpen, onClose }: ManualTi
         </div>
 
         {/* Custom Input */}
-        <div style={{ paddingTop: 14, borderTop: '1px solid var(--surface-border)' }}>
+        <div style={{ paddingTop: 'var(--space-3)', paddingBottom: 'var(--safe-bottom)', borderTop: '1px solid var(--surface-border)' }}>
           <label htmlFor="custom-minutes" className="g-label">
             Or exact minutes:
           </label>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <input
               id="custom-minutes"
               type="number"
@@ -127,7 +127,7 @@ export function ManualTimeModal({ taskId, taskTitle, isOpen, onClose }: ManualTi
             <button
               onClick={event => { void withActionFeedback('Logging time', () => handleAdd(minutes), event.currentTarget); }}
               className="g-btn g-btn-primary"
-              style={{ padding: '0 16px', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}
+              style={{ padding: '0 var(--space-4)', display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: 'var(--text-xs)' }}
             >
               <Plus size={14} />
               <span>Add</span>

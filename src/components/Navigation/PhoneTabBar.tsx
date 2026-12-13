@@ -44,38 +44,54 @@ export function PhoneTabBar({ currentTab, onSelectTab }: PhoneTabBarProps) {
   }, [currentTab]);
 
   return (
-    <div className="phone-nav-shell">
+    <div className="phone-nav-shell" style={{ paddingBottom: 'var(--safe-bottom)' }}>
       {/* Floating Pomodoro Timer Pill */}
       {activeTimer && (
         <div
-          className="v-pill-btn phone-nav-timer"
+          className="v-card phone-nav-timer"
           role="group"
           aria-label={`Pomodoro timer for ${activeTimer.taskTitle}`}
-          style={{ padding: '7px 10px', gap: 8, maxWidth: 'min(92vw, 420px)', flexShrink: 0 }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            padding: 'var(--space-2) var(--space-3)',
+            gap: 'var(--space-2)',
+            borderRadius: 'var(--radius-pill)',
+            boxShadow: 'var(--shadow-md)',
+            maxWidth: 'min(92vw, 420px)',
+            flexShrink: 0,
+          }}
         >
-          {/* Pulse dot */}
           <span
             style={{
-              width: 8, height: 8, borderRadius: '50%', flexShrink: 0,
-              background: isFocus ? 'var(--accent)' : 'var(--text-muted)',
+              width: 8,
+              height: 8,
+              borderRadius: 'var(--radius-pill)',
+              flexShrink: 0,
+              background: isFocus ? 'var(--accent)' : 'var(--warning)',
             }}
             aria-hidden="true"
           />
-          {/* Task name */}
           <span
             style={{
-              fontSize: 12, fontWeight: 600, color: 'var(--text-primary)',
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              maxWidth: 120, flexShrink: 1,
+              fontSize: 'var(--text-xs)',
+              fontWeight: 600,
+              color: 'var(--text-primary)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              maxWidth: 120,
+              flexShrink: 1,
             }}
           >
             {activeTimer.taskTitle}
           </span>
-          {/* Countdown */}
           <span
             style={{
-              fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 800,
-              color: isFocus ? 'var(--text-primary)' : 'var(--text-secondary)',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 'var(--text-sm)',
+              fontWeight: 700,
+              color: isFocus ? 'var(--accent)' : 'var(--text-secondary)',
               flexShrink: 0,
             }}
             role="timer"
@@ -84,25 +100,22 @@ export function PhoneTabBar({ currentTab, onSelectTab }: PhoneTabBarProps) {
           >
             {formattedCountdown}
           </span>
-          {/* Controls */}
-          <div style={{ display: 'flex', gap: 4, flexShrink: 0, marginLeft: 'auto' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-1)', flexShrink: 0, marginLeft: 'auto' }}>
             <button
               type="button"
               onClick={isTimerRunning ? pauseTimer : resumeTimer}
               className="v-circle-btn"
-              style={{ width: 28, height: 28 }}
               aria-label={isTimerRunning ? 'Pause Pomodoro' : 'Resume Pomodoro'}
             >
-              {isTimerRunning ? <Pause size={12} /> : <Play size={12} />}
+              {isTimerRunning ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
             </button>
             <button
               type="button"
               onClick={stopTimer}
               className="v-circle-btn"
-              style={{ width: 28, height: 28 }}
               aria-label="Stop Pomodoro"
             >
-              <Square size={12} />
+              <Square size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -118,6 +131,7 @@ export function PhoneTabBar({ currentTab, onSelectTab }: PhoneTabBarProps) {
               type="button"
               onClick={() => onSelectTab(id)}
               className="phone-tab-button"
+              style={{ minHeight: 'var(--tap-min)', minWidth: 'var(--tap-min)' }}
               ref={isActive ? activeButtonRef : undefined}
               aria-label={label}
               aria-current={isActive ? 'page' : undefined}

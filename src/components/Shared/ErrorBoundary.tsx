@@ -35,12 +35,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div
+          role="alert"
+          className="v-card ui-page-enter"
           style={{
-            padding: '32px 24px',
+            padding: 'var(--space-8) var(--space-6)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 16,
+            gap: 'var(--space-4)',
             textAlign: 'center',
           }}
         >
@@ -48,31 +50,31 @@ export class ErrorBoundary extends React.Component<Props, State> {
             style={{
               width: 52,
               height: 52,
-              borderRadius: '50%',
-              background: 'var(--surface-elevated)',
-              border: '1px solid var(--surface-border-bright)',
+              borderRadius: 'var(--radius-pill)',
+              background: 'var(--danger-muted)',
+              border: '1px solid var(--danger-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <AlertTriangle size={24} style={{ color: 'var(--text-muted)' }} />
+            <AlertTriangle size={24} color="var(--danger)" aria-hidden="true" />
           </div>
           <div>
-            <p style={{ margin: '0 0 6px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              {this.props.fallbackLabel || 'Something went wrong'}
+            <p style={{ margin: '0 0 var(--space-2)', fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>
+              {this.props.fallbackLabel || 'This section could not load'}
             </p>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)', maxWidth: '34ch' }}>
-              {this.state.error?.message || 'An unexpected error occurred in this section.'}
+            <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', maxWidth: '36ch', lineHeight: 'var(--leading-body)' }}>
+              {this.state.error?.message || 'Reload this view to recover without losing your saved work.'}
             </p>
           </div>
           <button
+            type="button"
             onClick={this.handleReset}
-            className="v-pill-btn"
-            style={{ gap: 8, fontSize: 13, padding: '8px 20px', minHeight: 40 }}
+            className="v-pill-btn v-pill-btn-primary"
           >
-            <RefreshCw size={14} />
-            Try Again
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>Try Again</span>
           </button>
         </div>
       );

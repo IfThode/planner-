@@ -141,7 +141,6 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
         const savedEntry = day ? getDiaryFromDay(day) : null;
         setEntry(savedEntry || emptyEntry(currentDate));
         setLastSavedAt(savedEntry?.updatedAt || null);
-        // Self-heal historical duplicate `[Other device edit]` markers stored in DB
         if (savedEntry && day?.sheetData?.diary?.text && savedEntry.text !== day.sheetData.diary.text) {
           const healAt = Date.now();
           void mergeDayUpdate(currentDate, () => ({
@@ -188,7 +187,6 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
         setEntry(saved || emptyEntry(currentDate));
         setLastSavedAt(saved?.updatedAt || null);
       } else if (saved) {
-        // If only photo URLs upgraded from offline-media:// to https:// while typing text, apply the upgraded URLs cleanly
         const byOp = new Map(saved.photos.filter(p => p.operationId).map(p => [p.operationId!, p]));
         setEntry(prev => ({
           ...prev,
@@ -368,7 +366,6 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
           updatedAt: now,
         };
 
-        // Persist compressed photo locally FIRST so offline closing/refreshing never loses the upload queue
         await db.offlineMedia.put(offlineItem);
         previewUpdates[mediaId] = dataUrl;
 
@@ -396,7 +393,6 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
       const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
       const hasSession = typeof window !== 'undefined' && Boolean(getStoredSessionToken());
 
-      // Persist immediately in IndexedDB, and upload immediately if online & authenticated
       await persistEntry(currentDate, nextDraft, isOnline && hasSession, versionRef.current);
 
       if (!isOnline) {
@@ -456,27 +452,44 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
     : 'Your entry is filed under the date shown below';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <section className="v-card" style={{ padding: isPhone ? 16 : 22 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-          <div style={{ width: 42, height: 42, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--sage-surface)', border: '1px solid var(--sage-border)', color: 'var(--sage-text)' }}>
-            <NotebookPen size={20} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', paddingBottom: 'var(--safe-bottom)' }}>
+      <section className="v-card" style={{ padding: isPhone ? 'var(--space-4)' : 'var(--space-6)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent-muted)', color: 'var(--accent)', flexShrink: 0 }}>
+            <NotebookPen size={20} aria-hidden="true" />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 className="font-bloody" style={{ fontSize: isPhone ? 22 : 26, lineHeight: 1.1, margin: 0 }}>Diary</h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: 12, margin: '4px 0 0' }}>Keep a dated record of your days.</p>
+            <h1 className="font-bloody" style={{ fontSize: isPhone ? 'var(--text-xl)' : 'var(--text-2xl)', lineHeight: 'var(--leading-tight)', margin: 0 }}>
+              Diary
+            </h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-xs)', margin: 'var(--space-1) 0 0' }}>
+              Keep a dated record of your days.
+            </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-          <button type="button" onClick={() => shiftDate(-1)} className="v-circle-btn" style={{ width: 40, height: 40, flexShrink: 0 }} aria-label="Previous day" disabled={isUploading}>
-            <ChevronLeft size={18} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => shiftDate(-1)} className="v-circle-btn" style={{ flexShrink: 0 }} aria-label="Previous day" disabled={isUploading}>
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
-          <label style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 9, padding: '8px 12px', borderRadius: 13, border: '1px solid var(--surface-border)', background: 'var(--surface)' }}>
-            <CalendarDays size={17} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+          <label
+            style={{
+              flex: 1,
+              minWidth: 180,
+              minHeight: 'var(--tap-min)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+              padding: 'var(--space-2) var(--space-3)',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border)',
+              background: 'var(--surface)',
+            }}
+          >
+            <CalendarDays size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} aria-hidden="true" />
             <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-              <span style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', fontWeight: 700 }}>Entry date</span>
-              <span style={{ fontSize: 13, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatDiaryDate(currentDate)}</span>
+              <span style={{ fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 600 }}>Entry date</span>
+              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatDiaryDate(currentDate)}</span>
             </span>
             <input
               aria-label="Choose diary date"
@@ -484,22 +497,30 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
               value={currentDate}
               disabled={isUploading}
               onChange={event => void changeDate(event.target.value)}
-              style={{ width: isPhone ? 38 : 140, maxWidth: '42%', color: 'var(--text-primary)', background: 'transparent', border: 0, fontSize: 12 }}
+              style={{ width: isPhone ? 40 : 140, maxWidth: '42%', color: 'var(--text-primary)', background: 'transparent', border: 0, fontSize: 'var(--text-sm)' }}
             />
           </label>
-          <button type="button" onClick={() => shiftDate(1)} className="v-circle-btn" style={{ width: 40, height: 40, flexShrink: 0 }} aria-label="Next day" disabled={isUploading}>
-            <ChevronRight size={18} />
+          <button type="button" onClick={() => shiftDate(1)} className="v-circle-btn" style={{ flexShrink: 0 }} aria-label="Next day" disabled={isUploading}>
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
-          <button type="button" onClick={showToday} className="v-pill-btn" style={{ minHeight: 40, padding: '0 12px', flexShrink: 0 }} disabled={isUploading}>Today</button>
+          <button type="button" onClick={showToday} className="v-pill-btn" style={{ flexShrink: 0 }} disabled={isUploading}>
+            Today
+          </button>
         </div>
 
-        <div style={{ borderRadius: 16, padding: isPhone ? 15 : 20, background: 'var(--sage-bg)', border: '1px solid var(--sage-border)' }}>
-          <div style={{ marginBottom: 13 }}>
-            <div style={{ color: 'var(--sage-text)', fontSize: 10, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase' }}>Writing for</div>
-            <div style={{ color: 'var(--text-primary)', fontSize: isPhone ? 17 : 19, fontWeight: 700, marginTop: 4 }}>{formatDiaryDate(currentDate)}</div>
+        <div style={{ borderRadius: 'var(--radius-md)', padding: isPhone ? 'var(--space-4)' : 'var(--space-6)', background: 'var(--surface-2)' }}>
+          <div style={{ marginBottom: 'var(--space-3)' }}>
+            <div style={{ color: 'var(--accent)', fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+              Writing for
+            </div>
+            <div style={{ color: 'var(--text-primary)', fontSize: isPhone ? 'var(--text-base)' : 'var(--text-lg)', fontWeight: 700, marginTop: 'var(--space-1)' }}>
+              {formatDiaryDate(currentDate)}
+            </div>
           </div>
 
-          <label htmlFor="diary-entry-text" style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8 }}>What do you want to remember about this day?</label>
+          <label htmlFor="diary-entry-text" style={{ display: 'block', fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', marginBottom: 'var(--space-2)' }}>
+            What do you want to remember about this day?
+          </label>
           <VisualRichEditor
             id="diary-entry-text"
             value={entry.text}
@@ -509,12 +530,18 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
             minHeight={isPhone ? 220 : 290}
           />
 
-          <div style={{ display: 'flex', alignItems: isPhone ? 'stretch' : 'center', justifyContent: 'space-between', gap: 10, flexDirection: isPhone ? 'column' : 'row', marginTop: 12 }}>
-            <div style={{ minHeight: 20, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', fontSize: 11 }}>
-              {isSaving || isUploading ? <LoaderCircle size={13} className="animate-spin" /> : lastSavedAt && !isDirty ? <Check size={13} /> : <Clock3 size={13} />}
+          <div style={{ display: 'flex', alignItems: isPhone ? 'stretch' : 'center', justifyContent: 'space-between', gap: 'var(--space-3)', flexDirection: isPhone ? 'column' : 'row', marginTop: 'var(--space-3)' }}>
+            <div style={{ minHeight: 20, display: 'flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
+              {isSaving || isUploading ? (
+                <LoaderCircle size={14} className="ui-spin" aria-hidden="true" />
+              ) : lastSavedAt && !isDirty ? (
+                <Check size={14} color="var(--success)" aria-hidden="true" />
+              ) : (
+                <Clock3 size={14} aria-hidden="true" />
+              )}
               <span>{statusText}</span>
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
               <input
                 ref={photoInputRef}
                 type="file"
@@ -528,19 +555,19 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
                 className="v-pill-btn"
                 onClick={() => photoInputRef.current?.click()}
                 disabled={isLoading || isUploading || entry.photos.length >= MAX_DIARY_PHOTOS}
-                style={{ minHeight: 40, padding: '0 13px', flex: isPhone ? '1 1 auto' : undefined, justifyContent: 'center' }}
+                style={{ flex: isPhone ? '1 1 auto' : undefined }}
               >
-                {isUploading ? <LoaderCircle size={15} className="animate-spin" /> : <ImagePlus size={15} />}
-                {isUploading ? 'Uploading…' : 'Add photos'}
+                {isUploading ? <LoaderCircle size={15} className="ui-spin" aria-hidden="true" /> : <ImagePlus size={15} aria-hidden="true" />}
+                <span>{isUploading ? 'Uploading…' : 'Add photos'}</span>
               </button>
               <button
                 type="button"
                 className="v-pill-btn"
                 onClick={() => setIsCameraOpen(true)}
                 disabled={isLoading || isUploading || entry.photos.length >= MAX_DIARY_PHOTOS}
-                style={{ minHeight: 40, padding: '0 13px', flex: isPhone ? '1 1 auto' : undefined, justifyContent: 'center' }}
+                style={{ flex: isPhone ? '1 1 auto' : undefined }}
               >
-                <Camera size={15} />
+                <Camera size={15} aria-hidden="true" />
                 <span>Use Camera</span>
               </button>
               <button
@@ -548,58 +575,142 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
                 className="v-pill-btn v-pill-btn-primary"
                 onClick={saveNow}
                 disabled={!isDirty || isSaving || isLoading}
-                style={{ minHeight: 40, padding: '0 13px', flex: isPhone ? '1 1 auto' : undefined, justifyContent: 'center', opacity: !isDirty || isSaving ? 0.6 : 1 }}
+                style={{ flex: isPhone ? '1 1 auto' : undefined }}
               >
-                <Save size={14} /> Save now
+                <Save size={15} aria-hidden="true" />
+                <span>Save now</span>
               </button>
             </div>
           </div>
 
           {pendingNotice && (
-            <div role="status" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--sage-border)', background: 'var(--surface)', color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5 }}>
+            <div
+              role="status"
+              style={{
+                marginTop: 'var(--space-3)',
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--accent-border)',
+                background: 'var(--accent-muted)',
+                color: 'var(--text-primary)',
+                fontSize: 'var(--text-xs)',
+                lineHeight: 'var(--leading-body)',
+              }}
+            >
               {pendingNotice}
             </div>
           )}
 
           {error && (
-            <div role="alert" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--action-primary-border)', background: 'var(--action-primary-soft)', color: 'var(--action-primary-text)', fontSize: 12, fontWeight: 600, lineHeight: 1.5 }}>
+            <div
+              role="alert"
+              style={{
+                marginTop: 'var(--space-3)',
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--danger-border)',
+                background: 'var(--danger-muted)',
+                color: 'var(--danger)',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 600,
+                lineHeight: 'var(--leading-body)',
+              }}
+            >
               {error}
               {error.toLowerCase().includes('sign in') && (
-                <button type="button" onClick={onOpenLogin} style={{ display: 'block', marginTop: 6, padding: 0, border: 0, background: 'transparent', color: 'var(--action-primary-text)', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>Open Cloud Sync login</button>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  style={{
+                    display: 'block',
+                    marginTop: 'var(--space-2)',
+                    padding: 0,
+                    border: 0,
+                    background: 'transparent',
+                    color: 'var(--danger)',
+                    fontWeight: 700,
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Open Cloud Sync login
+                </button>
               )}
             </div>
           )}
 
           {entry.photos.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${isPhone ? 2 : 3}, minmax(0, 1fr))`, gap: 10, marginTop: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${isPhone ? 2 : 3}, minmax(0, 1fr))`, gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
               {entry.photos.map(photo => {
                 const isOfflinePlaceholder = photo.url.startsWith('offline-media://');
                 const mediaKey = isOfflinePlaceholder ? photo.url.slice('offline-media://'.length) : '';
                 const resolvedSrc = isOfflinePlaceholder ? (localMediaMap[mediaKey] || '') : photo.url;
                 const isPendingUpload = Boolean(photo.pending || isOfflinePlaceholder);
                 return (
-                <div key={photo.id} className="sage-media-frame" style={{ position: 'relative', minWidth: 0, overflow: 'hidden', aspectRatio: '1 / 1', borderRadius: 13, padding: 4 }}>
-                  {resolvedSrc ? (
-                    <a href={resolvedSrc} target="_blank" rel="noreferrer" aria-label={`Open ${photo.filename}`} style={{ display: 'block', width: '100%', height: '100%', borderRadius: 9, overflow: 'hidden' }}>
-                      <img src={resolvedSrc} alt={photo.filename} loading="lazy" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </a>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', color: 'var(--sage-text)', fontSize: 11 }}>
-                      Queued offline
+                  <div
+                    key={photo.id}
+                    className="sage-media-frame"
+                    style={{
+                      position: 'relative',
+                      minWidth: 0,
+                      overflow: 'hidden',
+                      aspectRatio: '1 / 1',
+                      borderRadius: 'var(--radius-md)',
+                      padding: 'var(--space-1)',
+                      background: 'var(--surface)',
+                    }}
+                  >
+                    {resolvedSrc ? (
+                      <a
+                        href={resolvedSrc}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open ${photo.filename}`}
+                        style={{ display: 'block', width: '100%', height: '100%', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}
+                      >
+                        <img src={resolvedSrc} alt={photo.filename} loading="lazy" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+                      </a>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
+                        Queued offline
+                      </div>
+                    )}
+                    {isPendingUpload && (
+                      <span
+                        className="v-status-badge"
+                        style={{ position: 'absolute', top: 'var(--space-2)', left: 'var(--space-2)', background: 'var(--surface)', color: 'var(--warning)' }}
+                      >
+                        Pending upload
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(photo.id)}
+                      className="v-circle-btn"
+                      aria-label={`Remove ${photo.filename} from this diary entry`}
+                      title="Remove from this entry"
+                      style={{ position: 'absolute', top: 'var(--space-2)', right: 'var(--space-2)', color: 'var(--danger)' }}
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
+                    </button>
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        padding: 'var(--space-4) var(--space-2) var(--space-2)',
+                        color: 'var(--text-on-scrim)',
+                        fontSize: 'var(--text-xs)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        background: 'linear-gradient(transparent, var(--scrim-strong))',
+                      }}
+                    >
+                      {photo.filename}
                     </div>
-                  )}
-                  {isPendingUpload && (
-                    <span style={{ position: 'absolute', top: 10, left: 10, padding: '2px 7px', borderRadius: 999, fontSize: 10, fontWeight: 700, color: 'var(--sage-text)', background: 'var(--sage-surface)', border: '1px solid var(--sage-border-strong)' }}>
-                      Pending upload
-                    </span>
-                  )}
-                  <button type="button" onClick={() => removePhoto(photo.id)} className="v-circle-btn" aria-label={`Remove ${photo.filename} from this diary entry`} title="Remove from this entry" style={{ position: 'absolute', top: 10, right: 10, width: 30, height: 30, minHeight: 30 }}>
-                    <Trash2 size={13} />
-                  </button>
-                  <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '18px 8px 7px', color: 'var(--sage-ink)', fontSize: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', background: 'linear-gradient(transparent, rgba(47, 71, 45, 0.88))' }}>
-                    {photo.filename}
                   </div>
-                </div>
                 );
               })}
             </div>
@@ -607,20 +718,22 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
         </div>
       </section>
 
-      <section className="v-card" style={{ padding: isPhone ? 16 : 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+      <section className="v-card" style={{ padding: isPhone ? 'var(--space-4)' : 'var(--space-6)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>Past entries</h2>
-            <p style={{ margin: '4px 0 0', color: 'var(--text-muted)', fontSize: 11 }}>Each note and photo stays attached to its day.</p>
+            <h2 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--text-primary)' }}>Past entries</h2>
+            <p style={{ margin: 'var(--space-1) 0 0', color: 'var(--text-muted)', fontSize: 'var(--text-xs)' }}>
+              Each note and photo stays attached to its day.
+            </p>
           </div>
-          <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{recentEntries.length} recent</span>
+          <span className="v-status-badge">{recentEntries.length} recent</span>
         </div>
         {recentEntries.length === 0 ? (
-          <div style={{ padding: '18px 12px', borderRadius: 13, border: '1px dashed var(--sage-border)', background: 'var(--sage-bg)', color: 'var(--sage-text)', fontSize: 12, textAlign: 'center' }}>
+          <div style={{ padding: 'var(--space-6) var(--space-4)', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border-strong)', background: 'var(--surface-2)', color: 'var(--text-muted)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
             Your saved diary days will appear here.
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+          <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {recentEntries.map(day => {
               const saved = getDiaryFromDay(day);
               if (!saved) return null;
@@ -630,18 +743,38 @@ export function DiaryScreen({ currentDate, onChangeDate, isPhone, onOpenLogin }:
                 <button
                   type="button"
                   key={day.id}
+                  className="v-card--interactive"
                   onClick={() => void changeDate(day.date)}
                   disabled={isUploading}
-                  style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '11px 12px', textAlign: 'left', borderRadius: 12, border: active ? '1.5px solid var(--sage-border-strong)' : '1px solid var(--surface-border)', background: active ? 'var(--sage-surface)' : 'var(--surface-elevated)', color: 'var(--text-primary)', cursor: 'pointer' }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-3)',
+                    width: '100%',
+                    minHeight: 'var(--tap-min)',
+                    padding: 'var(--space-3) var(--space-4)',
+                    textAlign: 'left',
+                    borderRadius: 'var(--radius-md)',
+                    border: active ? '1px solid var(--accent-border)' : '1px solid transparent',
+                    background: active ? 'var(--accent-muted)' : 'var(--surface-2)',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer',
+                  }}
                 >
-                  <CalendarDays size={16} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
+                  <CalendarDays size={18} style={{ color: active ? 'var(--accent)' : 'var(--text-muted)', flexShrink: 0 }} aria-hidden="true" />
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 12, fontWeight: 750 }}>{formatDiaryDate(day.date, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
-                    <span style={{ display: 'block', marginTop: 3, color: 'var(--text-muted)', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                      {formatDiaryDate(day.date, { year: 'numeric', month: 'long', day: 'numeric' })}
+                    </span>
+                    <span style={{ display: 'block', marginTop: 2, color: 'var(--text-muted)', fontSize: 'var(--text-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {preview || `${saved.photos.length} photo${saved.photos.length === 1 ? '' : 's'}`}
                     </span>
                   </span>
-                  {saved.photos.length > 0 && <span style={{ color: 'var(--text-muted)', fontSize: 10, flexShrink: 0 }}>{saved.photos.length} photo{saved.photos.length === 1 ? '' : 's'}</span>}
+                  {saved.photos.length > 0 && (
+                    <span className="v-status-badge" style={{ flexShrink: 0 }}>
+                      {saved.photos.length} photo{saved.photos.length === 1 ? '' : 's'}
+                    </span>
+                  )}
                 </button>
               );
             })}

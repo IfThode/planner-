@@ -4,11 +4,10 @@ import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/db';
 import { syncEngine } from '@/lib/sync/syncEngine';
 import {
-  Sparkles, X, Check, Clock, AlertTriangle, ShieldCheck,
-  Calendar, Layers, Star, ChevronRight, ArrowLeft, MessageSquare,
-  HelpCircle, RefreshCw
+  Sparkles, X, Check, AlertTriangle, ShieldCheck,
+  ArrowLeft, MessageSquare, RefreshCw
 } from 'lucide-react';
-import type { Task, Section, WeeklyPlan, MonthlyPlan, ProposedTask, AIPlanGenerationResult } from '@/types';
+import type { Task, Section, AIPlanGenerationResult } from '@/types';
 import { apiFetch } from '@/lib/api/apiClient';
 import { pickDefaultSection, resolveSectionFromList } from '@/lib/tasks/taskFormUtils';
 
@@ -48,7 +47,7 @@ export function AIPlanModal({
   const [interviewSummary, setInterviewSummary] = useState('');
   const [questions, setQuestions] = useState<AdaptiveQuestionItem[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  
+
   const [generating, setGenerating] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [planResult, setPlanResult] = useState<AIPlanGenerationResult | null>(null);
@@ -57,7 +56,6 @@ export function AIPlanModal({
   const [error, setError] = useState('');
   const [budgetInput, setBudgetInput] = useState(String(focusBudgetHours || 8));
 
-  // Initialize and load context when modal opens
   useEffect(() => {
     if (isOpen) {
       db.sections.filter(s => !s.deleted).toArray().then(setSections);
@@ -114,7 +112,6 @@ export function AIPlanModal({
       setInterviewSummary(data.summary || '');
       setQuestions(data.questions || []);
 
-      // Pre-fill answers with defaults
       const initialAnswers: Record<string, string> = {};
       for (const q of data.questions || []) {
         initialAnswers[q.id] = q.defaultAnswer || (q.options && q.options[0]) || '';
@@ -122,7 +119,6 @@ export function AIPlanModal({
       setAnswers(initialAnswers);
     } catch (err: any) {
       console.warn('Smart interview load notice:', err);
-      // Graceful local fallback questions
       const fallbackQuestions: AdaptiveQuestionItem[] = [
         {
           id: 'q_goal',
@@ -246,30 +242,30 @@ export function AIPlanModal({
         sectionName: pt.sectionName,
       }) || fallbackSection;
       return {
-      id: crypto.randomUUID(),
-      date: targetDate,
-      sectionId: matchedSection?.id || 'default-sec-1',
-      title: pt.title,
-      description: pt.description || '',
-      strategy: pt.strategy || '',
-      doneMeans: '',
-      estimatedMinutes: pt.scheduledMinutes,
-      priority: pt.priority || 'Medium',
-      mustDo: pt.mustDo || false,
-      tags: [],
-      icon: '🎯',
-      isCompleted: false,
-      completedAt: null,
-      order: idx,
-      createdAt: now,
-      updatedAt: now,
-      deleted: false,
-      isSample: false,
-      synced: 0,
-      startTime: pt.startTime,
-      endTime: pt.endTime,
-      scheduledMinutes: pt.scheduledMinutes,
-      status: 'not_started',
+        id: crypto.randomUUID(),
+        date: targetDate,
+        sectionId: matchedSection?.id || 'default-sec-1',
+        title: pt.title,
+        description: pt.description || '',
+        strategy: pt.strategy || '',
+        doneMeans: '',
+        estimatedMinutes: pt.scheduledMinutes,
+        priority: pt.priority || 'Medium',
+        mustDo: pt.mustDo || false,
+        tags: [],
+        icon: '🎯',
+        isCompleted: false,
+        completedAt: null,
+        order: idx,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+        isSample: false,
+        synced: 0,
+        startTime: pt.startTime,
+        endTime: pt.endTime,
+        scheduledMinutes: pt.scheduledMinutes,
+        status: 'not_started',
       };
     });
 
@@ -290,9 +286,7 @@ export function AIPlanModal({
   return (
     <div
       className="v-modal-backdrop"
-      style={{
-        zIndex: 100,
-      }}
+      style={{ zIndex: 100 }}
       role="dialog"
       aria-modal="true"
     >
@@ -301,7 +295,6 @@ export function AIPlanModal({
         style={{
           width: '100%',
           maxWidth: 680,
-          maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
           padding: 0,
@@ -310,59 +303,50 @@ export function AIPlanModal({
         {/* ── Modal Header ── */}
         <div
           style={{
-            padding: '18px 24px',
-            borderBottom: '1.5px solid var(--sage-border)',
-            background: 'var(--sage-bg)',
+            padding: 'var(--space-4) var(--space-6)',
+            borderBottom: '1px solid var(--border)',
+            background: 'var(--surface-2)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 'var(--space-3)',
+            flexWrap: 'wrap',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <div
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                background: 'var(--accent-glow)',
-                border: '1.5px solid var(--accent-color)',
+                width: 40,
+                height: 40,
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--accent-muted)',
+                border: '1px solid var(--accent-border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <Sparkles size={18} color="var(--accent-color)" />
+              <Sparkles size={18} color="var(--accent)" aria-hidden="true" />
             </div>
             <div>
-              <div className="font-bloody" style={{ fontSize: 17, fontWeight: 700 }}>
+              <div className="font-bloody" style={{ fontSize: 'var(--text-lg)', fontWeight: 700, lineHeight: 'var(--leading-tight)' }}>
                 {stage === 'interview' ? 'AI Smart Planning Interview' : 'AI Proposed Daily Schedule'}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Target Date: <strong style={{ color: 'var(--text-primary)' }}>{targetDate}</strong> · Connected to Monthly & Weekly Goals
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+                Target Date: <strong style={{ color: 'var(--text-primary)' }}>{targetDate}</strong> · Connected to Monthly &amp; Weekly Goals
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {/* Step Indicator Badges */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: '4px 10px',
-                borderRadius: 20,
-                background: 'var(--surface)',
-                border: '1px solid var(--sage-border)',
-                fontSize: 11,
-              }}
-            >
-              <span style={{ color: stage === 'interview' ? 'var(--accent-color)' : 'var(--text-muted)', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <div className="v-status-badge">
+              <span style={{ color: stage === 'interview' ? 'var(--accent)' : 'var(--text-muted)', fontWeight: 600 }}>
                 1. Interview
               </span>
               <span style={{ color: 'var(--text-muted)' }}>→</span>
-              <span style={{ color: stage === 'review' ? 'var(--accent-color)' : 'var(--text-muted)', fontWeight: 600 }}>
-                2. Review & Confirm
+              <span style={{ color: stage === 'review' ? 'var(--accent)' : 'var(--text-muted)', fontWeight: 600 }}>
+                2. Review
               </span>
             </div>
 
@@ -370,106 +354,88 @@ export function AIPlanModal({
               type="button"
               onClick={onClose}
               className="v-circle-btn"
-              style={{ width: 32, height: 32 }}
               aria-label="Close"
             >
-              <X size={14} />
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* ── Scrollable Body ── */}
-        <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Loading Indicator for Generation */}
+        <div style={{ padding: 'var(--space-6)', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {/* Skeleton Loader for Generation */}
           {generating && (
-            <div style={{ padding: '48px 0', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-              <div
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: '50%',
-                  border: '3px solid var(--sage-border)',
-                  borderTopColor: 'var(--action-primary)',
-                  animation: 'spin 0.8s linear infinite',
-                }}
-              />
-              <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
-                Synthesizing Your Goals & Hierarchy Commitments…
+            <div role="status" aria-label="Generating schedule" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', padding: 'var(--space-4) 0' }}>
+              <div style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Synthesizing Your Goals &amp; Hierarchy Commitments…
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 440 }}>
+              <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                 Applying your interview answers to balance AASTU coursework, video editing deliverables, and focus budget buffers.
               </div>
+              <div className="ui-skeleton" style={{ height: 64, width: '100%' }} />
+              <div className="ui-skeleton" style={{ height: 64, width: '100%' }} />
+              <div className="ui-skeleton" style={{ height: 64, width: '100%' }} />
             </div>
           )}
 
-          {/* Loading Indicator for Interview Preparation */}
+          {/* Skeleton Loader for Interview Preparation */}
           {interviewLoading && !generating && (
-            <div style={{ padding: '36px 0', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: '50%',
-                  border: '2.5px solid var(--sage-border)',
-                  borderTopColor: 'var(--action-primary)',
-                  animation: 'spin 0.8s linear infinite',
-                }}
-              />
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            <div role="status" aria-label="Loading interview" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', padding: 'var(--space-4) 0' }}>
+              <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
                 Reviewing monthly goals, weekly commitments, and yesterday&apos;s results…
               </div>
+              <div className="ui-skeleton" style={{ height: 64, width: '100%' }} />
+              <div className="ui-skeleton" style={{ height: 64, width: '100%' }} />
+              <div className="ui-skeleton" style={{ height: 64, width: '100%' }} />
             </div>
           )}
 
           {/* Error Message */}
           {error && !generating && (
             <div
+              role="alert"
               style={{
-                padding: '12px 16px',
-                borderRadius: 12,
-                background: 'var(--action-primary-soft)',
-                border: '1px solid var(--action-primary-border)',
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--danger-muted)',
+                border: '1px solid var(--danger-border)',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 10,
-                fontSize: 13,
-                color: 'var(--action-primary-text)',
+                gap: 'var(--space-3)',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
+                color: 'var(--danger)',
               }}
             >
-              <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+              <AlertTriangle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* ════════════════════════════════════════════════════════════════ */}
-          {/* STAGE 1: SMART PLANNING INTERVIEW                               */}
-          {/* ════════════════════════════════════════════════════════════════ */}
+          {/* STAGE 1: SMART PLANNING INTERVIEW */}
           {stage === 'interview' && !generating && !interviewLoading && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              {/* Context Summary Briefing */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               {interviewSummary && (
                 <div
                   className="v-card"
                   style={{
-                    padding: '12px 16px',
-                    background: 'var(--accent-glow)',
-                    borderColor: 'var(--surface-border-bright)',
+                    padding: 'var(--space-3) var(--space-4)',
+                    background: 'var(--accent-muted)',
+                    borderColor: 'var(--accent-border)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 10,
+                    gap: 'var(--space-3)',
                   }}
                 >
-                  <MessageSquare size={16} color="var(--accent-color)" style={{ flexShrink: 0 }} />
-                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  <MessageSquare size={16} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
                     {interviewSummary}
                   </div>
                 </div>
               )}
 
-              {/* Questions List */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+              <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
                   ADAPTIVE PLANNING QUESTIONS ({questions.length})
                 </div>
 
@@ -481,41 +447,38 @@ export function AIPlanModal({
                       key={q.id}
                       className="v-card"
                       style={{
-                        padding: '14px 16px',
-                        background: 'var(--surface-elevated)',
-                        border: '1px solid var(--surface-border)',
+                        padding: 'var(--space-4)',
+                        background: 'var(--surface-2)',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: 10,
+                        gap: 'var(--space-3)',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
                         <span
                           style={{
-                            width: 20,
-                            height: 20,
-                            borderRadius: '50%',
-                            background: 'var(--accent-glow)',
-                            color: 'var(--accent-color)',
-                            fontSize: 11,
+                            width: 24,
+                            height: 24,
+                            borderRadius: 'var(--radius-pill)',
+                            background: 'var(--accent-muted)',
+                            color: 'var(--accent)',
+                            fontSize: 'var(--text-xs)',
                             fontWeight: 700,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             flexShrink: 0,
-                            marginTop: 1,
                           }}
                         >
                           {idx + 1}
                         </span>
-                        <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.4 }}>
+                        <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 'var(--leading-body)' }}>
                           {q.question}
                         </span>
                       </div>
 
-                      {/* Suggested Options Chips */}
                       {q.options && q.options.length > 0 && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginLeft: 28 }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
                           {q.options.map((opt, optIdx) => {
                             const isSelected = currentAnswer === opt;
                             return (
@@ -523,66 +486,54 @@ export function AIPlanModal({
                                 key={optIdx}
                                 type="button"
                                 onClick={() => setAnswers(prev => ({ ...prev, [q.id]: opt }))}
-                                className="v-pill-btn"
-                                style={{
-                                  padding: '4px 10px',
-                                  fontSize: 11.5,
-                                  background: isSelected ? 'var(--action-primary)' : 'var(--surface)',
-                                  borderColor: isSelected ? 'var(--action-primary)' : 'var(--surface-border)',
-                                  color: isSelected ? 'var(--action-ink)' : 'var(--text-secondary)',
-                                  fontWeight: isSelected ? 600 : 500,
-                                }}
+                                className={`v-pill-btn${isSelected ? ' v-pill-btn-primary' : ''}`}
+                                style={{ fontSize: 'var(--text-xs)' }}
                               >
-                                {isSelected && <Check size={11} color="var(--action-ink)" />}
-                                {opt}
+                                {isSelected && <Check size={13} color="var(--accent-contrast)" aria-hidden="true" />}
+                                <span>{opt}</span>
                               </button>
                             );
                           })}
                         </div>
                       )}
 
-                      {/* Custom Answer Input */}
-                      <div style={{ marginLeft: 28 }}>
-                        <input
-                          type="text"
-                          value={currentAnswer}
-                          onChange={e => {
-                            const val = e.target.value;
-                            setAnswers(prev => ({ ...prev, [q.id]: val }));
-                          }}
-                          placeholder="Type or customize your response..."
-                          className="v-input font-system"
-                          style={{ fontSize: 12.5, padding: '7px 12px', width: '100%' }}
-                        />
-                      </div>
+                      <input
+                        type="text"
+                        value={currentAnswer}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setAnswers(prev => ({ ...prev, [q.id]: val }));
+                        }}
+                        placeholder="Type or customize your response..."
+                        className="v-input font-system"
+                      />
                     </div>
                   );
                 })}
               </div>
 
-              {/* Focus Budget Setting */}
               <div
                 className="v-card"
                 style={{
-                  padding: '12px 16px',
-                  background: 'var(--surface-elevated)',
-                  border: '1px solid var(--surface-border)',
+                  padding: 'var(--space-4)',
+                  background: 'var(--surface-2)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 12,
+                  flexWrap: 'wrap',
+                  gap: 'var(--space-3)',
                 }}
               >
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
                     Daily Focus Budget (Hours)
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                     Total available deep-work and study time for today
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                   <input
                     type="number"
                     min="1"
@@ -591,37 +542,33 @@ export function AIPlanModal({
                     value={budgetInput}
                     onChange={e => setBudgetInput(e.target.value)}
                     className="v-input font-system"
-                    style={{ width: 70, textAlign: 'center', padding: '6px 10px', fontSize: 13 }}
+                    style={{ width: 76, textAlign: 'center' }}
                   />
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>hrs</span>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>hrs</span>
                 </div>
               </div>
             </div>
           )}
 
-          {/* ════════════════════════════════════════════════════════════════ */}
-          {/* STAGE 2: REVIEW & CONFIRM PROPOSED SCHEDULE                    */}
-          {/* ════════════════════════════════════════════════════════════════ */}
+          {/* STAGE 2: REVIEW & CONFIRM PROPOSED SCHEDULE */}
           {stage === 'review' && planResult && !generating && (
             <>
-              {/* Provider Badge Strip */}
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '8px 14px',
-                  borderRadius: 12,
-                  background: 'var(--sage-bg)',
-                  border: '1px solid var(--sage-border)',
-                  fontSize: 11,
+                  padding: 'var(--space-2) var(--space-4)',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--surface-2)',
+                  fontSize: 'var(--text-xs)',
                   color: 'var(--text-muted)',
                   flexWrap: 'wrap',
-                  gap: 8,
+                  gap: 'var(--space-2)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ShieldCheck size={13} color="var(--text-primary)" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <ShieldCheck size={14} color="var(--accent)" aria-hidden="true" />
                   <span>Provider: <strong style={{ color: 'var(--text-primary)' }}>{planResult.provider}</strong></span>
                   <span>· {planResult.model}</span>
                 </div>
@@ -631,59 +578,49 @@ export function AIPlanModal({
                 </div>
               </div>
 
-              {/* Rationale */}
-              <div
-                className="v-card"
-                style={{
-                  padding: '14px 16px',
-                  background: 'var(--sage-bg)',
-                  borderColor: 'var(--sage-border)',
-                }}
-              >
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent-color)', letterSpacing: '0.04em', marginBottom: 4 }}>
-                  STRATEGIC RATIONALE & INTERVIEW SYNTHESIS
+              <div className="v-card" style={{ padding: 'var(--space-4)', background: 'var(--surface-2)' }}>
+                <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.04em', marginBottom: 'var(--space-1)' }}>
+                  STRATEGIC RATIONALE &amp; INTERVIEW SYNTHESIS
                 </div>
-                <div className="font-system" style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                <div className="font-system" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
                   {planResult.rationale}
                 </div>
               </div>
 
-              {/* Conflict Warnings if any */}
               {planResult.conflicts && planResult.conflicts.length > 0 && (
                 <div
                   style={{
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: 'var(--action-primary-soft)',
-                    border: '1px solid var(--action-primary-border)',
+                    padding: 'var(--space-3) var(--space-4)',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--warning-muted)',
+                    border: '1px solid var(--warning-border)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 4,
+                    gap: 'var(--space-1)',
                   }}
                 >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <AlertTriangle size={12} /> POTENTIAL CONFLICTS RESOLVED
+                  <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                    <AlertTriangle size={14} aria-hidden="true" /> POTENTIAL CONFLICTS RESOLVED
                   </div>
                   {planResult.conflicts.map((c, i) => (
-                    <div key={i} style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    <div key={i} style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
                       • {c}
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Proposed Tasks Checklist */}
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+                  <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.04em' }}>
                     PROPOSED TASKS ({selectedTaskIndices.size} / {planResult.proposedTasks.length} SELECTED)
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                     Toggle tasks to include or exclude
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                   {planResult.proposedTasks.map((task, idx) => {
                     const isSelected = selectedTaskIndices.has(idx);
                     const sec = sections.find(s => s.id === task.sectionId);
@@ -692,57 +629,54 @@ export function AIPlanModal({
                       <div
                         key={idx}
                         onClick={() => toggleTaskSelection(idx)}
+                        className="v-card--interactive"
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 12,
-                          padding: '12px 14px',
-                          borderRadius: 12,
-                          background: isSelected ? 'var(--sage-bg)' : 'var(--surface)',
-                          border: `1.5px solid ${isSelected ? 'var(--sage-accent)' : 'var(--surface-border)'}`,
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                          opacity: isSelected ? 1 : 0.72,
+                          gap: 'var(--space-3)',
+                          minHeight: 'var(--tap-min)',
+                          padding: 'var(--space-3) var(--space-4)',
+                          borderRadius: 'var(--radius-md)',
+                          background: isSelected ? 'var(--accent-muted)' : 'var(--surface-2)',
+                          border: `1px solid ${isSelected ? 'var(--accent-border)' : 'transparent'}`,
+                          opacity: isSelected ? 1 : 0.7,
                         }}
                       >
-                        {/* Checkbox */}
                         <div
                           style={{
-                            width: 22,
-                            height: 22,
-                            borderRadius: '50%',
-                            border: `2px solid ${isSelected ? 'var(--sage-accent)' : 'var(--surface-border-bright)'}`,
-                            background: isSelected ? 'var(--sage-accent)' : 'transparent',
+                            width: 24,
+                            height: 24,
+                            borderRadius: 'var(--radius-pill)',
+                            border: `2px solid ${isSelected ? 'var(--accent)' : 'var(--border-strong)'}`,
+                            background: isSelected ? 'var(--accent)' : 'transparent',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             flexShrink: 0,
                           }}
                         >
-                          {isSelected && <Check size={13} color="#FFFFFF" strokeWidth={3} />}
+                          {isSelected && <Check size={14} color="var(--accent-contrast)" strokeWidth={3} aria-hidden="true" />}
                         </div>
 
-                        {/* Color pip */}
                         <div
                           style={{
-                            width: 3,
+                            width: 4,
                             height: 32,
-                            borderRadius: 2,
-                            background: sec?.color || 'var(--accent-color)',
+                            borderRadius: 'var(--radius-pill)',
+                            background: sec?.color || 'var(--accent)',
                             flexShrink: 0,
                           }}
                         />
 
-                        {/* Title & Details */}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
                               {task.title}
                             </span>
                             {task.mustDo && <span title="Top Priority Must-Do">⭐</span>}
                           </div>
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                            <span style={{ color: 'var(--accent-color)', fontWeight: 600 }}>
+                          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+                            <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
                               {formatTime12(task.startTime)} → {formatTime12(task.endTime)}
                             </span>
                             <span> · {task.scheduledMinutes}m</span>
@@ -750,14 +684,7 @@ export function AIPlanModal({
                           </div>
                         </div>
 
-                        <span
-                          className="v-status-badge"
-                          style={{
-                            color: task.priority === 'High' ? 'var(--text-primary)' : task.priority === 'Low' ? 'var(--text-muted)' : 'var(--text-secondary)',
-                            borderColor: 'var(--surface-border)',
-                            background: 'var(--surface-elevated)',
-                          }}
-                        >
+                        <span className="v-status-badge">
                           {task.priority}
                         </span>
                       </div>
@@ -772,36 +699,31 @@ export function AIPlanModal({
         {/* ── Modal Footer ── */}
         <div
           style={{
-            padding: '16px 24px',
-            borderTop: '1.5px solid var(--sage-border)',
-            background: 'var(--sage-bg)',
+            padding: 'var(--space-4) var(--space-6)',
+            borderTop: '1px solid var(--border)',
+            background: 'var(--surface-2)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            flexWrap: 'wrap',
+            gap: 'var(--space-3)',
           }}
         >
           {stage === 'interview' ? (
             <>
-              <button
-                type="button"
-                onClick={onClose}
-                className="v-pill-btn"
-                style={{ padding: '8px 18px' }}
-              >
+              <button type="button" onClick={onClose} className="v-pill-btn">
                 Cancel
               </button>
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => handleGenerate(true)}
                   disabled={generating || interviewLoading}
                   className="v-pill-btn"
-                  style={{ padding: '8px 16px', gap: 6, cursor: (generating || interviewLoading) ? 'wait' : 'pointer' }}
                   title="Generate plan immediately using default recommended choices"
                 >
-                  {generating ? 'Planning…' : '⚡ Quick Plan (Defaults)'}
+                  {generating ? 'Planning…' : '⚡ Quick Plan'}
                 </button>
 
                 <button
@@ -809,9 +731,9 @@ export function AIPlanModal({
                   onClick={() => handleGenerate(false)}
                   disabled={generating || interviewLoading}
                   className="v-pill-btn v-pill-btn-primary"
-                  style={{ padding: '8px 22px', gap: 6, cursor: (generating || interviewLoading) ? 'wait' : 'pointer' }}
                 >
-                  <Sparkles size={15} /> {generating ? 'Generating Plan…' : 'Generate Goal-Aligned Plan'}
+                  <Sparkles size={15} aria-hidden="true" />
+                  <span>{generating ? 'Generating Plan…' : 'Generate Goal-Aligned Plan'}</span>
                 </button>
               </div>
             </>
@@ -822,20 +744,20 @@ export function AIPlanModal({
                 onClick={() => setStage('interview')}
                 disabled={generating || isApproving}
                 className="v-pill-btn"
-                style={{ padding: '8px 16px', gap: 6 }}
               >
-                <ArrowLeft size={14} /> Adjust Answers
+                <ArrowLeft size={15} aria-hidden="true" />
+                <span>Adjust Answers</span>
               </button>
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => handleGenerate(false)}
                   disabled={generating || isApproving}
                   className="v-pill-btn"
-                  style={{ padding: '8px 16px', gap: 6, cursor: generating ? 'wait' : 'pointer' }}
                 >
-                  <RefreshCw size={14} color="var(--accent-color)" /> {generating ? 'Re-generating…' : 'Re-generate'}
+                  <RefreshCw size={15} color="var(--accent)" aria-hidden="true" />
+                  <span>{generating ? 'Re-generating…' : 'Re-generate'}</span>
                 </button>
 
                 <button
@@ -843,9 +765,9 @@ export function AIPlanModal({
                   onClick={handleApprove}
                   disabled={generating || isApproving || !planResult || selectedTaskIndices.size === 0}
                   className="v-pill-btn v-pill-btn-primary"
-                  style={{ padding: '8px 22px', gap: 6, cursor: isApproving ? 'wait' : 'pointer' }}
                 >
-                  <Check size={15} /> {isApproving ? 'Applying Plan…' : `Approve & Apply (${selectedTaskIndices.size} Tasks)`}
+                  <Check size={15} aria-hidden="true" />
+                  <span>{isApproving ? 'Applying Plan…' : `Approve & Apply (${selectedTaskIndices.size})`}</span>
                 </button>
               </div>
             </>

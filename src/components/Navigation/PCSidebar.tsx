@@ -72,7 +72,7 @@ export function PCSidebar({
     <div className={`workspace-sidebar-slot${isExpanded ? ' is-expanded' : ''}${isPinned ? ' is-pinned' : ''}`}>
       <aside
         ref={asideRef}
-        className={`workspace-sidebar${isExpanded ? ' is-expanded' : ''}${isPinned ? ' is-pinned' : ''}`}
+        className={`workspace-sidebar ui-page-enter${isExpanded ? ' is-expanded' : ''}${isPinned ? ' is-pinned' : ''}`}
         aria-label="Workspace navigation"
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
@@ -106,7 +106,7 @@ export function PCSidebar({
           )}
         </div>
 
-        <nav className="workspace-nav" aria-label="Main navigation">
+        <nav className="workspace-nav ui-stagger-list" aria-label="Main navigation">
           {NAV_GROUPS.map((group) => (
             <div className="workspace-nav__group" key={group.label} role="group" aria-label={group.label}>
               <p className="workspace-nav__label">{group.label}</p>

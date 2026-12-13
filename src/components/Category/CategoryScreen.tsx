@@ -4,14 +4,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { db } from '@/lib/db';
 import { syncEngine } from '@/lib/sync/syncEngine';
 import { withActionFeedback } from '@/lib/utils/actionFeedback';
-import { DEFAULT_SECTIONS } from '@/lib/db';
 import {
   calculateTimeSlotMinutes,
   resolveTaskDurationMinutes,
 } from '@/lib/tasks/taskFormUtils';
 import {
   Tag, Plus, Trash2, Edit2, Check, ChevronDown, ChevronUp,
-  Clock, Calendar, Flag, FileText, Layers, X, Save
+  Clock, Calendar, FileText, Layers, X, Save
 } from 'lucide-react';
 import type { Task, Section, PriorityLevel, TaskStatus } from '@/types';
 
@@ -19,7 +18,7 @@ interface CategoryScreenProps {
   currentDate: string;
   onChangeDate?: (date: string) => void;
   isPhone: boolean;
-  focusTaskId?: string | null; // ID of task to scroll to / expand
+  focusTaskId?: string | null;
   onClearFocus?: () => void;
 }
 
@@ -32,7 +31,7 @@ const PRIORITY_COLORS: Record<PriorityLevel, string> = {
 const STATUS_COLORS: Record<TaskStatus, string> = {
   not_started: 'var(--text-muted)',
   in_progress: 'var(--accent)',
-  completed: 'var(--text-secondary)',
+  completed: 'var(--success)',
 };
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
@@ -84,7 +83,7 @@ function getDefaultEdit(task: Task): EditState {
 
 export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId, onClearFocus }: CategoryScreenProps) {
   const [selectedDate, setSelectedDate] = useState<string>(currentDate);
-  const [viewMode, setViewMode] = useState<'day' | 'all'>('day'); // Default: day-specific tasks within categories
+  const [viewMode, setViewMode] = useState<'day' | 'all'>('day');
   const [sections, setSections] = useState<Section[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
@@ -92,7 +91,6 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editState, setEditState] = useState<EditState | null>(null);
 
-  // Synchronize when currentDate changes from parent
   useEffect(() => {
     setSelectedDate(currentDate);
   }, [currentDate]);
@@ -125,13 +123,11 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
   const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA'), []);
   const isSelectedToday = selectedDate === todayStr;
 
-  // Inline Add Task inside Category
   const [addingTaskSectionId, setAddingTaskSectionId] = useState<string | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskMinutes, setNewTaskMinutes] = useState('30');
   const [newTaskPriority, setNewTaskPriority] = useState<PriorityLevel>('Medium');
 
-  // New section form
   const [showNewSection, setShowNewSection] = useState(false);
   const [newSectionName, setNewSectionName] = useState('');
   const [newSectionIcon, setNewSectionIcon] = useState('📁');
@@ -156,7 +152,6 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
     return () => { clearInterval(interval); unsub(); };
   }, []);
 
-  // Auto-expand section, task, and switch to task date if focusTaskId is given
   useEffect(() => {
     if (!focusTaskId || allTasks.length === 0) return;
     const task = allTasks.find(t => t.id === focusTaskId);
@@ -170,7 +165,6 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
     onClearFocus?.();
   }, [focusTaskId, allTasks, selectedDate, onChangeDate, onClearFocus]);
 
-  // Organize tasks by both category and date/day
   const tasksBySection = useMemo(() => {
     const map: Record<string, Task[]> = {};
     for (const sec of sections) {
@@ -258,7 +252,6 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
 
   const toggleComplete = async (task: Task) => {
     const next = !task.isCompleted;
-    // Immediate optimistic state update
     setAllTasks(prev => prev.map(t => t.id === task.id ? {
       ...t,
       isCompleted: next,
@@ -291,7 +284,7 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
       strategy: '',
       doneMeans: '',
       sectionId,
-      date: selectedDate, // Day-specific to the day currently selected!
+      date: selectedDate,
       priority: newTaskPriority,
       status: 'not_started',
       isCompleted: false,
@@ -354,43 +347,41 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', paddingBottom: 'var(--safe-bottom)' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Tag size={20} color="var(--accent-color)" />
-          <span className="font-bloody" style={{ fontSize: isPhone ? 18 : 20, fontWeight: 700 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <Tag size={20} color="var(--accent)" aria-hidden="true" />
+          <span className="font-bloody" style={{ fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)', fontWeight: 700 }}>
             Categories
           </span>
         </div>
         <button
           type="button"
           onClick={() => setShowNewSection(prev => !prev)}
-          className="v-pill-btn"
-          style={{ padding: '8px 16px', fontSize: 13, gap: 6 }}
+          className="v-pill-btn v-pill-btn-primary"
         >
-          <Plus size={14} /> New Category
+          <Plus size={16} aria-hidden="true" />
+          <span>New Category</span>
         </button>
       </div>
 
-      {/* ── Day Navigator Header: Organizing tasks by both category and date/day ── */}
+      {/* ── Day Navigator Header ── */}
       <div
         className="v-card"
         style={{
-          padding: '16px 20px',
+          padding: 'var(--space-4)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
+          gap: 'var(--space-3)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          {/* Day Stepper */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <button
               type="button"
               onClick={() => shiftDate(-1)}
               className="v-circle-btn"
-              style={{ width: 34, height: 34 }}
               aria-label="Previous day"
               title="Previous day"
             >
@@ -399,11 +390,11 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
             <div>
               <div
                 className="font-bloody"
-                style={{ fontSize: isPhone ? 18 : 22, fontWeight: 700, letterSpacing: '0.04em' }}
+                style={{ fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)', fontWeight: 700, letterSpacing: '0.04em', lineHeight: 'var(--leading-tight)' }}
               >
                 {dayName}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                 {selectedDate}
               </div>
             </div>
@@ -411,7 +402,6 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
               type="button"
               onClick={() => shiftDate(1)}
               className="v-circle-btn"
-              style={{ width: 34, height: 34 }}
               aria-label="Next day"
               title="Next day"
             >
@@ -419,15 +409,9 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
             </button>
           </div>
 
-          {/* Quick Date Shortcuts & Picker */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginLeft: 'auto', flexWrap: 'wrap' }}>
             {!isSelectedToday && (
-              <button
-                type="button"
-                onClick={() => setDateExplicit(todayStr)}
-                className="v-pill-btn"
-                style={{ padding: '6px 12px', fontSize: 12 }}
-              >
+              <button type="button" onClick={() => setDateExplicit(todayStr)} className="v-pill-btn">
                 Today
               </button>
             )}
@@ -436,47 +420,24 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
               value={selectedDate}
               onChange={e => setDateExplicit(e.target.value)}
               className="v-input"
-              style={{
-                width: 138,
-                fontSize: 12,
-                padding: '4px 8px',
-                minHeight: 32,
-              }}
+              style={{ width: 'auto' }}
               title="Select specific date"
+              aria-label="Select specific date"
             />
-            {/* View Mode Toggle: Day vs All Days */}
-            <div style={{ display: 'flex', background: 'var(--sage-bg)', borderRadius: 10, padding: 3, border: '1px solid var(--sage-border)' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-1)', background: 'var(--surface-2)', borderRadius: 'var(--radius-md)', padding: 'var(--space-1)' }}>
               <button
                 type="button"
                 onClick={() => setViewMode('day')}
-                style={{
-                  padding: '4px 10px',
-                  fontSize: 11,
-                  fontWeight: viewMode === 'day' ? 700 : 600,
-                  borderRadius: 7,
-                  border: 'none',
-                  background: viewMode === 'day' ? 'var(--action-primary)' : 'transparent',
-                  color: viewMode === 'day' ? 'var(--action-ink)' : 'var(--sage-text)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                }}
+                className={`v-pill-btn${viewMode === 'day' ? ' v-pill-btn-primary' : ''}`}
+                style={viewMode === 'day' ? undefined : { background: 'transparent', borderColor: 'transparent' }}
               >
                 {dayName} Only
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode('all')}
-                style={{
-                  padding: '4px 10px',
-                  fontSize: 11,
-                  fontWeight: viewMode === 'all' ? 700 : 600,
-                  borderRadius: 7,
-                  border: 'none',
-                  background: viewMode === 'all' ? 'var(--action-primary)' : 'transparent',
-                  color: viewMode === 'all' ? 'var(--action-ink)' : 'var(--sage-text)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                }}
+                className={`v-pill-btn${viewMode === 'all' ? ' v-pill-btn-primary' : ''}`}
+                style={viewMode === 'all' ? undefined : { background: 'transparent', borderColor: 'transparent' }}
               >
                 All Days
               </button>
@@ -484,9 +445,8 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
           </div>
         </div>
 
-        {/* Informative indicator pill */}
-        <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Calendar size={13} color="var(--accent-color)" />
+        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <Calendar size={14} color="var(--accent)" aria-hidden="true" />
           <span>
             {viewMode === 'day'
               ? `Categories are shared across days, displaying separate tasks for ${dayName} (${selectedDate}).`
@@ -497,11 +457,11 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
 
       {/* New Category Form */}
       {showNewSection && (
-        <div className="v-card" style={{ padding: '20px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em', marginBottom: 14 }}>
+        <div className="v-card" style={{ padding: 'var(--space-6)' }}>
+          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em', marginBottom: 'var(--space-3)' }}>
             NEW CATEGORY
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             <input
               type="text"
               value={newSectionName}
@@ -510,20 +470,22 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
               className="v-input"
               autoFocus
             />
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 160 }}>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 6 }}>ICON</div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>ICON</div>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                   {ICON_OPTIONS.map(icon => (
                     <button
                       key={icon}
                       type="button"
                       onClick={() => setNewSectionIcon(icon)}
                       style={{
-                        width: 36, height: 36, fontSize: 18,
-                        borderRadius: 8,
-                        border: newSectionIcon === icon ? '2px solid var(--action-primary)' : '1.5px solid var(--surface-border)',
-                        background: newSectionIcon === icon ? 'var(--action-primary-soft)' : 'var(--surface-elevated)',
+                        width: 'var(--tap-min)',
+                        height: 'var(--tap-min)',
+                        fontSize: 'var(--text-lg)',
+                        borderRadius: 'var(--radius-sm)',
+                        border: newSectionIcon === icon ? '2px solid var(--accent)' : '1px solid var(--border)',
+                        background: newSectionIcon === icon ? 'var(--accent-muted)' : 'var(--surface-2)',
                         cursor: 'pointer',
                       }}
                     >
@@ -533,17 +495,19 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
                 </div>
               </div>
               <div style={{ minWidth: 160 }}>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 6 }}>COLOR</div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, marginBottom: 'var(--space-2)' }}>COLOR</div>
+                <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                   {COLOR_OPTIONS.map(color => (
                     <button
                       key={color}
                       type="button"
                       onClick={() => setNewSectionColor(color)}
+                      aria-label={`Select color ${color}`}
                       style={{
-                        width: 28, height: 28, borderRadius: '50%',
+                        width: 'var(--tap-min)', height: 'var(--tap-min)',
+                        borderRadius: 'var(--radius-pill)',
                         background: color,
-                        border: newSectionColor === color ? '3px solid var(--text-primary)' : '2px solid transparent',
+                        border: newSectionColor === color ? '3px solid var(--accent)' : '2px solid var(--border)',
                         cursor: 'pointer',
                       }}
                     />
@@ -551,9 +515,14 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
                 </div>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={event => { void withActionFeedback('Adding category', addSection, event.currentTarget); }} className="v-pill-btn v-pill-btn-primary" style={{ flex: 1 }}>
-                <Plus size={14} /> Create Category
+            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+              <button
+                type="button"
+                onClick={event => { void withActionFeedback('Adding category', addSection, event.currentTarget); }}
+                className="v-pill-btn v-pill-btn-primary"
+                style={{ flex: 1 }}
+              >
+                <Plus size={16} aria-hidden="true" /> Create Category
               </button>
               <button type="button" onClick={() => setShowNewSection(false)} className="v-pill-btn" style={{ flex: 1 }}>
                 Cancel
@@ -564,511 +533,473 @@ export function CategoryScreen({ currentDate, onChangeDate, isPhone, focusTaskId
       )}
 
       {/* Sections List */}
-      {sections.map(sec => {
-        const tasks = tasksBySection[sec.id] || [];
-        const isOpen = expandedSections.has(sec.id);
-        const completedCount = tasks.filter(t => t.isCompleted).length;
-        const remainingCount = tasks.length - completedCount;
-        const remainingMinutes = tasks
-          .filter(t => !t.isCompleted)
-          .reduce((sum, t) => sum + (t.scheduledMinutes || t.estimatedMinutes || 0), 0);
-        const remHrs = Math.floor(remainingMinutes / 60);
-        const remMins = remainingMinutes % 60;
+      <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        {sections.map(sec => {
+          const tasks = tasksBySection[sec.id] || [];
+          const isOpen = expandedSections.has(sec.id);
+          const completedCount = tasks.filter(t => t.isCompleted).length;
+          const remainingCount = tasks.length - completedCount;
+          const remainingMinutes = tasks
+            .filter(t => !t.isCompleted)
+            .reduce((sum, t) => sum + (t.scheduledMinutes || t.estimatedMinutes || 0), 0);
+          const remHrs = Math.floor(remainingMinutes / 60);
+          const remMins = remainingMinutes % 60;
 
-        return (
-          <div key={sec.id} className="v-card" style={{ overflow: 'hidden' }}>
-            {/* Section Header */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '16px 20px',
-                cursor: 'pointer',
-                borderBottom: isOpen && (tasks.length > 0 || addingTaskSectionId === sec.id) ? '1.5px solid var(--surface-border)' : 'none',
-              }}
-              onClick={() => toggleSection(sec.id)}
-            >
+          return (
+            <div key={sec.id} className="v-card" style={{ overflow: 'hidden' }}>
+              {/* Section Header */}
               <div
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  background: sec.color + '25',
-                  border: `1.5px solid ${sec.color}60`,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 18,
-                  flexShrink: 0,
+                  gap: 'var(--space-3)',
+                  padding: 'var(--space-4)',
+                  cursor: 'pointer',
+                  borderBottom: isOpen && (tasks.length > 0 || addingTaskSectionId === sec.id) ? '1px solid var(--border)' : 'none',
                 }}
+                onClick={() => toggleSection(sec.id)}
               >
-                {sec.icon}
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {sec.name}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span>{completedCount}/{tasks.length} completed</span>
-                  <span>•</span>
-                  <span>{remainingCount} remaining</span>
-                  <span>•</span>
-                  <span style={{ color: remainingMinutes > 0 ? 'var(--accent-color)' : 'var(--text-muted)', fontWeight: 600 }}>
-                    {remHrs > 0 ? `${remHrs}h ` : ''}{remMins}m focus left
-                  </span>
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <button
-                  type="button"
-                  onClick={e => {
-                    e.stopPropagation();
-                    setAddingTaskSectionId(sec.id);
-                    if (!isOpen) toggleSection(sec.id);
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 'var(--radius-md)',
+                    background: sec.color + '25',
+                    border: `1px solid ${sec.color}60`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 'var(--text-lg)',
+                    flexShrink: 0,
                   }}
-                  className="v-pill-btn"
-                  style={{ padding: '4px 10px', fontSize: 11, minHeight: 30, gap: 4 }}
-                  title="Add task directly in this category"
                 >
-                  <Plus size={12} /> Add Task
-                </button>
-                <button
-                  type="button"
-                  onClick={e => { e.stopPropagation(); void withActionFeedback('Deleting category', () => deleteSection(sec.id), e.currentTarget); }}
-                  className="v-circle-btn"
-                  style={{ width: 30, height: 30, color: 'var(--text-secondary)' }}
-                  aria-label="Delete category"
-                >
-                  <Trash2 size={13} />
-                </button>
-                {isOpen ? <ChevronUp size={16} color="var(--text-muted)" /> : <ChevronDown size={16} color="var(--text-muted)" />}
-              </div>
-            </div>
-
-            {/* Tasks List */}
-            {isOpen && (
-              <div style={{ padding: tasks.length === 0 && addingTaskSectionId !== sec.id ? '16px 20px' : '0' }}>
-                {/* Inline Add Task Creator inside category */}
-                {addingTaskSectionId === sec.id && (
-                  <div
-                    style={{
-                      padding: '14px 20px',
-                      background: 'var(--sage-bg)',
-                      borderBottom: '1.5px solid var(--sage-border)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 10,
+                  {sec.icon}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {sec.name}
+                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2, display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span>{completedCount}/{tasks.length} completed</span>
+                    <span>•</span>
+                    <span>{remainingCount} remaining</span>
+                    <span>•</span>
+                    <span style={{ color: remainingMinutes > 0 ? 'var(--accent)' : 'var(--text-muted)', fontWeight: 600 }}>
+                      {remHrs > 0 ? `${remHrs}h ` : ''}{remMins}m focus left
+                    </span>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                  <button
+                    type="button"
+                    onClick={e => {
+                      e.stopPropagation();
+                      setAddingTaskSectionId(sec.id);
+                      if (!isOpen) toggleSection(sec.id);
                     }}
+                    className="v-pill-btn"
+                    title="Add task directly in this category"
                   >
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-color)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Plus size={13} /> Add Task to {sec.name}
-                    </div>
-                    <input
-                      type="text"
-                      autoFocus
-                      value={newTaskTitle}
-                      onChange={e => setNewTaskTitle(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') handleCreateTaskInCategory(sec.id);
-                        if (e.key === 'Escape') setAddingTaskSectionId(null);
+                    <Plus size={15} aria-hidden="true" />
+                    <span>Add Task</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={e => { e.stopPropagation(); void withActionFeedback('Deleting category', () => deleteSection(sec.id), e.currentTarget); }}
+                    className="v-circle-btn"
+                    style={{ color: 'var(--danger)' }}
+                    aria-label="Delete category"
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                  {isOpen ? <ChevronUp size={18} color="var(--text-muted)" aria-hidden="true" /> : <ChevronDown size={18} color="var(--text-muted)" aria-hidden="true" />}
+                </div>
+              </div>
+
+              {/* Tasks List */}
+              {isOpen && (
+                <div style={{ padding: tasks.length === 0 && addingTaskSectionId !== sec.id ? 'var(--space-4)' : '0' }}>
+                  {addingTaskSectionId === sec.id && (
+                    <div
+                      style={{
+                        padding: 'var(--space-4)',
+                        background: 'var(--surface-2)',
+                        borderBottom: '1px solid var(--border)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 'var(--space-3)',
                       }}
-                      placeholder="Task title (e.g. Complete lab assignment)..."
-                      className="v-input font-system"
-                      style={{ fontSize: 13 }}
-                    />
-                    <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Focus time:</span>
-                        <input
-                          type="number"
-                          value={newTaskMinutes}
-                          onChange={e => setNewTaskMinutes(e.target.value)}
-                          min="5"
-                          step="5"
-                          placeholder="30"
-                          className="v-input"
-                          style={{ width: 68, padding: '4px 8px', minHeight: 32, fontSize: 12, textAlign: 'center' }}
-                        />
-                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>min</span>
+                    >
+                      <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        <Plus size={14} aria-hidden="true" /> Add Task to {sec.name}
                       </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Priority:</span>
-                        <select
-                          value={newTaskPriority}
-                          onChange={e => setNewTaskPriority(e.target.value as PriorityLevel)}
-                          className="v-input"
-                          style={{ width: 100, padding: '4px 8px', minHeight: 32, fontSize: 12 }}
-                        >
-                          <option value="Low">Low</option>
-                          <option value="Medium">Medium</option>
-                          <option value="High">High</option>
-                        </select>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
-                        <button
-                          type="button"
-                          onClick={event => { void withActionFeedback('Adding task', () => handleCreateTaskInCategory(sec.id), event.currentTarget); }}
-                          className="v-pill-btn v-pill-btn-primary"
-                          style={{ padding: '4px 14px', fontSize: 12, minHeight: 32 }}
-                        >
-                          Save Task
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAddingTaskSectionId(null)}
-                          className="v-pill-btn"
-                          style={{ padding: '4px 12px', fontSize: 12, minHeight: 32 }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {tasks.length === 0 && addingTaskSectionId !== sec.id ? (
-                  <div style={{ fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0' }}>
-                    {viewMode === 'day' ? (
-                      <span>
-                        No tasks scheduled for <strong>{dayName}</strong> ({selectedDate}) in {sec.name} — click <strong>+ Add Task</strong> above to add one.
-                      </span>
-                    ) : (
-                      <span>
-                        No tasks recorded in {sec.name} across any days.
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  tasks.map((task, idx) => {
-                    const isTaskOpen = expandedTasks.has(task.id);
-                    const isEditing = editingTaskId === task.id;
-
-                    return (
-                      <div
-                        key={task.id}
-                        style={{
-                          borderBottom: idx < tasks.length - 1 ? '1px solid var(--surface-border)' : 'none',
+                      <input
+                        type="text"
+                        autoFocus
+                        value={newTaskTitle}
+                        onChange={e => setNewTaskTitle(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') handleCreateTaskInCategory(sec.id);
+                          if (e.key === 'Escape') setAddingTaskSectionId(null);
                         }}
-                      >
-                        {/* Task Row */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            padding: '12px 20px',
-                            cursor: 'pointer',
-                            background: task.isCompleted ? 'var(--sage-bg)' : 'transparent',
-                          }}
-                          onClick={() => !isEditing && toggleTask(task.id)}
-                        >
-                          {/* Checkbox */}
+                        placeholder="Task title (e.g. Complete lab assignment)..."
+                        className="v-input font-system"
+                      />
+                      <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Focus time:</span>
+                          <input
+                            type="number"
+                            value={newTaskMinutes}
+                            onChange={e => setNewTaskMinutes(e.target.value)}
+                            min="5"
+                            step="5"
+                            placeholder="30"
+                            className="v-input"
+                            style={{ width: 76, textAlign: 'center' }}
+                          />
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>min</span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Priority:</span>
+                          <select
+                            value={newTaskPriority}
+                            onChange={e => setNewTaskPriority(e.target.value as PriorityLevel)}
+                            className="v-input"
+                            style={{ width: 'auto' }}
+                          >
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                          </select>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 'var(--space-2)', marginLeft: 'auto' }}>
                           <button
                             type="button"
-                            onClick={e => { e.stopPropagation(); void withActionFeedback(task.isCompleted ? 'Updating task' : 'Completing task', () => toggleComplete(task), e.currentTarget); }}
-                            style={{
-                              width: 22,
-                              height: 22,
-                              borderRadius: 6,
-                              border: `2px solid ${task.isCompleted ? 'var(--accent)' : 'var(--surface-border-bright)'}`,
-                              background: task.isCompleted ? 'var(--accent)' : 'transparent',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                              flexShrink: 0,
-                              transition: 'all 0.2s',
-                            }}
-                            aria-label="Toggle complete"
+                            onClick={event => { void withActionFeedback('Adding task', () => handleCreateTaskInCategory(sec.id), event.currentTarget); }}
+                            className="v-pill-btn v-pill-btn-primary"
                           >
-                            {task.isCompleted && <Check size={13} color="var(--ink)" />}
+                            Save Task
                           </button>
+                          <button type="button" onClick={() => setAddingTaskSectionId(null)} className="v-pill-btn">
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
+                  {tasks.length === 0 && addingTaskSectionId !== sec.id ? (
+                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', textAlign: 'center', padding: 'var(--space-6) 0' }}>
+                      {viewMode === 'day' ? (
+                        <span>
+                          No tasks scheduled for <strong>{dayName}</strong> ({selectedDate}) in {sec.name} — click <strong>+ Add Task</strong> above to add one.
+                        </span>
+                      ) : (
+                        <span>No tasks recorded in {sec.name} across any days.</span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="ui-stagger-list">
+                      {tasks.map((task, idx) => {
+                        const isTaskOpen = expandedTasks.has(task.id);
+                        const isEditing = editingTaskId === task.id;
+
+                        return (
                           <div
+                            key={task.id}
                             style={{
-                              width: 3,
-                              height: 20,
-                              borderRadius: 2,
-                              background: sec.color,
-                              flexShrink: 0,
+                              borderBottom: idx < tasks.length - 1 ? '1px solid var(--border)' : 'none',
                             }}
-                          />
+                          >
+                            {/* Task Row */}
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 'var(--space-3)',
+                                padding: 'var(--space-3) var(--space-4)',
+                                minHeight: 'var(--tap-min)',
+                                cursor: 'pointer',
+                                background: task.isCompleted ? 'var(--surface-2)' : 'transparent',
+                              }}
+                              onClick={() => !isEditing && toggleTask(task.id)}
+                            >
+                              <button
+                                type="button"
+                                onClick={e => { e.stopPropagation(); void withActionFeedback(task.isCompleted ? 'Updating task' : 'Completing task', () => toggleComplete(task), e.currentTarget); }}
+                                style={{
+                                  width: 'var(--tap-min)', height: 'var(--tap-min)',
+                                  borderRadius: 'var(--radius-sm)',
+                                  border: `2px solid ${task.isCompleted ? 'var(--accent)' : 'var(--border-strong)'}`,
+                                  background: task.isCompleted ? 'var(--accent)' : 'transparent',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  flexShrink: 0,
+                                }}
+                                aria-label="Toggle complete"
+                              >
+                                {task.isCompleted && <Check size={14} color="var(--accent-contrast)" aria-hidden="true" />}
+                              </button>
 
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{
-                              fontSize: 14,
-                              fontWeight: 600,
-                              color: task.isCompleted ? 'var(--text-muted)' : 'var(--text-primary)',
-                              textDecoration: task.isCompleted ? 'line-through' : 'none',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 6,
-                            }}>
-                              <span>{task.title}</span>
-                              {viewMode === 'all' && (
-                                <span
+                              <div
+                                style={{
+                                  width: 4,
+                                  height: 22,
+                                  borderRadius: 'var(--radius-pill)',
+                                  background: sec.color,
+                                  flexShrink: 0,
+                                }}
+                              />
+
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <div
                                   style={{
-                                    fontSize: 10,
-                                    padding: '2px 6px',
-                                    borderRadius: 4,
-                                    background: 'var(--sage-bg)',
-                                    color: 'var(--sage-text)',
-                                    border: '1px solid var(--sage-border)',
-                                    flexShrink: 0,
+                                    fontSize: 'var(--text-sm)',
+                                    fontWeight: 600,
+                                    color: task.isCompleted ? 'var(--text-muted)' : 'var(--text-primary)',
+                                    textDecoration: task.isCompleted ? 'line-through' : 'none',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 'var(--space-2)',
                                   }}
                                 >
-                                  📅 {task.date || 'Undated'}
+                                  <span>{task.title}</span>
+                                  {viewMode === 'all' && (
+                                    <span className="v-status-badge" style={{ flexShrink: 0 }}>
+                                      📅 {task.date || 'Undated'}
+                                    </span>
+                                  )}
+                                </div>
+                                {task.startTime && (
+                                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+                                    {formatTime12(task.startTime)}
+                                    {task.endTime && ` → ${formatTime12(task.endTime)}`}
+                                    {task.scheduledMinutes && ` · ${task.scheduledMinutes}m`}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
+                                <span className="v-status-badge" style={{ color: PRIORITY_COLORS[task.priority] }}>
+                                  {task.priority}
                                 </span>
-                              )}
+                                <button
+                                  type="button"
+                                  onClick={e => { e.stopPropagation(); isEditing ? cancelEditing() : startEditing(task); }}
+                                  className="v-circle-btn"
+                                  aria-label="Edit task"
+                                >
+                                  {isEditing ? <X size={16} aria-hidden="true" /> : <Edit2 size={15} aria-hidden="true" />}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={e => { e.stopPropagation(); void withActionFeedback('Deleting task', () => deleteTask(task.id), e.currentTarget); }}
+                                  className="v-circle-btn"
+                                  style={{ color: 'var(--danger)' }}
+                                  aria-label="Delete task"
+                                >
+                                  <Trash2 size={15} aria-hidden="true" />
+                                </button>
+                                {isTaskOpen ? <ChevronUp size={16} color="var(--text-muted)" aria-hidden="true" /> : <ChevronDown size={16} color="var(--text-muted)" aria-hidden="true" />}
+                              </div>
                             </div>
-                            {task.startTime && (
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                                {formatTime12(task.startTime)}
-                                {task.endTime && ` → ${formatTime12(task.endTime)}`}
-                                {task.scheduledMinutes && ` · ${task.scheduledMinutes}m`}
+
+                            {isTaskOpen && (
+                              <div style={{ padding: '0 var(--space-4) var(--space-4) var(--space-12)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                                {isEditing && editState ? (
+                                  <>
+                                    <input
+                                      type="text"
+                                      value={editState.title}
+                                      onChange={e => setEditState(prev => prev ? { ...prev, title: e.target.value } : null)}
+                                      className="v-input"
+                                      placeholder="Task title"
+                                    />
+                                    <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                                      <div style={{ flex: 1, minWidth: 110 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>START</label>
+                                        <input
+                                          type="time"
+                                          value={editState.startTime}
+                                          onChange={e => {
+                                            const nextStart = e.target.value;
+                                            setEditState(prev => {
+                                              if (!prev) return null;
+                                              const slotMins = calculateTimeSlotMinutes(nextStart, prev.endTime);
+                                              return {
+                                                ...prev,
+                                                startTime: nextStart,
+                                                scheduledMinutes: slotMins > 0 ? String(slotMins) : prev.scheduledMinutes,
+                                              };
+                                            });
+                                          }}
+                                          className="v-input"
+                                        />
+                                      </div>
+                                      <div style={{ flex: 1, minWidth: 110 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>END</label>
+                                        <input
+                                          type="time"
+                                          value={editState.endTime}
+                                          onChange={e => {
+                                            const nextEnd = e.target.value;
+                                            setEditState(prev => {
+                                              if (!prev) return null;
+                                              const slotMins = calculateTimeSlotMinutes(prev.startTime, nextEnd);
+                                              return {
+                                                ...prev,
+                                                endTime: nextEnd,
+                                                scheduledMinutes: slotMins > 0 ? String(slotMins) : prev.scheduledMinutes,
+                                              };
+                                            });
+                                          }}
+                                          className="v-input"
+                                        />
+                                      </div>
+                                      <div style={{ flex: 1, minWidth: 110 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>TIME SLOT (min)</label>
+                                        <input
+                                          type="number"
+                                          min="1"
+                                          max="1440"
+                                          value={editState.scheduledMinutes}
+                                          onChange={e => setEditState(prev => prev ? { ...prev, scheduledMinutes: e.target.value } : null)}
+                                          placeholder="e.g. 200"
+                                          className="v-input"
+                                        />
+                                      </div>
+                                      <div style={{ flex: 1, minWidth: 110 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>PRIORITY</label>
+                                        <select value={editState.priority} onChange={e => setEditState(prev => prev ? { ...prev, priority: e.target.value as PriorityLevel } : null)} className="v-input">
+                                          <option value="Low">Low</option>
+                                          <option value="Medium">Medium</option>
+                                          <option value="High">High</option>
+                                        </select>
+                                      </div>
+                                      <div style={{ flex: 1, minWidth: 130 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>STATUS</label>
+                                        <select value={editState.status} onChange={e => setEditState(prev => prev ? { ...prev, status: e.target.value as TaskStatus } : null)} className="v-input">
+                                          <option value="not_started">Not Started</option>
+                                          <option value="in_progress">In Progress</option>
+                                          <option value="completed">Completed</option>
+                                        </select>
+                                      </div>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                                      <div style={{ flex: 1, minWidth: 140 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>DEADLINE</label>
+                                        <input type="date" value={editState.deadline} onChange={e => setEditState(prev => prev ? { ...prev, deadline: e.target.value } : null)} className="v-input" />
+                                      </div>
+                                      <div style={{ flex: 1, minWidth: 110 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>ACTUAL (min)</label>
+                                        <input type="number" value={editState.actualMinutes} onChange={e => setEditState(prev => prev ? { ...prev, actualMinutes: e.target.value } : null)} className="v-input" min="0" />
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>DESCRIPTION</label>
+                                      <textarea value={editState.description} onChange={e => setEditState(prev => prev ? { ...prev, description: e.target.value } : null)} className="v-input font-system" rows={2} style={{ resize: 'vertical' }} />
+                                    </div>
+                                    <div>
+                                      <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>STRATEGY</label>
+                                      <textarea value={editState.strategy} onChange={e => setEditState(prev => prev ? { ...prev, strategy: e.target.value } : null)} className="v-input font-system" rows={2} style={{ resize: 'vertical' }} />
+                                    </div>
+                                    <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                                      <div style={{ flex: 1, minWidth: 160 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>DONE MEANS</label>
+                                        <input type="text" value={editState.doneMeans} onChange={e => setEditState(prev => prev ? { ...prev, doneMeans: e.target.value } : null)} className="v-input font-system" />
+                                      </div>
+                                      <div style={{ flex: 1, minWidth: 160 }}>
+                                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-1)' }}>RESULT</label>
+                                        <input type="text" value={editState.result} onChange={e => setEditState(prev => prev ? { ...prev, result: e.target.value } : null)} className="v-input font-system" />
+                                      </div>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+                                      <button
+                                        type="button"
+                                        onClick={event => { void withActionFeedback('Saving task', () => saveTask(task), event.currentTarget); }}
+                                        className="v-pill-btn v-pill-btn-primary"
+                                        style={{ flex: 1 }}
+                                      >
+                                        <Save size={15} aria-hidden="true" /> Save Changes
+                                      </button>
+                                      <button type="button" onClick={cancelEditing} className="v-pill-btn" style={{ flex: 1 }}>
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <>
+                                    {task.description && (
+                                      <div>
+                                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, marginBottom: 'var(--space-1)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                          <FileText size={12} aria-hidden="true" /> DESCRIPTION
+                                        </div>
+                                        <p className="font-system" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', margin: 0, lineHeight: 'var(--leading-body)' }}>
+                                          {task.description}
+                                        </p>
+                                      </div>
+                                    )}
+                                    {task.strategy && (
+                                      <div>
+                                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, marginBottom: 'var(--space-1)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                          <Layers size={12} aria-hidden="true" /> STRATEGY
+                                        </div>
+                                        <p className="font-system" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', margin: 0, lineHeight: 'var(--leading-body)' }}>
+                                          {task.strategy}
+                                        </p>
+                                      </div>
+                                    )}
+                                    {task.result && (
+                                      <div>
+                                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, marginBottom: 'var(--space-1)' }}>RESULT</div>
+                                        <p className="font-system" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', margin: 0 }}>{task.result}</p>
+                                      </div>
+                                    )}
+                                    <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', alignItems: 'center' }}>
+                                      {task.deadline && (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                                          <Calendar size={12} aria-hidden="true" />
+                                          Deadline: <strong style={{ color: 'var(--text-secondary)' }}>{task.deadline}</strong>
+                                        </div>
+                                      )}
+                                      {task.actualMinutes !== undefined && (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                                          <Clock size={12} aria-hidden="true" />
+                                          Actual: <strong style={{ color: 'var(--text-secondary)' }}>{task.actualMinutes}min</strong>
+                                        </div>
+                                      )}
+                                      <div className="v-status-badge" style={{ color: STATUS_COLORS[task.status || 'not_started'] }}>
+                                        {STATUS_LABELS[task.status || 'not_started']}
+                                      </div>
+                                    </div>
+                                  </>
+                                )}
                               </div>
                             )}
                           </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                            <span
-                              className="v-status-badge"
-                              style={{
-                                color: PRIORITY_COLORS[task.priority],
-                                borderColor: PRIORITY_COLORS[task.priority] + '50',
-                                background: PRIORITY_COLORS[task.priority] + '15',
-                              }}
-                            >
-                              {task.priority}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={e => { e.stopPropagation(); isEditing ? cancelEditing() : startEditing(task); }}
-                              className="v-circle-btn"
-                              style={{ width: 28, height: 28 }}
-                              aria-label="Edit task"
-                            >
-                              {isEditing ? <X size={12} /> : <Edit2 size={12} />}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={e => { e.stopPropagation(); void withActionFeedback('Deleting task', () => deleteTask(task.id), e.currentTarget); }}
-                              className="v-circle-btn"
-                              style={{ width: 28, height: 28, color: 'var(--text-secondary)' }}
-                              aria-label="Delete task"
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                            {isTaskOpen ? <ChevronUp size={14} color="var(--text-muted)" /> : <ChevronDown size={14} color="var(--text-muted)" />}
-                          </div>
-                        </div>
-
-                        {/* Expanded Task Details / Edit form */}
-                        {isTaskOpen && (
-                          <div style={{
-                            padding: '0 20px 16px 52px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 12,
-                          }}>
-                            {isEditing && editState ? (
-                              /* ── Edit Form ── */
-                              <>
-                                <input
-                                  type="text"
-                                  value={editState.title}
-                                  onChange={e => setEditState(prev => prev ? { ...prev, title: e.target.value } : null)}
-                                  className="v-input"
-                                  placeholder="Task title"
-                                  style={{ fontSize: 14 }}
-                                />
-                                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                                  <div style={{ flex: 1, minWidth: 100 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>START</label>
-                                    <input
-                                      type="time"
-                                      value={editState.startTime}
-                                      onChange={e => {
-                                        const nextStart = e.target.value;
-                                        setEditState(prev => {
-                                          if (!prev) return null;
-                                          const slotMins = calculateTimeSlotMinutes(nextStart, prev.endTime);
-                                          return {
-                                            ...prev,
-                                            startTime: nextStart,
-                                            scheduledMinutes: slotMins > 0 ? String(slotMins) : prev.scheduledMinutes,
-                                          };
-                                        });
-                                      }}
-                                      className="v-input"
-                                      style={{ fontSize: 13 }}
-                                    />
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 100 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>END</label>
-                                    <input
-                                      type="time"
-                                      value={editState.endTime}
-                                      onChange={e => {
-                                        const nextEnd = e.target.value;
-                                        setEditState(prev => {
-                                          if (!prev) return null;
-                                          const slotMins = calculateTimeSlotMinutes(prev.startTime, nextEnd);
-                                          return {
-                                            ...prev,
-                                            endTime: nextEnd,
-                                            scheduledMinutes: slotMins > 0 ? String(slotMins) : prev.scheduledMinutes,
-                                          };
-                                        });
-                                      }}
-                                      className="v-input"
-                                      style={{ fontSize: 13 }}
-                                    />
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 100 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>TIME SLOT (min)</label>
-                                    <input
-                                      type="number"
-                                      min="1"
-                                      max="1440"
-                                      value={editState.scheduledMinutes}
-                                      onChange={e => setEditState(prev => prev ? { ...prev, scheduledMinutes: e.target.value } : null)}
-                                      placeholder="e.g. 200"
-                                      className="v-input"
-                                      style={{ fontSize: 13 }}
-                                    />
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 100 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>PRIORITY</label>
-                                    <select value={editState.priority} onChange={e => setEditState(prev => prev ? { ...prev, priority: e.target.value as PriorityLevel } : null)} className="v-input" style={{ fontSize: 13 }}>
-                                      <option value="Low">Low</option>
-                                      <option value="Medium">Medium</option>
-                                      <option value="High">High</option>
-                                    </select>
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 120 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>STATUS</label>
-                                    <select value={editState.status} onChange={e => setEditState(prev => prev ? { ...prev, status: e.target.value as TaskStatus } : null)} className="v-input" style={{ fontSize: 13 }}>
-                                      <option value="not_started">Not Started</option>
-                                      <option value="in_progress">In Progress</option>
-                                      <option value="completed">Completed</option>
-                                    </select>
-                                  </div>
-                                </div>
-                                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                                  <div style={{ flex: 1, minWidth: 140 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>DEADLINE</label>
-                                    <input type="date" value={editState.deadline} onChange={e => setEditState(prev => prev ? { ...prev, deadline: e.target.value } : null)} className="v-input" style={{ fontSize: 13 }} />
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 100 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>ACTUAL (min)</label>
-                                    <input type="number" value={editState.actualMinutes} onChange={e => setEditState(prev => prev ? { ...prev, actualMinutes: e.target.value } : null)} className="v-input" style={{ fontSize: 13 }} min="0" />
-                                  </div>
-                                </div>
-                                <div>
-                                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>DESCRIPTION</label>
-                                  <textarea value={editState.description} onChange={e => setEditState(prev => prev ? { ...prev, description: e.target.value } : null)} className="v-input font-system" rows={2} style={{ resize: 'vertical', fontSize: 13 }} />
-                                </div>
-                                <div>
-                                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>STRATEGY</label>
-                                  <textarea value={editState.strategy} onChange={e => setEditState(prev => prev ? { ...prev, strategy: e.target.value } : null)} className="v-input font-system" rows={2} style={{ resize: 'vertical', fontSize: 13 }} />
-                                </div>
-                                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                                  <div style={{ flex: 1, minWidth: 160 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>DONE MEANS</label>
-                                    <input type="text" value={editState.doneMeans} onChange={e => setEditState(prev => prev ? { ...prev, doneMeans: e.target.value } : null)} className="v-input font-system" style={{ fontSize: 13 }} />
-                                  </div>
-                                  <div style={{ flex: 1, minWidth: 160 }}>
-                                    <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 4 }}>RESULT</label>
-                                    <input type="text" value={editState.result} onChange={e => setEditState(prev => prev ? { ...prev, result: e.target.value } : null)} className="v-input font-system" style={{ fontSize: 13 }} />
-                                  </div>
-                                </div>
-                                <div style={{ display: 'flex', gap: 10 }}>
-                                  <button type="button" onClick={event => { void withActionFeedback('Saving task', () => saveTask(task), event.currentTarget); }} className="v-pill-btn v-pill-btn-primary" style={{ flex: 1, gap: 6 }}>
-                                    <Save size={14} /> Save Changes
-                                  </button>
-                                  <button type="button" onClick={cancelEditing} className="v-pill-btn" style={{ flex: 1 }}>
-                                    Cancel
-                                  </button>
-                                </div>
-                              </>
-                            ) : (
-                              /* ── Read-only Detail View ── */
-                              <>
-                                {task.description && (
-                                  <div>
-                                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-                                      <FileText size={10} /> DESCRIPTION
-                                    </div>
-                                    <p className="font-system" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                                      {task.description}
-                                    </p>
-                                  </div>
-                                )}
-                                {task.strategy && (
-                                  <div>
-                                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-                                      <Layers size={10} /> STRATEGY
-                                    </div>
-                                    <p className="font-system" style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                                      {task.strategy}
-                                    </p>
-                                  </div>
-                                )}
-                                {task.result && (
-                                  <div>
-                                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 4 }}>RESULT</div>
-                                    <p className="font-system" style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0 }}>{task.result}</p>
-                                  </div>
-                                )}
-                                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                                  {task.deadline && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)' }}>
-                                      <Calendar size={11} />
-                                      Deadline: <strong style={{ color: 'var(--text-secondary)' }}>{task.deadline}</strong>
-                                    </div>
-                                  )}
-                                  {task.actualMinutes !== undefined && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)' }}>
-                                      <Clock size={11} />
-                                      Actual: <strong style={{ color: 'var(--text-secondary)' }}>{task.actualMinutes}min</strong>
-                                    </div>
-                                  )}
-                                  <div
-                                    className="v-status-badge"
-                                    style={{
-                                      color: STATUS_COLORS[task.status || 'not_started'],
-                                      borderColor: STATUS_COLORS[task.status || 'not_started'] + '60',
-                                      background: STATUS_COLORS[task.status || 'not_started'] + '15',
-                                    }}
-                                  >
-                                    {STATUS_LABELS[task.status || 'not_started']}
-                                  </div>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       {sections.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
-          <Tag size={32} style={{ marginBottom: 12, opacity: 0.4 }} />
-          <p style={{ fontSize: 14 }}>No categories yet. Create one above!</p>
+        <div className="v-card" style={{ textAlign: 'center', padding: 'var(--space-12) var(--space-6)', color: 'var(--text-muted)' }}>
+          <Tag size={32} style={{ margin: '0 auto var(--space-3)', opacity: 0.45 }} aria-hidden="true" />
+          <p style={{ fontSize: 'var(--text-sm)', margin: 0 }}>No categories yet. Create one above to organize your tasks.</p>
         </div>
       )}
     </div>

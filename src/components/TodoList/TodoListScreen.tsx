@@ -7,12 +7,12 @@ import { withActionFeedback } from '@/lib/utils/actionFeedback';
 import { useTimer } from '@/lib/timer/useTimer';
 import {
   ListChecks, Check, CheckCircle2, Clock, Play, Pause, Square as StopIcon,
-  Plus, Target, ChevronLeft, ChevronRight, X, ExternalLink, Sparkles
+  Plus, Target, X, ExternalLink, Sparkles
 } from 'lucide-react';
 import type { Task, Section, TimeLog } from '@/types';
 import { AIPlanModal } from '@/components/Modals/AIPlanModal';
-import { formatEthiopianDate, formatEthiopianDateAmharic } from '@/lib/date/ethiopianCalendar';
-import { getEthiopianClock, parseEthiopianTimeInput } from '@/lib/date/ethiopianTime';
+import { formatEthiopianDate } from '@/lib/date/ethiopianCalendar';
+import { getEthiopianClock } from '@/lib/date/ethiopianTime';
 import {
   calculateTimeSlotMinutes,
   pickDefaultSection,
@@ -28,7 +28,7 @@ interface TodoListScreenProps {
 }
 
 function timeToMinutes(t?: string): number {
-  if (!t) return 9999; // Sort unscheduled at end
+  if (!t) return 9999;
   const [h, m] = t.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
 }
@@ -50,14 +50,13 @@ export function TodoListScreen({
 }: TodoListScreenProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
-  const [timeLogs, setTimeLogs] = useState<TimeLog[]>([]);
+  const [, setTimeLogs] = useState<TimeLog[]>([]);
   const [dayFreeHours, setDayFreeHours] = useState<number>(8);
   const [editingBudget, setEditingBudget] = useState(false);
   const editingBudgetRef = useRef(false);
   const [budgetInput, setBudgetInput] = useState('8');
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
 
-  // Quick inline add
   const [inlineTitle, setInlineTitle] = useState('');
   const [inlineStartTime, setInlineStartTime] = useState('');
   const [inlineEndTime, setInlineEndTime] = useState('');
@@ -66,13 +65,11 @@ export function TodoListScreen({
   const [showInlineAdd, setShowInlineAdd] = useState(false);
   const [inlineError, setInlineError] = useState('');
 
-  // Individual Task time editor state
   const [editingTimeTaskId, setEditingTimeTaskId] = useState<string | null>(null);
   const [editTaskStartTime, setEditTaskStartTime] = useState('');
   const [editTaskEndTime, setEditTaskEndTime] = useState('');
   const [editTaskDuration, setEditTaskDuration] = useState('');
 
-  // Pomodoro timer hook
   const {
     activeTimer,
     formattedCountdown,
@@ -85,7 +82,6 @@ export function TodoListScreen({
   } = useTimer();
 
   const loadData = async () => {
-    // Preserve existing data: ensure any tasks missing a date are assigned a permanent date rather than appearing on every day
     const undated = await db.tasks.filter(t => (!t.date || t.date === '') && !t.deleted).toArray();
     if (undated.length > 0) {
       await Promise.all(
@@ -152,7 +148,6 @@ export function TodoListScreen({
     };
   }, [currentDate]);
 
-  // Chronologically sorted tasks: scheduled tasks first by startTime, then others by order
   const sortedTasks = useMemo(() => {
     return [...tasks].sort((a, b) => {
       const timeA = timeToMinutes(a.startTime);
@@ -162,7 +157,6 @@ export function TodoListScreen({
     });
   }, [tasks]);
 
-  // Focus Budget: total, allocated, remaining
   const budget = useMemo(() => {
     const allocated = tasks.reduce((acc, t) => {
       if (t.deleted) return acc;
@@ -180,9 +174,13 @@ export function TodoListScreen({
     };
   }, [tasks, dayFreeHours]);
 
-  const budgetBarColor = budget.percentage >= 100 ? 'var(--text-muted)' : budget.percentage >= 80 ? 'var(--text-secondary)' : 'var(--accent)';
+  const budgetBarColor =
+    budget.percentage >= 100
+      ? 'var(--danger)'
+      : budget.percentage >= 80
+      ? 'var(--warning)'
+      : 'var(--accent)';
 
-  // Daily Task Completion Progress
   const taskProgress = useMemo(() => {
     const activeTasks = tasks.filter(t => !t.deleted);
     const total = activeTasks.length;
@@ -197,13 +195,7 @@ export function TodoListScreen({
   }, [tasks]);
 
   const taskProgressBarColor =
-    taskProgress.percentage === 100
-      ? 'var(--accent)'
-      : taskProgress.percentage >= 60
-      ? 'var(--text-primary)'
-      : taskProgress.percentage > 0
-      ? 'var(--text-secondary)'
-      : 'var(--text-muted)';
+    taskProgress.percentage === 100 ? 'var(--success)' : 'var(--accent)';
 
   const handleSaveBudget = async () => {
     const hrs = parseFloat(budgetInput);
@@ -344,52 +336,40 @@ export function TodoListScreen({
   }, [currentDate]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', paddingBottom: 'var(--safe-bottom)' }}>
       {/* ── 1. Date Navigator ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button
-          type="button"
-          onClick={() => shiftDate(-1)}
-          className="v-circle-btn"
-          style={{ width: 36, height: 36, flexShrink: 0 }}
-          aria-label="Previous day"
-        >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+        <button type="button" onClick={() => shiftDate(-1)} className="v-circle-btn" style={{ flexShrink: 0 }} aria-label="Previous day">
           ‹
         </button>
         <div style={{ flex: 1, textAlign: 'center' }}>
-          <div className="font-bloody" style={{ fontSize: isPhone ? 18 : 22, fontWeight: 700, letterSpacing: '0.05em' }}>
+          <div className="font-bloody" style={{ fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)', fontWeight: 700, letterSpacing: '0.05em', lineHeight: 'var(--leading-tight)' }}>
             {dayName}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             <span>{currentDate}</span>
             <span style={{ opacity: 0.4 }}>•</span>
-            <span style={{ color: 'var(--accent-color)', fontWeight: 600 }}>
+            <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
               🇪🇹 {formatEthiopianDate(currentDate)}
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => shiftDate(1)}
-          className="v-circle-btn"
-          style={{ width: 36, height: 36, flexShrink: 0 }}
-          aria-label="Next day"
-        >
+        <button type="button" onClick={() => shiftDate(1)} className="v-circle-btn" style={{ flexShrink: 0 }} aria-label="Next day">
           ›
         </button>
       </div>
 
       {/* ── 2. Daily Focus-Time Budget Bar ── */}
-      <div className="v-card" style={{ padding: '16px 20px', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Target size={16} color="var(--accent-color)" />
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
+      <div className="v-card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Target size={16} color="var(--accent)" aria-hidden="true" />
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
               Daily Focus Budget
             </span>
           </div>
           {editingBudget ? (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
               <input
                 type="number"
                 value={budgetInput}
@@ -405,23 +385,15 @@ export function TodoListScreen({
                 min="0.1"
                 step="0.5"
                 placeholder="Hours"
-                style={{
-                  width: 68,
-                  padding: '4px 8px',
-                  borderRadius: 8,
-                  border: '1.5px solid var(--sage-accent)',
-                  background: 'var(--surface)',
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  textAlign: 'center',
-                }}
+                className="v-input"
+                style={{ width: 76, textAlign: 'center', paddingInline: 'var(--space-2)' }}
               />
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>hrs</span>
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>hrs</span>
               <button
                 type="button"
                 onClick={event => { void withActionFeedback('Saving focus budget', handleSaveBudget, event.currentTarget); }}
-                className="v-pill-btn"
-                style={{ padding: '4px 10px', fontSize: 12, minHeight: 30 }}
+                className="v-pill-btn v-pill-btn-primary"
+                aria-label="Save budget"
               >
                 ✓
               </button>
@@ -433,9 +405,9 @@ export function TodoListScreen({
                   setBudgetInput(String(dayFreeHours));
                 }}
                 className="v-circle-btn"
-                style={{ width: 28, height: 28 }}
+                aria-label="Cancel budget edit"
               >
-                <X size={12} />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
           ) : (
@@ -446,14 +418,8 @@ export function TodoListScreen({
                 editingBudgetRef.current = true;
                 setBudgetInput(String(dayFreeHours));
               }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                fontSize: 12,
-                cursor: 'pointer',
-                textDecoration: 'underline',
-              }}
+              className="v-pill-btn"
+              style={{ background: 'transparent', borderColor: 'transparent', color: 'var(--accent)', paddingInline: 'var(--space-2)' }}
             >
               Adjust budget
             </button>
@@ -462,171 +428,145 @@ export function TodoListScreen({
         <div className="v-budget-bar">
           <div
             className="v-budget-bar-fill"
-            style={{ width: `${budget.percentage}%`, background: budgetBarColor }}
+            style={{
+              width: '100%',
+              transform: `scaleX(${Math.max(0, Math.min(1, budget.percentage / 100))})`,
+              background: budgetBarColor,
+            }}
           />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Total: <strong style={{ color: 'var(--text-secondary)' }}>{budget.totalHours}h</strong>
-          </span>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Allocated: <strong style={{ color: budgetBarColor }}>{Math.round(budget.allocatedMinutes / 60 * 10) / 10}h</strong>
-          </span>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Remaining: <strong style={{ color: budget.remainingMinutes <= 0 ? 'var(--text-muted)' : 'var(--text-primary)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+          <span>Total: <strong style={{ color: 'var(--text-secondary)' }}>{budget.totalHours}h</strong></span>
+          <span>Allocated: <strong style={{ color: budgetBarColor }}>{Math.round(budget.allocatedMinutes / 60 * 10) / 10}h</strong></span>
+          <span>
+            Remaining: <strong style={{ color: budget.remainingMinutes <= 0 ? 'var(--danger)' : 'var(--text-primary)' }}>
               {Math.max(0, Math.round(budget.remainingMinutes / 60 * 10) / 10)}h
             </strong>
           </span>
         </div>
       </div>
 
-      {/* ── 2b. Daily Task Completion Progress Bar (Smaller Companion Section) ── */}
-      <div
-        className="v-card"
-        style={{
-          padding: '14px 20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-          marginTop: -6,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckCircle2 size={16} color={taskProgressBarColor} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-secondary)' }}>
+      {/* ── 2b. Daily Task Completion Progress Bar ── */}
+      <div className="v-card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <CheckCircle2 size={16} color={taskProgressBarColor} aria-hidden="true" />
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
               Daily Task Completion
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 800, color: taskProgressBarColor, fontFamily: 'monospace' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: taskProgressBarColor, fontFamily: 'var(--font-mono)' }}>
               {taskProgress.percentage}%
             </span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-primary)' }}>
               ({taskProgress.completed}/{taskProgress.total} tasks)
             </span>
           </div>
         </div>
 
-        {/* Progress bar */}
         <div
           className="v-budget-bar"
-          style={{ height: 7, background: 'var(--sage-surface)' }}
           title={`${taskProgress.completed} of ${taskProgress.total} tasks completed (${taskProgress.percentage}%)`}
         >
           <div
             className="v-budget-bar-fill"
             style={{
-              width: `${taskProgress.percentage}%`,
+              width: '100%',
+              transform: `scaleX(${Math.max(0, Math.min(1, taskProgress.percentage / 100))})`,
               background: taskProgressBarColor,
-              boxShadow: taskProgress.percentage > 0 ? `0 0 10px ${taskProgressBarColor}66` : 'none',
-              transition: 'width 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease',
             }}
           />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)' }}>
-          <span>
-            Completed: <strong style={{ color: taskProgress.completed > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>{taskProgress.completed}</strong>
-          </span>
-          <span>
-            Remaining: <strong style={{ color: taskProgress.remaining > 0 ? 'var(--text-secondary)' : 'var(--text-primary)' }}>{taskProgress.remaining}</strong>
-          </span>
-          <span>
-            Total: <strong style={{ color: 'var(--text-primary)' }}>{taskProgress.total} individual task{taskProgress.total !== 1 ? 's' : ''}</strong>
-          </span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+          <span>Completed: <strong style={{ color: 'var(--text-primary)' }}>{taskProgress.completed}</strong></span>
+          <span>Remaining: <strong style={{ color: 'var(--text-secondary)' }}>{taskProgress.remaining}</strong></span>
+          <span>Total: <strong style={{ color: 'var(--text-primary)' }}>{taskProgress.total} task{taskProgress.total !== 1 ? 's' : ''}</strong></span>
         </div>
       </div>
 
-      {/* ── 3. Active Pomodoro Banner (if running) ── */}
+      {/* ── 3. Active Pomodoro Banner ── */}
       {activeTimer && (
         <div
           className="v-card"
           style={{
-            padding: '12px 18px',
-            background: isFocus ? 'var(--sage-surface)' : 'var(--sage-bg)',
-            border: `1.5px solid ${isFocus ? 'var(--action-primary)' : 'var(--sage-border)'}`,
+            padding: 'var(--space-3) var(--space-4)',
+            background: isFocus ? 'var(--accent-muted)' : 'var(--surface-2)',
+            borderColor: isFocus ? 'var(--accent-border)' : 'var(--border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            flexWrap: 'wrap',
+            gap: 'var(--space-3)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0 }}>
             <div
               style={{
                 width: 10,
                 height: 10,
-                borderRadius: '50%',
-                background: isFocus ? 'var(--text-primary)' : 'var(--text-muted)',
-                animation: 'timerPulse 1.4s infinite',
+                borderRadius: 'var(--radius-pill)',
+                background: isFocus ? 'var(--accent)' : 'var(--warning)',
                 flexShrink: 0,
               }}
             />
             <div style={{ overflow: 'hidden' }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-primary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                 {activeTimer.taskTitle}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                 {isFocus ? 'Focus Session (25 min)' : 'Break Time (5 min)'}
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <span style={{ fontFamily: 'monospace', fontSize: 18, fontWeight: 800, color: isFocus ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-lg)', fontWeight: 700, color: isFocus ? 'var(--accent)' : 'var(--text-secondary)' }}>
               {formattedCountdown}
             </span>
             {isTimerRunning ? (
-              <button type="button" onClick={pauseTimer} className="v-circle-btn" style={{ width: 32, height: 32 }}>
-                <Pause size={14} />
+              <button type="button" onClick={pauseTimer} className="v-circle-btn" aria-label="Pause timer">
+                <Pause size={16} aria-hidden="true" />
               </button>
             ) : (
-              <button type="button" onClick={resumeTimer} className="v-circle-btn" style={{ width: 32, height: 32 }}>
-                <Play size={14} />
+              <button type="button" onClick={resumeTimer} className="v-circle-btn" aria-label="Resume timer">
+                <Play size={16} aria-hidden="true" />
               </button>
             )}
-            <button type="button" onClick={stopTimer} className="v-circle-btn" style={{ width: 32, height: 32, color: 'var(--text-primary)' }}>
-              <StopIcon size={14} />
+            <button type="button" onClick={stopTimer} className="v-circle-btn" style={{ color: 'var(--danger)' }} aria-label="Stop timer">
+              <StopIcon size={15} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
       {/* ── 4. Checklist Header & Add Buttons ── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ListChecks size={20} color="var(--accent-color)" />
-          <span className="font-bloody" style={{ fontSize: 17, fontWeight: 700 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <ListChecks size={20} color="var(--accent)" aria-hidden="true" />
+          <span className="font-bloody" style={{ fontSize: 'var(--text-lg)', fontWeight: 700 }}>
             To-Do Checklist
           </span>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
             ({tasks.filter(t => t.isCompleted).length}/{tasks.length} tasks)
           </span>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={() => setIsAIModalOpen(true)}
             className="v-pill-btn"
-            style={{ padding: '6px 14px', fontSize: 12, minHeight: 34, gap: 5, borderColor: 'var(--accent-color)' }}
+            style={{ borderColor: 'var(--accent-border)', color: 'var(--accent)' }}
             title="Generate Day Schedule with AI based on Monthly & Weekly goals"
           >
-            <Sparkles size={13} color="var(--accent-color)" /> AI Day Plan
+            <Sparkles size={15} aria-hidden="true" />
+            <span>AI Day Plan</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setShowInlineAdd(prev => !prev)}
-            className="v-pill-btn"
-            style={{ padding: '6px 14px', fontSize: 12, minHeight: 34, gap: 4 }}
-          >
-            <Plus size={13} /> Quick Add
+          <button type="button" onClick={() => setShowInlineAdd(prev => !prev)} className="v-pill-btn">
+            <Plus size={15} aria-hidden="true" />
+            <span>Quick Add</span>
           </button>
-          <button
-            type="button"
-            onClick={onNavigateToAddTask}
-            className="v-pill-btn v-pill-btn-primary"
-            style={{ padding: '6px 14px', fontSize: 12, minHeight: 34, gap: 4 }}
-          >
+          <button type="button" onClick={onNavigateToAddTask} className="v-pill-btn v-pill-btn-primary">
             Full Form
           </button>
         </div>
@@ -635,109 +575,121 @@ export function TodoListScreen({
       {/* Inline Quick Add Form */}
       {showInlineAdd && (
         <form onSubmit={event => { void withActionFeedback('Adding task', () => handleInlineAdd(event), event.currentTarget); }}>
-          <div className="v-card" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="v-card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
             <input
               type="text"
               placeholder="Task title..."
               value={inlineTitle}
               onChange={e => setInlineTitle(e.target.value)}
               className="v-input"
-              style={{ fontSize: 14 }}
               autoFocus
             />
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Clock size={13} color="var(--text-muted)" />
-                <input
-                  type="time"
-                  value={inlineStartTime}
-                  onChange={e => {
-                    const nextStart = e.target.value;
-                    setInlineStartTime(nextStart);
-                    const slotMins = calculateTimeSlotMinutes(nextStart, inlineEndTime);
-                    if (slotMins > 0) setInlineMinutes(String(slotMins));
-                  }}
-                  className="v-input"
-                  style={{ width: 110, fontSize: 13, minHeight: 36, padding: '6px 10px' }}
-                />
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
-                <input
-                  type="time"
-                  value={inlineEndTime}
-                  onChange={e => {
-                    const nextEnd = e.target.value;
-                    setInlineEndTime(nextEnd);
-                    const slotMins = calculateTimeSlotMinutes(inlineStartTime, nextEnd);
-                    if (slotMins > 0) setInlineMinutes(String(slotMins));
-                  }}
-                  className="v-input"
-                  style={{ width: 110, fontSize: 13, minHeight: 36, padding: '6px 10px' }}
-                />
-                <input
-                  type="number"
-                  min="1"
-                  max="1440"
-                  value={inlineMinutes}
-                  onChange={e => setInlineMinutes(e.target.value)}
-                  placeholder="Min (e.g. 200)"
-                  aria-label="Duration in minutes"
-                  className="v-input"
-                  style={{ width: 120, fontSize: 13, minHeight: 36, padding: '6px 10px' }}
-                />
-                <select
-                  value={inlineSectionId}
-                  onChange={e => setInlineSectionId(e.target.value)}
-                  aria-label="Category"
-                  className="v-input"
-                  style={{ width: 155, fontSize: 13, minHeight: 36, padding: '6px 10px' }}
-                >
-                  {sections.map(s => (
-                    <option key={s.id} value={s.id}>{s.icon} {s.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
-                <button type="submit" className="v-pill-btn v-pill-btn-primary" style={{ padding: '6px 16px', fontSize: 12, minHeight: 34 }}>
-                  Add
-                </button>
-                <button type="button" onClick={() => setShowInlineAdd(false)} className="v-pill-btn" style={{ padding: '6px 12px', fontSize: 12, minHeight: 34 }}>
-                  Cancel
-                </button>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}>
+              <Clock size={15} color="var(--text-muted)" aria-hidden="true" />
+              <input
+                type="time"
+                value={inlineStartTime}
+                onChange={e => {
+                  const nextStart = e.target.value;
+                  setInlineStartTime(nextStart);
+                  const slotMins = calculateTimeSlotMinutes(nextStart, inlineEndTime);
+                  if (slotMins > 0) setInlineMinutes(String(slotMins));
+                }}
+                className="v-input"
+                style={{ width: 'auto' }}
+              />
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>→</span>
+              <input
+                type="time"
+                value={inlineEndTime}
+                onChange={e => {
+                  const nextEnd = e.target.value;
+                  setInlineEndTime(nextEnd);
+                  const slotMins = calculateTimeSlotMinutes(inlineStartTime, nextEnd);
+                  if (slotMins > 0) setInlineMinutes(String(slotMins));
+                }}
+                className="v-input"
+                style={{ width: 'auto' }}
+              />
+              <input
+                type="number"
+                min="1"
+                max="1440"
+                value={inlineMinutes}
+                onChange={e => setInlineMinutes(e.target.value)}
+                placeholder="Min (e.g. 200)"
+                aria-label="Duration in minutes"
+                className="v-input"
+                style={{ width: 130 }}
+              />
+              <select
+                value={inlineSectionId}
+                onChange={e => setInlineSectionId(e.target.value)}
+                aria-label="Category"
+                className="v-input"
+                style={{ width: 'auto', minWidth: 150 }}
+              >
+                {sections.map(s => (
+                  <option key={s.id} value={s.id}>{s.icon} {s.name}</option>
+                ))}
+              </select>
+              <div style={{ display: 'flex', gap: 'var(--space-2)', marginLeft: 'auto' }}>
+                <button type="submit" className="v-pill-btn v-pill-btn-primary">Add</button>
+                <button type="button" onClick={() => setShowInlineAdd(false)} className="v-pill-btn">Cancel</button>
               </div>
             </div>
             {inlineError && (
-              <span style={{ fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>{inlineError}</span>
+              <div
+                role="alert"
+                style={{
+                  padding: 'var(--space-2) var(--space-3)',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--danger-muted)',
+                  border: '1px solid var(--danger-border)',
+                  fontSize: 'var(--text-xs)',
+                  color: 'var(--danger)',
+                  fontWeight: 600,
+                }}
+              >
+                {inlineError}
+              </div>
             )}
           </div>
         </form>
       )}
 
       {/* ── 5. Individual Task Boxes ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {sortedTasks.length === 0 ? (
           <div
+            className="v-card"
             style={{
-              padding: '48px 24px',
+              padding: 'var(--space-12) var(--space-6)',
               textAlign: 'center',
-              display: 'flex', flexDirection: 'column',
-              alignItems: 'center', gap: 12,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 'var(--space-3)',
             }}
           >
-            <div style={{
-              width: 56, height: 56, borderRadius: '50%',
-              background: 'var(--surface-elevated)',
-              border: '1px solid var(--surface-border)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              marginBottom: 4,
-            }}>
-              <ListChecks size={24} style={{ opacity: 0.45, color: 'var(--text-primary)' }} />
+            <div
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 'var(--radius-pill)',
+                background: 'var(--surface-2)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ListChecks size={24} color="var(--text-muted)" aria-hidden="true" />
             </div>
-            <p style={{ fontSize: 15, fontWeight: 600, margin: 0, color: 'var(--text-secondary)' }}>
+            <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>
               Clear day
             </p>
-            <p style={{ fontSize: 13, margin: 0, color: 'var(--text-muted)', maxWidth: '28ch', lineHeight: 1.5 }}>
-              No tasks for {dayName.toLowerCase()} — use <strong style={{ color: 'var(--text-secondary)' }}>Quick Add</strong> above
-              or switch to <strong style={{ color: 'var(--text-secondary)' }}>Add Task</strong> tab.
+            <p style={{ fontSize: 'var(--text-sm)', margin: 0, color: 'var(--text-muted)', maxWidth: '30ch', lineHeight: 'var(--leading-body)' }}>
+              No tasks for {dayName.toLowerCase()} — use <strong style={{ color: 'var(--text-secondary)' }}>Quick Add</strong> above or open the <strong style={{ color: 'var(--text-secondary)' }}>Full Form</strong>.
             </p>
           </div>
         ) : (
@@ -749,65 +701,50 @@ export function TodoListScreen({
             return (
               <div
                 key={task.id}
-                className="v-card"
+                className="v-card v-card--interactive"
                 style={{
-                  padding: '16px 20px',
+                  padding: 'var(--space-4)',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 12,
+                  gap: 'var(--space-3)',
                   background: task.isCompleted
-                    ? 'var(--sage-bg)'
+                    ? 'var(--surface-2)'
                     : isCurrentTimerTask
-                    ? 'var(--sage-surface)'
+                    ? 'var(--accent-muted)'
                     : 'var(--surface)',
-                  border: `1.5px solid ${
-                    task.isCompleted
-                      ? 'var(--sage-border)'
-                      : isCurrentTimerTask
-                      ? 'var(--sage-accent)'
-                      : 'var(--surface-border)'
-                  }`,
-                  borderRadius: 14,
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-                  boxShadow: isCurrentTimerTask ? '0 0 0 2px var(--sage-glow)' : 'none',
+                  borderColor: isCurrentTimerTask ? 'var(--accent-border)' : 'transparent',
                 }}
               >
-                {/* Main Row: Checkbox, Color bar, Title, and Pomodoro Button */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                  {/* Clean round checkbox */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0 }}>
                   <button
                     type="button"
                     onClick={event => { void withActionFeedback(task.isCompleted ? 'Updating task' : 'Completing task', () => handleToggleTask(task), event.currentTarget); }}
                     style={{
-                      width: 26,
-                      height: 26,
-                      borderRadius: '50%',
-                      border: `2px solid ${task.isCompleted ? 'var(--accent)' : 'var(--surface-border-bright)'}`,
+                      width: 'var(--tap-min)', height: 'var(--tap-min)',
+                      borderRadius: 'var(--radius-pill)',
+                      border: `2px solid ${task.isCompleted ? 'var(--accent)' : 'var(--border-strong)'}`,
                       background: task.isCompleted ? 'var(--accent)' : 'transparent',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       cursor: 'pointer',
                       flexShrink: 0,
-                      transition: 'all 0.2s',
                     }}
                     aria-label={task.isCompleted ? 'Mark incomplete' : 'Mark complete'}
                   >
-                    {task.isCompleted && <Check size={15} color="var(--ink)" strokeWidth={3} />}
+                    {task.isCompleted && <Check size={15} color="var(--accent-contrast)" strokeWidth={3} aria-hidden="true" />}
                   </button>
 
-                  {/* Section Color Pip */}
                   <div
                     style={{
                       width: 4,
                       height: 30,
-                      borderRadius: 2,
-                      background: sec?.color || 'var(--accent-color)',
+                      borderRadius: 'var(--radius-pill)',
+                      background: sec?.color || 'var(--accent)',
                       flexShrink: 0,
                     }}
                   />
 
-                  {/* Task Title (Clicking opens details in Category section) */}
                   <div
                     style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
                     onClick={() => onOpenTaskInCategory(task.id)}
@@ -815,8 +752,8 @@ export function TodoListScreen({
                   >
                     <div
                       style={{
-                        fontSize: 15,
-                        fontWeight: 700,
+                        fontSize: 'var(--text-base)',
+                        fontWeight: 600,
                         color: task.isCompleted ? 'var(--text-muted)' : 'var(--text-primary)',
                         textDecoration: task.isCompleted ? 'line-through' : 'none',
                         overflow: 'hidden',
@@ -824,44 +761,33 @@ export function TodoListScreen({
                         whiteSpace: 'nowrap',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 6,
+                        gap: 'var(--space-2)',
                       }}
                     >
                       <span>{task.title}</span>
-                      <ExternalLink size={12} color="var(--text-muted)" style={{ opacity: 0.6, flexShrink: 0 }} />
+                      <ExternalLink size={13} color="var(--text-muted)" style={{ opacity: 0.6, flexShrink: 0 }} aria-hidden="true" />
                     </div>
                   </div>
 
-                  {/* Pomodoro Timer Action Button */}
                   <button
                     type="button"
                     onClick={() => {
                       const dur = task.scheduledMinutes || task.estimatedMinutes || 25;
                       startTimer(task.id, task.title, dur, sec?.color);
                     }}
-                    className="v-pill-btn"
-                    style={{
-                      padding: '6px 14px',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      minHeight: 32,
-                      gap: 5,
-                      flexShrink: 0,
-                      borderColor: isCurrentTimerTask ? 'var(--action-primary)' : 'var(--action-primary-border)',
-                      background: isCurrentTimerTask ? 'var(--action-primary)' : 'var(--action-primary-soft)',
-                      color: isCurrentTimerTask ? 'var(--action-ink)' : 'var(--action-primary-text)',
-                    }}
+                    className={`v-pill-btn${isCurrentTimerTask ? ' v-pill-btn-primary' : ''}`}
+                    style={{ flexShrink: 0 }}
                     title="Start Pomodoro Focus Timer for this task"
                   >
-                    <Clock size={13} />
+                    <Clock size={14} aria-hidden="true" />
                     <span>Time</span>
                   </button>
                 </div>
 
-                {/* Sub Row: Dedicated Time Box, Category Badge, and Quick Edit */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', paddingLeft: 38 }}>
-                  {/* DEDICATED TIME BOX */}
-                  <div
+                {/* Sub Row: Time Box, Category Badge, Priority */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', paddingLeft: isPhone ? 0 : 40 }}>
+                  <button
+                    type="button"
                     onClick={() => {
                       if (isEditingTime) {
                         setEditingTimeTaskId(null);
@@ -872,74 +798,42 @@ export function TodoListScreen({
                         setEditTaskDuration(String(task.scheduledMinutes || task.estimatedMinutes || ''));
                       }
                     }}
+                    className="v-status-badge"
                     style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '5px 12px',
-                      borderRadius: 8,
-                      background: task.startTime
-                        ? 'var(--sage-bg)'
-                        : 'var(--surface-elevated)',
-                      border: `1px solid ${
-                        task.startTime
-                          ? 'var(--sage-border)'
-                          : 'var(--surface-border)'
-                      }`,
+                      minHeight: 36,
+                      paddingInline: 'var(--space-3)',
                       color: task.startTime ? 'var(--text-primary)' : 'var(--text-secondary)',
-                      fontSize: 12,
-                      fontWeight: 700,
+                      fontFamily: 'var(--font-mono)',
                       cursor: 'pointer',
-                      fontFamily: 'monospace',
-                      whiteSpace: 'nowrap',
-                      transition: 'all 0.2s',
                     }}
                     title="Click to set or adjust scheduled time"
                   >
-                    <Clock size={13} color={task.startTime ? 'var(--text-primary)' : 'var(--text-muted)'} />
+                    <Clock size={13} color={task.startTime ? 'var(--accent)' : 'var(--text-muted)'} aria-hidden="true" />
                     <span>
                       {task.startTime
                         ? `${formatTime12(task.startTime)}${task.endTime ? ` – ${formatTime12(task.endTime)}` : ''} · 🇪🇹 ${getEthiopianClock(task.startTime).periodNameAm} ${getEthiopianClock(task.startTime).ethiopianClock}`
                         : `${task.scheduledMinutes || task.estimatedMinutes || 25}m focus slot`}
                     </span>
                     {task.startTime && task.scheduledMinutes && (
-                      <span style={{ fontSize: 11, opacity: 0.8 }}>({task.scheduledMinutes}m)</span>
+                      <span style={{ opacity: 0.8 }}>({task.scheduledMinutes}m)</span>
                     )}
-                  </div>
+                  </button>
 
-                  {/* DEDICATED CATEGORY BADGE */}
                   {sec && (
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        padding: '4px 10px',
-                        borderRadius: 8,
-                        background: 'var(--sage-bg)',
-                        border: '1px solid var(--sage-border)',
-                        color: 'var(--sage-text)',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
+                    <span className="v-status-badge" style={{ color: 'var(--accent)', background: 'var(--accent-muted)', borderColor: 'var(--accent-border)' }}>
                       <span>{sec.icon}</span>
                       <span>{sec.name}</span>
-                    </div>
+                    </span>
                   )}
 
-                  {/* High Priority Badge if applicable */}
                   {task.priority === 'High' && (
                     <span
+                      className="v-status-badge"
                       style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        padding: '3px 8px',
-                        borderRadius: 6,
-                        background: 'var(--action-primary-soft)',
-                        border: '1px solid var(--action-primary-border)',
-                        color: 'var(--action-primary-text)',
+                        background: 'var(--danger-muted)',
+                        borderColor: 'var(--danger-border)',
+                        color: 'var(--danger)',
+                        fontWeight: 600,
                       }}
                     >
                       High Priority
@@ -947,23 +841,21 @@ export function TodoListScreen({
                   )}
                 </div>
 
-                {/* Inline Quick Time Editor when clicked */}
+                {/* Inline Quick Time Editor */}
                 {isEditingTime && (
                   <div
                     style={{
-                      padding: '12px 16px',
-                      background: 'var(--surface-elevated)',
-                      borderRadius: 10,
-                      border: '1px solid var(--surface-border)',
+                      padding: 'var(--space-3)',
+                      background: 'var(--surface-2)',
+                      borderRadius: 'var(--radius-md)',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 10,
+                      gap: 'var(--space-2)',
                       flexWrap: 'wrap',
-                      marginTop: 4,
-                      marginLeft: 38,
+                      marginLeft: isPhone ? 0 : 40,
                     }}
                   >
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}>
                       Schedule Time:
                     </span>
                     <input
@@ -976,9 +868,9 @@ export function TodoListScreen({
                         if (slotMins > 0) setEditTaskDuration(String(slotMins));
                       }}
                       className="v-input"
-                      style={{ width: 110, fontSize: 12, minHeight: 32, padding: '4px 8px' }}
+                      style={{ width: 'auto' }}
                     />
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>→</span>
                     <input
                       type="time"
                       value={editTaskEndTime}
@@ -989,7 +881,7 @@ export function TodoListScreen({
                         if (slotMins > 0) setEditTaskDuration(String(slotMins));
                       }}
                       className="v-input"
-                      style={{ width: 110, fontSize: 12, minHeight: 32, padding: '4px 8px' }}
+                      style={{ width: 'auto' }}
                     />
                     <input
                       type="number"
@@ -1000,10 +892,10 @@ export function TodoListScreen({
                       placeholder="Min"
                       aria-label="Duration in minutes"
                       className="v-input"
-                      style={{ width: 84, fontSize: 12, minHeight: 32, padding: '4px 8px' }}
+                      style={{ width: 92 }}
                     />
                     {editTaskStartTime && (
-                      <span style={{ fontSize: 11, color: 'var(--accent-color)', fontWeight: 600 }}>
+                      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent)', fontWeight: 600 }}>
                         🇪🇹 {getEthiopianClock(editTaskStartTime).ethiopianTimeStr}
                       </span>
                     )}
@@ -1011,16 +903,10 @@ export function TodoListScreen({
                       type="button"
                       onClick={event => { void withActionFeedback('Saving task time', () => handleSaveTaskTime(task.id), event.currentTarget); }}
                       className="v-pill-btn v-pill-btn-primary"
-                      style={{ padding: '4px 12px', fontSize: 12, minHeight: 30 }}
                     >
                       Save
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingTimeTaskId(null)}
-                      className="v-pill-btn"
-                      style={{ padding: '4px 10px', fontSize: 12, minHeight: 30 }}
-                    >
+                    <button type="button" onClick={() => setEditingTimeTaskId(null)} className="v-pill-btn">
                       Cancel
                     </button>
                   </div>
@@ -1031,7 +917,6 @@ export function TodoListScreen({
         )}
       </div>
 
-      {/* ── AI Plan Generation Modal ── */}
       <AIPlanModal
         isOpen={isAIModalOpen}
         onClose={() => setIsAIModalOpen(false)}

@@ -53,12 +53,12 @@ function SyncBadge({
         type="button"
         onClick={onOpenLogin}
         className="v-pill-btn v-pill-btn-accent"
-        style={{ padding: '5px 13px', fontSize: 11, minHeight: 32, gap: 5 }}
+        style={{ fontSize: 'var(--text-xs)' }}
         title="Log in to enable cloud sync"
         aria-label="Log in to sync"
       >
-        <Lock size={12} />
-        Login to Sync
+        <Lock size={14} aria-hidden="true" />
+        <span>Login to Sync</span>
       </button>
     );
   }
@@ -67,44 +67,46 @@ function SyncBadge({
     const queuedLabel = sync.unsyncedCount > 0 ? `Offline · ${sync.unsyncedCount} queued` : 'Offline';
     return (
       <div
-        className="v-pill-btn"
-        style={{ padding: '5px 11px', fontSize: 11, minHeight: 32, color: 'var(--text-muted)', gap: 4 }}
+        className="v-status-badge"
+        style={{ minHeight: 'var(--tap-min)', paddingInline: 'var(--space-3)' }}
         title={
           sync.unsyncedCount > 0
             ? `${sync.unsyncedCount} change${sync.unsyncedCount === 1 ? '' : 's'} saved on this device — will sync automatically when online`
             : "You're offline — data saved locally"
         }
       >
-        <WifiOff size={11} />
-        {queuedLabel}
+        <WifiOff size={14} aria-hidden="true" />
+        <span>{queuedLabel}</span>
       </div>
     );
   }
 
   if (sync.warningIfStale || sync.errorMessage) {
     return (
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
         <div
-          className="v-pill-btn"
+          className="v-status-badge"
           style={{
-            padding: '5px 11px', fontSize: 11, minHeight: 32,
-            borderColor: 'var(--surface-border-bright)', gap: 4,
-            animation: 'timerPulse 2s ease-in-out infinite',
+            minHeight: 'var(--tap-min)',
+            paddingInline: 'var(--space-3)',
+            background: 'var(--danger-muted)',
+            borderColor: 'var(--danger-border)',
+            color: 'var(--danger)',
           }}
           title={sync.errorMessage || 'Save error — click Retry'}
         >
-          <AlertTriangle size={11} />
-          Error saving
+          <AlertTriangle size={14} aria-hidden="true" />
+          <span>Error saving</span>
         </div>
         <button
           type="button"
           onClick={() => sync.triggerSync()}
           className="v-pill-btn v-pill-btn-primary"
-          style={{ padding: '5px 11px', fontSize: 11, minHeight: 32, gap: 4 }}
+          style={{ fontSize: 'var(--text-xs)' }}
           aria-label="Retry sync"
         >
-          <Save size={11} />
-          Retry
+          <Save size={14} aria-hidden="true" />
+          <span>Retry</span>
         </button>
       </div>
     );
@@ -113,51 +115,68 @@ function SyncBadge({
   if (sync.status === 'syncing') {
     return (
       <div
-        className="v-pill-btn"
-        style={{ padding: '5px 13px', fontSize: 11, minHeight: 32, gap: 5 }}
+        className="v-status-badge"
+        style={{
+          minHeight: 'var(--tap-min)',
+          paddingInline: 'var(--space-3)',
+          background: 'var(--accent-muted)',
+          borderColor: 'var(--accent-border)',
+          color: 'var(--accent)',
+        }}
         aria-label="Saving…"
       >
-        <RefreshCw size={11} style={{ animation: 'spin 1s linear infinite' }} />
-        Saving…
+        <RefreshCw size={14} className="ui-spin" aria-hidden="true" />
+        <span>Saving…</span>
       </div>
     );
   }
 
   if (sync.status === 'changes_waiting') {
     return (
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
         <div
-          className="v-pill-btn"
-          style={{ padding: '5px 11px', fontSize: 11, minHeight: 32, color: 'var(--text-secondary)', gap: 4 }}
+          className="v-status-badge"
+          style={{
+            minHeight: 'var(--tap-min)',
+            paddingInline: 'var(--space-3)',
+            background: 'var(--warning-muted)',
+            borderColor: 'var(--warning-border)',
+            color: 'var(--warning)',
+          }}
           title={`Auto-saves in ${fmtSeconds(sync.secondsUntilSync)}`}
         >
-          <Clock size={11} />
-          Unsaved · {fmtSeconds(sync.secondsUntilSync)}
+          <Clock size={14} aria-hidden="true" />
+          <span>Unsaved · {fmtSeconds(sync.secondsUntilSync)}</span>
         </div>
         <button
           type="button"
           onClick={() => sync.triggerSync()}
           className="v-pill-btn v-pill-btn-primary"
-          style={{ padding: '5px 11px', fontSize: 11, minHeight: 32, gap: 4, fontWeight: 700 }}
+          style={{ fontSize: 'var(--text-xs)' }}
           title="Save now"
           aria-label="Save now"
         >
-          <Save size={11} />
-          Save
+          <Save size={14} aria-hidden="true" />
+          <span>Save</span>
         </button>
       </div>
     );
   }
 
-  // idle / synced
   return (
     <div
-      className="v-pill-btn"
-      style={{ padding: '5px 13px', fontSize: 11, minHeight: 32, gap: 4 }}
+      className="v-status-badge"
+      style={{
+        minHeight: 'var(--tap-min)',
+        paddingInline: 'var(--space-3)',
+        background: 'var(--success-muted)',
+        borderColor: 'var(--success-border)',
+        color: 'var(--success)',
+      }}
       title={sync.lastSyncedAt ? `Last saved: ${fmtTime(sync.lastSyncedAt)}` : 'All changes saved'}
     >
-      <CheckCircle2 size={11} />
-      Saved
+      <CheckCircle2 size={14} aria-hidden="true" />
+      <span>Saved</span>
     </div>
   );
 }
@@ -186,13 +205,12 @@ export function Header({
             type="button"
             onClick={onToggleMenu}
             className={`v-circle-btn header-nav-toggle${isMenuOpen ? ' active' : ''}`}
-            style={{ width: 38, height: 38 }}
             aria-expanded={Boolean(isMenuOpen)}
             aria-controls={menuControlsId}
             aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             title={isMenuOpen ? 'Close menu' : 'Navigation menu'}
           >
-            {isMenuOpen ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
+            {isMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
         )}
         <button
@@ -234,19 +252,17 @@ export function Header({
                 type="button"
                 onClick={isTimerRunning ? pauseTimer : resumeTimer}
                 className="v-circle-btn"
-                style={{ width: 26, height: 26 }}
                 aria-label={isTimerRunning ? 'Pause timer' : 'Resume timer'}
               >
-                {isTimerRunning ? <Pause size={11} /> : <Play size={11} />}
+                {isTimerRunning ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
               </button>
               <button
                 type="button"
                 onClick={stopTimer}
                 className="v-circle-btn"
-                style={{ width: 26, height: 26 }}
                 aria-label="Stop timer"
               >
-                <Square size={11} />
+                <Square size={14} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -262,11 +278,10 @@ export function Header({
             type="button"
             onClick={onOpenSettings}
             className="v-circle-btn"
-            style={{ width: 36, height: 36 }}
             aria-label="Settings"
             title="Settings"
           >
-            <Settings size={14} />
+            <Settings size={17} aria-hidden="true" />
           </button>
         )}
 
@@ -274,15 +289,12 @@ export function Header({
           type="button"
           onClick={onLockSession ?? onOpenLogin}
           className="v-circle-btn"
-          style={{ width: 36, height: 36 }}
           aria-label="Lock session"
           title="Lock"
         >
-          <Lock size={14} />
+          <Lock size={17} aria-hidden="true" />
         </button>
       </div>
     </header>
   );
 }
-
-

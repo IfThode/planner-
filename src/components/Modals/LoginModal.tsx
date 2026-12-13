@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Lock, Shield, Eye, EyeOff } from 'lucide-react';
+import { Lock, Shield, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { syncEngine } from '@/lib/sync/syncEngine';
 import { apiFetch, storeSessionToken } from '@/lib/api/apiClient';
 import { recordSessionActivity, syncOfflinePasswordVerifier } from '@/lib/auth/offlineAuth';
@@ -42,60 +42,103 @@ export function LoginModal({ isOpen = true, onClose }: LoginModalProps) {
       } else {
         setError(data.error || `Failed (${res.status})`);
       }
-    } catch { setError('Network error'); }
+    } catch { setError('Network error — check your connection and try again.'); }
     finally { setLoading(false); }
   };
 
   return (
-    <div className="v-modal-backdrop" style={{ zIndex: 80 }}>
-      <div className="v-modal-dialog" style={{ width: '100%', maxWidth: 360, padding: 32 }}>
-        {/* Icon */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--sage-surface)', border: '1.5px solid var(--sage-border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Shield size={20} style={{ color: 'var(--sage-text)' }} />
+    <div className="v-modal-backdrop" style={{ zIndex: 80 }} role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+      <div className="v-modal-dialog" style={{ width: '100%', maxWidth: 380, padding: 'var(--space-6)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
+          <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-md)', background: 'var(--accent-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Shield size={20} color="var(--accent)" aria-hidden="true" />
           </div>
           <div>
-            <div className="font-bloody" style={{ fontSize: 20, color: 'var(--text-primary)', lineHeight: 1 }}>Cloud Sync</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>Login to enable sync across devices</div>
+            <h2 id="login-modal-title" className="font-bloody" style={{ margin: 0, fontSize: 'var(--text-xl)', color: 'var(--text-primary)', lineHeight: 'var(--leading-tight)' }}>
+              Cloud Sync
+            </h2>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>
+              Login to enable sync across devices
+            </div>
           </div>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: 20 }}>
-            <label className="g-label">Password</label>
+          <div style={{ marginBottom: 'var(--space-4)' }}>
+            <label htmlFor="cloud-sync-password" className="g-label" style={{ display: 'block', marginBottom: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-secondary)' }}>
+              Password
+            </label>
             <div style={{ position: 'relative' }}>
               <input
+                id="cloud-sync-password"
                 type={showPwd ? 'text' : 'password'}
-                className="g-input"
+                className="v-input g-input"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 autoFocus
                 placeholder="Enter your password"
-                style={{ paddingRight: 40 }}
+                style={{ paddingRight: 48 }}
               />
-              <button type="button" onClick={() => setShowPwd(!showPwd)}
-                style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0 }}>
-                {showPwd ? <EyeOff size={15} /> : <Eye size={15} />}
+              <button
+                type="button"
+                onClick={() => setShowPwd(!showPwd)}
+                aria-label={showPwd ? 'Hide password' : 'Show password'}
+                style={{
+                  position: 'absolute',
+                  right: 2,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: 44,
+                  height: 44,
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: 'var(--radius-sm)',
+                }}
+              >
+                {showPwd ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
               </button>
             </div>
           </div>
 
           {error && (
-            <div style={{ padding: '10px 14px', background: 'var(--action-primary-soft)', border: '1px solid var(--action-primary-border)', borderRadius: 10, marginBottom: 16, fontSize: 12, fontWeight: 600, color: 'var(--action-primary-text)' }}>
-              {error}
+            <div
+              role="alert"
+              style={{
+                padding: 'var(--space-3) var(--space-4)',
+                background: 'var(--danger-muted)',
+                border: '1px solid var(--danger-border)',
+                borderRadius: 'var(--radius-md)',
+                marginBottom: 'var(--space-4)',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
+                color: 'var(--danger)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+              }}
+            >
+              <AlertCircle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" onClick={onClose} className="g-btn" style={{ flex: 1, padding: '11px', fontSize: 13 }}>Cancel</button>
-            <button type="submit" disabled={loading || !password} className="g-btn g-btn-primary"
-              style={{ flex: 2, padding: '11px', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: !password ? 0.5 : 1 }}>
-              <Lock size={14} />{loading ? 'Signing in...' : 'Sign In'}
+          <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+            <button type="button" onClick={onClose} className="g-btn" style={{ flex: 1 }}>
+              Cancel
+            </button>
+            <button type="submit" disabled={loading || !password} className="g-btn g-btn-primary" style={{ flex: 2 }}>
+              <Lock size={15} aria-hidden="true" />
+              <span>{loading ? 'Signing in…' : 'Sign In'}</span>
             </button>
           </div>
         </form>
 
-        <p style={{ marginTop: 18, fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.6 }}>
+        <p style={{ marginTop: 'var(--space-4)', marginBottom: 0, fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 'var(--leading-body)' }}>
           The app works offline without logging in. Login is only needed for cloud sync between devices.
         </p>
       </div>

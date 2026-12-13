@@ -9,8 +9,8 @@ import {
   Target, FileText, Layers, Flag, CheckSquare, X
 } from 'lucide-react';
 import type { Task, Section, PriorityLevel, TaskStatus } from '@/types';
-import { formatEthiopianDate, formatEthiopianDateAmharic } from '@/lib/date/ethiopianCalendar';
-import { getEthiopianClock, parseEthiopianTimeInput } from '@/lib/date/ethiopianTime';
+import { formatEthiopianDate } from '@/lib/date/ethiopianCalendar';
+import { getEthiopianClock } from '@/lib/date/ethiopianTime';
 import { VisualRichEditor } from '@/components/Note/VisualRichEditor';
 import {
   calculateTimeSlotMinutes,
@@ -49,12 +49,6 @@ const PRIORITY_COLORS: Record<PriorityLevel, string> = {
   Low: 'var(--text-muted)',
   Medium: 'var(--text-secondary)',
   High: 'var(--text-primary)',
-};
-
-const STATUS_LABELS: Record<TaskStatus, string> = {
-  not_started: 'Not Started',
-  in_progress: 'In Progress',
-  completed: 'Completed',
 };
 
 interface FocusBudget {
@@ -192,7 +186,6 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
     }
     setError('');
 
-    // Time overlap validation: if both times set, check for zero-length or overlapping intervals
     if (startTime && endTime) {
       if (startTime === endTime) {
         setError('End time must differ from start time.');
@@ -200,13 +193,11 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
       }
       const newStart = timeToMinutes(startTime);
       const rawEnd = timeToMinutes(endTime);
-      // Check budget against effective scheduled duration (explicit time slot or start/end span)
       if (scheduledMinutes > remainingMinutes) {
         const over = scheduledMinutes - remainingMinutes;
         setError(`This task exceeds your focus budget by ${over} min. Adjust times or increase budget.`);
         return;
       }
-      // Check overlaps on same-day ranges
       if (rawEnd > newStart) {
         const overlap = dayTasks.find(t => {
           if (!t.startTime || !t.endTime || t.deleted) return false;
@@ -284,29 +275,53 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
     onTaskAdded?.();
   };
 
-  const budgetBarColor = budgetUsedPct >= 100 ? 'var(--text-muted)' : budgetUsedPct >= 80 ? 'var(--text-secondary)' : 'var(--accent)';
+  const budgetBarColor =
+    budgetUsedPct >= 100
+      ? 'var(--danger)'
+      : budgetUsedPct >= 80
+      ? 'var(--warning)'
+      : 'var(--accent)';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', paddingBottom: 'var(--safe-bottom)' }}>
       {/* ── Date Navigator ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <button
           type="button"
           onClick={() => shiftDate(-1)}
           className="v-circle-btn"
-          style={{ width: 36, height: 36, flexShrink: 0 }}
+          style={{ flexShrink: 0 }}
           aria-label="Previous day"
         >
           ‹
         </button>
         <div style={{ flex: 1, textAlign: 'center' }}>
-          <div className="font-bloody" style={{ fontSize: isPhone ? 18 : 22, fontWeight: 700, letterSpacing: '0.05em' }}>
+          <div
+            className="font-bloody"
+            style={{
+              fontSize: isPhone ? 'var(--text-lg)' : 'var(--text-xl)',
+              fontWeight: 700,
+              letterSpacing: '0.05em',
+              lineHeight: 'var(--leading-tight)',
+            }}
+          >
             {dayName}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--text-muted)',
+              marginTop: 'var(--space-1)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 'var(--space-2)',
+              flexWrap: 'wrap',
+            }}
+          >
             <span>{currentDate}</span>
             <span style={{ opacity: 0.4 }}>•</span>
-            <span style={{ color: 'var(--accent-color)', fontWeight: 600 }}>
+            <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
               🇪🇹 {formatEthiopianDate(currentDate)}
             </span>
           </div>
@@ -315,7 +330,7 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
           type="button"
           onClick={() => shiftDate(1)}
           className="v-circle-btn"
-          style={{ width: 36, height: 36, flexShrink: 0 }}
+          style={{ flexShrink: 0 }}
           aria-label="Next day"
         >
           ›
@@ -323,16 +338,16 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
       </div>
 
       {/* ── Focus Budget Bar ── */}
-      <div className="v-card" style={{ padding: '16px 20px', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Target size={15} color="var(--accent-color)" />
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
+      <div className="v-card" style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Target size={16} color="var(--accent)" aria-hidden="true" />
+            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
               Daily Focus Budget
             </span>
           </div>
           {editingBudget ? (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
               <input
                 type="number"
                 value={budgetInput}
@@ -348,23 +363,15 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                 min="0.1"
                 step="0.5"
                 placeholder="Hours"
-                style={{
-                  width: 68,
-                  padding: '4px 8px',
-                  borderRadius: 8,
-                  border: '1.5px solid var(--sage-accent)',
-                  background: 'var(--surface)',
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  textAlign: 'center',
-                }}
+                className="v-input"
+                style={{ width: 76, textAlign: 'center', paddingInline: 'var(--space-2)' }}
               />
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>hrs</span>
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>hrs</span>
               <button
                 type="button"
                 onClick={event => { void withActionFeedback('Saving focus budget', handleSaveBudget, event.currentTarget); }}
-                className="v-pill-btn"
-                style={{ padding: '4px 12px', fontSize: 12, minHeight: 32 }}
+                className="v-pill-btn v-pill-btn-primary"
+                aria-label="Save budget"
               >
                 ✓
               </button>
@@ -376,9 +383,9 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                   setBudgetInput(String(dayFreeHours));
                 }}
                 className="v-circle-btn"
-                style={{ width: 28, height: 28 }}
+                aria-label="Cancel budget edit"
               >
-                <X size={12} />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
           ) : (
@@ -389,14 +396,8 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                 editingBudgetRef.current = true;
                 setBudgetInput(String(dayFreeHours));
               }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                fontSize: 12,
-                cursor: 'pointer',
-                textDecoration: 'underline',
-              }}
+              className="v-pill-btn"
+              style={{ background: 'transparent', borderColor: 'transparent', color: 'var(--accent)', paddingInline: 'var(--space-2)' }}
             >
               Edit budget
             </button>
@@ -405,18 +406,22 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
         <div className="v-budget-bar">
           <div
             className="v-budget-bar-fill"
-            style={{ width: `${budgetUsedPct}%`, background: budgetBarColor }}
+            style={{
+              width: '100%',
+              transform: `scaleX(${Math.max(0, Math.min(1, budgetUsedPct / 100))})`,
+              background: budgetBarColor,
+            }}
           />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
             Total: <strong style={{ color: 'var(--text-secondary)' }}>{budget.totalHours}h</strong>
           </span>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
             Used: <strong style={{ color: budgetBarColor }}>{Math.round(budget.allocatedMinutes / 60 * 10) / 10}h</strong>
           </span>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Free: <strong style={{ color: remainingMinutes <= 0 ? 'var(--text-muted)' : 'var(--text-primary)' }}>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+            Free: <strong style={{ color: remainingMinutes <= 0 ? 'var(--danger)' : 'var(--text-primary)' }}>
               {Math.max(0, Math.round(remainingMinutes / 60 * 10) / 10)}h
             </strong>
           </span>
@@ -431,14 +436,14 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 12,
-              padding: '18px 20px',
+              gap: 'var(--space-3)',
+              padding: 'var(--space-4)',
               cursor: 'pointer',
-              borderBottom: isExpanded ? '1.5px solid var(--surface-border)' : 'none',
+              borderBottom: isExpanded ? '1px solid var(--border)' : 'none',
             }}
             onClick={() => title.trim() && setIsExpanded(prev => !prev)}
           >
-            <CheckSquare size={18} color="var(--accent-color)" style={{ flexShrink: 0 }} />
+            <CheckSquare size={20} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
             <input
               type="text"
               placeholder="Task title — click to expand details"
@@ -453,10 +458,9 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                 border: 'none',
                 background: 'transparent',
                 padding: 0,
-                fontSize: isPhone ? 15 : 16,
+                fontSize: 'var(--text-base)',
                 fontWeight: 600,
                 flex: 1,
-                minHeight: 'unset',
                 boxShadow: 'none',
               }}
               autoComplete="off"
@@ -465,56 +469,55 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); setIsExpanded(prev => !prev); }}
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 4 }}
+                className="v-circle-btn"
+                style={{ borderColor: 'transparent', background: 'transparent' }}
                 aria-label={isExpanded ? 'Collapse' : 'Expand'}
               >
-                {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                {isExpanded ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
               </button>
             )}
           </div>
 
           {/* Expanded Fields */}
           {isExpanded && (
-            <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               {/* Time Slot Row */}
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 120 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                    <Clock size={11} style={{ display: 'inline', marginRight: 4 }} />START TIME
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                    <Clock size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />START TIME
                   </label>
                   <input
                     type="time"
                     value={startTime}
                     onChange={e => handleStartTimeChange(e.target.value)}
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   />
                   {startTime && (
-                    <div style={{ fontSize: 11, color: 'var(--accent-color)', fontWeight: 600, marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--accent)', fontWeight: 600, marginTop: 'var(--space-1)' }}>
                       🇪🇹 {getEthiopianClock(startTime).ethiopianTimeStr}
                     </div>
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 120 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                    <Clock size={11} style={{ display: 'inline', marginRight: 4 }} />END TIME
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                    <Clock size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />END TIME
                   </label>
                   <input
                     type="time"
                     value={endTime}
                     onChange={e => handleEndTimeChange(e.target.value)}
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   />
                   {endTime && (
-                    <div style={{ fontSize: 11, color: 'var(--accent-color)', fontWeight: 600, marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--accent)', fontWeight: 600, marginTop: 'var(--space-1)' }}>
                       🇪🇹 {getEthiopianClock(endTime).ethiopianTimeStr}
                     </div>
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 120 }}>
-                  <label htmlFor="add-task-duration-minutes" style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                    <Clock size={11} style={{ display: 'inline', marginRight: 4 }} />TIME SLOT (min)
+                  <label htmlFor="add-task-duration-minutes" style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                    <Clock size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />TIME SLOT (min)
                   </label>
                   <input
                     id="add-task-duration-minutes"
@@ -525,25 +528,23 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                     onChange={e => setDurationMinutes(e.target.value)}
                     placeholder="e.g. 200"
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   />
                 </div>
                 {scheduledMinutes > 0 && (
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '8px 14px',
-                    borderRadius: 12,
-                    background: 'var(--accent-glow)',
-                    border: '1px solid var(--accent-color)',
-                    fontSize: 12,
-                    color: 'var(--text-primary)',
-                    fontWeight: 600,
-                    gap: 6,
-                    flexShrink: 0,
-                    alignSelf: 'flex-end',
-                  }}>
-                    <Clock size={12} />
+                  <div
+                    className="v-status-badge"
+                    style={{
+                      minHeight: 'var(--tap-min)',
+                      paddingInline: 'var(--space-3)',
+                      background: 'var(--accent-muted)',
+                      borderColor: 'var(--accent-border)',
+                      color: 'var(--accent)',
+                      fontWeight: 600,
+                      flexShrink: 0,
+                      alignSelf: 'flex-end',
+                    }}
+                  >
+                    <Clock size={13} aria-hidden="true" />
                     {scheduledMinutes >= 60
                       ? `${Math.floor(scheduledMinutes / 60)}h ${scheduledMinutes % 60 > 0 ? `${scheduledMinutes % 60}m` : ''}`
                       : `${scheduledMinutes}m`}
@@ -551,17 +552,16 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                 )}
               </div>
 
-              {/* Category, Priority, Status row */}
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              {/* Category, Priority row */}
+              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
                 <div style={{ flex: 2, minWidth: 160 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                    <Tag size={11} style={{ display: 'inline', marginRight: 4 }} />CATEGORY
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                    <Tag size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />CATEGORY
                   </label>
                   <select
                     value={sectionId}
                     onChange={e => setSectionId(e.target.value)}
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   >
                     {sections.map(s => (
                       <option key={s.id} value={s.id}>{s.icon} {s.name}</option>
@@ -569,14 +569,13 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                   </select>
                 </div>
                 <div style={{ flex: 1, minWidth: 110 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                    <Flag size={11} style={{ display: 'inline', marginRight: 4 }} />PRIORITY
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                    <Flag size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />PRIORITY
                   </label>
                   <select
                     value={priority}
                     onChange={e => setPriority(e.target.value as PriorityLevel)}
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   >
                     <option value="Low">Low</option>
                     <option value="Medium">Medium</option>
@@ -586,16 +585,15 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
               </div>
 
               {/* Status & Deadline row */}
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 150 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
                     STATUS
                   </label>
                   <select
                     value={status}
                     onChange={e => setStatus(e.target.value as TaskStatus)}
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   >
                     <option value="not_started">Not Started</option>
                     <option value="in_progress">In Progress</option>
@@ -603,19 +601,18 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                   </select>
                 </div>
                 <div style={{ flex: 1, minWidth: 140 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                    <Calendar size={11} style={{ display: 'inline', marginRight: 4 }} />DEADLINE
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                    <Calendar size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />DEADLINE
                   </label>
                   <input
                     type="date"
                     value={deadline}
                     onChange={e => setDeadline(e.target.value)}
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   />
                 </div>
                 <div style={{ flex: 1, minWidth: 100 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
                     ACTUAL (min)
                   </label>
                   <input
@@ -625,15 +622,14 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                     min="0"
                     placeholder="e.g. 45"
                     className="v-input"
-                    style={{ fontSize: 14 }}
                   />
                 </div>
               </div>
 
               {/* Description */}
               <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                  <FileText size={11} style={{ display: 'inline', marginRight: 4 }} />DESCRIPTION
+                <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                  <FileText size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />DESCRIPTION
                 </label>
                 <textarea
                   value={description}
@@ -641,14 +637,14 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                   placeholder="What is this task about?"
                   rows={3}
                   className="v-input font-system"
-                  style={{ resize: 'vertical', fontSize: 14, lineHeight: 1.5 }}
+                  style={{ resize: 'vertical' }}
                 />
               </div>
 
               {/* Strategy */}
               <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
-                  <Layers size={11} style={{ display: 'inline', marginRight: 4 }} />STRATEGY / EXECUTION STEPS
+                <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
+                  <Layers size={12} style={{ display: 'inline', marginRight: 4 }} aria-hidden="true" />STRATEGY / EXECUTION STEPS
                 </label>
                 <VisualRichEditor
                   value={strategy}
@@ -659,9 +655,9 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
               </div>
 
               {/* Done Means & Result */}
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 180 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
                     DONE MEANS
                   </label>
                   <input
@@ -670,11 +666,10 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                     onChange={e => setDoneMeans(e.target.value)}
                     placeholder="What does done look like?"
                     className="v-input font-system"
-                    style={{ fontSize: 14 }}
                   />
                 </div>
                 <div style={{ flex: 1, minWidth: 180 }}>
-                  <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                  <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontWeight: 600, display: 'block', marginBottom: 'var(--space-2)' }}>
                     RESULT / OUTCOME
                   </label>
                   <input
@@ -683,31 +678,27 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                     onChange={e => setResult(e.target.value)}
                     placeholder="What was the result?"
                     className="v-input font-system"
-                    style={{ fontSize: 14 }}
                   />
                 </div>
               </div>
 
               {/* Must Do toggle */}
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
-                <div
-                  onClick={() => setMustDo(prev => !prev)}
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 6,
-                    border: `2px solid ${mustDo ? 'var(--accent)' : 'var(--surface-border-bright)'}`,
-                    background: mustDo ? 'var(--accent-glow)' : 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.2s',
-                    flexShrink: 0,
-                  }}
-                >
-                  {mustDo && <span style={{ fontSize: 12 }}>⭐</span>}
-                </div>
-                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 'var(--space-3)',
+                  minHeight: 'var(--tap-min)',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={mustDo}
+                  onChange={() => setMustDo(prev => !prev)}
+                  style={{ width: 'var(--tap-min)', height: 'var(--tap-min)', accentColor: 'var(--accent)', cursor: 'pointer', flexShrink: 0 }}
+                />
+                <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
                   Must-Do (top priority — max 3 per day)
                 </span>
               </label>
@@ -716,37 +707,41 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
 
           {/* Error display */}
           {error && (
-            <div style={{
-              margin: '0 20px 16px',
-              padding: '10px 14px',
-              borderRadius: 10,
-              background: 'var(--surface-elevated)',
-              border: '1px solid var(--surface-border-bright)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 13,
-              color: 'var(--text-primary)',
-            }}>
-              <AlertCircle size={14} />
-              {error}
+            <div
+              role="alert"
+              style={{
+                margin: '0 var(--space-4) var(--space-4)',
+                padding: 'var(--space-3) var(--space-4)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--danger-muted)',
+                border: '1px solid var(--danger-border)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
+                color: 'var(--danger)',
+              }}
+            >
+              <AlertCircle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
 
           {/* Submit button */}
-          <div style={{ padding: isExpanded ? '0 20px 20px' : '0 20px 18px', display: 'flex', gap: 10 }}>
+          <div style={{ padding: '0 var(--space-4) var(--space-4)', display: 'flex', gap: 'var(--space-3)' }}>
             <button
               type="submit"
               disabled={saving || !title.trim()}
               className="v-pill-btn v-pill-btn-primary"
-              style={{ flex: 1, gap: 8 }}
+              style={{ flex: 1 }}
             >
               {saving ? (
                 <>⏳ Saving…</>
               ) : saved ? (
                 <>✅ Task Added!</>
               ) : (
-                <><Plus size={16} /> Add Task</>
+                <><Plus size={16} aria-hidden="true" /> Add Task</>
               )}
             </button>
           </div>
@@ -755,11 +750,19 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
 
       {/* ── Today's scheduled tasks summary ── */}
       {dayTasks.filter(t => t.startTime).length > 0 && (
-        <div className="v-card" style={{ padding: '16px 20px' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.06em', marginBottom: 12 }}>
-            TODAY'S SCHEDULE
+        <div className="v-card" style={{ padding: 'var(--space-4)' }}>
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              fontWeight: 700,
+              color: 'var(--text-muted)',
+              letterSpacing: '0.06em',
+              marginBottom: 'var(--space-3)',
+            }}
+          >
+            TODAY&apos;S SCHEDULE
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="ui-stagger-list" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {dayTasks
               .filter(t => t.startTime && !t.deleted)
               .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''))
@@ -768,30 +771,39 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                 return (
                   <div
                     key={t.id}
+                    className="v-card--interactive"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 10,
-                      padding: '8px 12px',
-                      borderRadius: 10,
-                      background: 'var(--surface-elevated)',
-                      border: '1px solid var(--surface-border)',
+                      gap: 'var(--space-3)',
+                      padding: 'var(--space-3)',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'var(--surface-2)',
                     }}
                   >
                     <div
                       style={{
-                        width: 3,
+                        width: 4,
                         height: 36,
-                        borderRadius: 2,
-                        background: sec?.color || 'var(--accent-color)',
+                        borderRadius: 'var(--radius-pill)',
+                        background: sec?.color || 'var(--accent)',
                         flexShrink: 0,
                       }}
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div
+                        style={{
+                          fontSize: 'var(--text-sm)',
+                          fontWeight: 600,
+                          color: 'var(--text-primary)',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {t.title}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
                         {formatTime12(t.startTime!)} → {formatTime12(t.endTime!)}
                         {t.scheduledMinutes && ` · ${t.scheduledMinutes}m`}
                       </div>
@@ -800,8 +812,6 @@ export function AddTaskScreen({ currentDate, onChangeDate, isPhone, onTaskAdded 
                       className="v-status-badge"
                       style={{
                         color: PRIORITY_COLORS[t.priority],
-                        borderColor: PRIORITY_COLORS[t.priority] + '50',
-                        background: PRIORITY_COLORS[t.priority] + '15',
                       }}
                     >
                       {t.priority}

@@ -497,7 +497,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
   const completedCount = tasks.filter(t => t.isCompleted).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%' }}>
+    <div className="ui-page-enter" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', width: '100%' }}>
 
       {/* ── 0. RUNNING POMODORO BANNER (STICKY PROMINENCE) ── */}
       {activeTimer && (
@@ -599,7 +599,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                 type="button"
                 onClick={pauseTimer}
                 className="v-circle-btn"
-                style={{ width: 38, height: 38 }}
                 title="Pause Pomodoro"
                 aria-label="Pause"
               >
@@ -610,7 +609,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                 type="button"
                 onClick={resumeTimer}
                 className="v-circle-btn v-pill-btn-primary"
-                style={{ width: 38, height: 38 }}
                 title="Resume Pomodoro"
                 aria-label="Resume"
               >
@@ -634,7 +632,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
               type="button"
               onClick={stopTimer}
               className="v-circle-btn"
-              style={{ width: 38, height: 38, color: 'var(--text-secondary)' }}
+              style={{ color: 'var(--text-secondary)' }}
               title="Stop & Log Focus Time"
               aria-label="Stop"
             >
@@ -677,7 +675,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                   fontWeight: 700,
                   padding: '2px 8px',
                   borderRadius: 999,
-                  background: 'rgba(56, 189, 248, 0.2)',
+                  background: 'var(--accent-muted)',
                   color: 'var(--accent-color)',
                   border: '1px solid var(--accent-glow)',
                 }}
@@ -706,7 +704,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
             className={`v-pill-btn${isNoteOpen ? ' v-pill-btn-primary' : ''}`}
             style={{
               padding: '6px 14px',
-              minHeight: 38,
+              minHeight: 'var(--tap-min)',
               fontSize: 13,
               gap: 6,
               boxShadow: isNoteOpen ? '0 0 15px var(--accent-glow)' : undefined,
@@ -715,14 +713,13 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
           >
             <FileText size={15} />
             <span>Note</span>
-            {hasNotesContent && <span style={{ fontSize: 11, color: '#ffffff' }}>●</span>}
+                    {hasNotesContent && <span style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-contrast)' }}>●</span>}
           </button>
 
           <button
             type="button"
             onClick={() => shiftDate(-1)}
             className="v-circle-btn"
-            style={{ width: 38, height: 38 }}
             title="Previous Day"
             aria-label="Previous Day"
           >
@@ -733,7 +730,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
             className="v-pill-btn"
             style={{
               padding: '6px 14px',
-              minHeight: 38,
+              minHeight: 'var(--tap-min)',
               fontSize: 13,
               cursor: 'pointer',
               display: 'flex',
@@ -762,7 +759,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
             type="button"
             onClick={() => shiftDate(1)}
             className="v-circle-btn"
-            style={{ width: 38, height: 38 }}
             title="Next Day"
             aria-label="Next Day"
           >
@@ -810,14 +806,14 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               {noteCountdown && noteCountdown > 0 ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: 11, color: '#d4d4d8', fontWeight: 600 }}>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                     ⏳ Saving in {noteCountdown}s
                   </span>
                   <button
                     type="button"
                     onClick={() => executeSaveReview(review)}
                     className="v-pill-btn"
-                    style={{ padding: '2px 8px', fontSize: 10, minHeight: 24 }}
+                    style={{ padding: 'var(--space-1) var(--space-2)', fontSize: 'var(--text-xs)', minHeight: 'var(--tap-min)' }}
                     title="Save right now without waiting 30 seconds"
                   >
                     Save now
@@ -850,7 +846,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                 type="button"
                 onClick={() => setIsNoteOpen(false)}
                 className="v-circle-btn"
-                style={{ width: 30, height: 30 }}
                 title="Compress & Close Note"
               >
                 <ChevronUp size={14} />
@@ -884,7 +879,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                     handleApplyFormattingToSelection('bold');
                   }}
                   className="v-circle-btn"
-                  style={{ width: 28, height: 28 }}
                   title="Make Selected Text Bold"
                 >
                   <BoldIcon size={12} />
@@ -896,7 +890,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                     handleApplyFormattingToSelection('underline');
                   }}
                   className="v-circle-btn"
-                  style={{ width: 28, height: 28 }}
                   title="Underline Selected Text"
                 >
                   <UnderlineIcon size={12} />
@@ -908,7 +901,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                     handleApplyFormattingToSelection('strikethrough');
                   }}
                   className="v-circle-btn"
-                  style={{ width: 28, height: 28 }}
                   title="Strikethrough Selected Text"
                 >
                   <StrikethroughIcon size={12} />
@@ -1225,8 +1217,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
               }}
               className="v-circle-btn"
               style={{
-                width: 32,
-                height: 32,
                 background: isBold ? 'var(--action-primary)' : undefined,
                 borderColor: isBold ? 'var(--action-primary)' : undefined,
                 color: isBold ? 'var(--action-ink)' : 'var(--text-secondary)',
@@ -1245,8 +1235,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
               }}
               className="v-circle-btn"
               style={{
-                width: 32,
-                height: 32,
                 background: isUnderline ? 'var(--action-primary)' : undefined,
                 borderColor: isUnderline ? 'var(--action-primary)' : undefined,
                 color: isUnderline ? 'var(--action-ink)' : 'var(--text-secondary)',
@@ -1265,8 +1253,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
               }}
               className="v-circle-btn"
               style={{
-                width: 32,
-                height: 32,
                 background: isStrikethrough ? 'var(--action-primary)' : undefined,
                 borderColor: isStrikethrough ? 'var(--action-primary)' : undefined,
                 color: isStrikethrough ? 'var(--action-ink)' : 'var(--text-secondary)',
@@ -1391,9 +1377,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                         onClick={() => setEditBold(prev => !prev)}
                         className="v-circle-btn"
                         style={{
-                          width: 30,
-                          height: 30,
-                          background: editBold ? 'rgba(56, 189, 248, 0.25)' : undefined,
+                          background: editBold ? 'var(--accent-muted)' : undefined,
                           color: editBold ? 'var(--accent-color)' : undefined,
                         }}
                       >
@@ -1404,9 +1388,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                         onClick={() => setEditUnderline(prev => !prev)}
                         className="v-circle-btn"
                         style={{
-                          width: 30,
-                          height: 30,
-                          background: editUnderline ? 'rgba(56, 189, 248, 0.25)' : undefined,
+                          background: editUnderline ? 'var(--accent-muted)' : undefined,
                           color: editUnderline ? 'var(--accent-color)' : undefined,
                         }}
                       >
@@ -1417,9 +1399,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                         onClick={() => setEditStrikethrough(prev => !prev)}
                         className="v-circle-btn"
                         style={{
-                          width: 30,
-                          height: 30,
-                          background: editStrikethrough ? 'rgba(56, 189, 248, 0.25)' : undefined,
+                          background: editStrikethrough ? 'var(--accent-muted)' : undefined,
                           color: editStrikethrough ? 'var(--accent-color)' : undefined,
                         }}
                       >
@@ -1466,8 +1446,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                         type="button"
                         onClick={event => { void withActionFeedback(task.isCompleted ? 'Updating task' : 'Completing task', () => handleToggleTask(task), event.currentTarget); }}
                         style={{
-                          width: 24,
-                          height: 24,
+                          width: 'var(--tap-min)', height: 'var(--tap-min)',
                           borderRadius: 8,
                           background: task.isCompleted ? 'var(--sage-accent)' : 'var(--surface)',
                           border: `2px solid ${task.isCompleted ? 'var(--sage-accent)' : 'var(--surface-border-bright)'}`,
@@ -1478,7 +1457,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                           cursor: 'pointer',
                           flexShrink: 0,
                           marginTop: 2,
-                          transition: 'all 0.15s ease',
+                          transition: 'transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out)',
                         }}
                         aria-label={task.isCompleted ? 'Mark incomplete' : 'Mark complete'}
                       >
@@ -1548,9 +1527,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                           onClick={event => { void withActionFeedback('Updating task style', () => handleToggleTaskFormat(task, 'bold'), event.currentTarget); }}
                           className="v-circle-btn"
                           style={{
-                            width: 30,
-                            height: 30,
-                            background: task.isBold ? 'rgba(56, 189, 248, 0.25)' : undefined,
+                            background: task.isBold ? 'var(--accent-muted)' : undefined,
                             color: task.isBold ? 'var(--accent-color)' : undefined,
                           }}
                           title="Toggle Bold"
@@ -1563,9 +1540,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                           onClick={event => { void withActionFeedback('Updating task style', () => handleToggleTaskFormat(task, 'strikethrough'), event.currentTarget); }}
                           className="v-circle-btn"
                           style={{
-                            width: 30,
-                            height: 30,
-                            background: task.isStrikethrough ? 'rgba(56, 189, 248, 0.25)' : undefined,
+                            background: task.isStrikethrough ? 'var(--accent-muted)' : undefined,
                             color: task.isStrikethrough ? 'var(--accent-color)' : undefined,
                           }}
                           title="Toggle Strikethrough"
@@ -1578,8 +1553,6 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                           onClick={event => { void withActionFeedback('Updating task color', () => handleToggleTaskFormat(task, 'color'), event.currentTarget); }}
                           className="v-circle-btn"
                           style={{
-                            width: 30,
-                            height: 30,
                             color: task.textColor || undefined,
                           }}
                           title="Cycle Color"
@@ -1591,7 +1564,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                           type="button"
                           onClick={() => handleStartEdit(task)}
                           className="v-circle-btn"
-                          style={{ width: 30, height: 30 }}
+
                           title="Edit Task"
                           aria-label="Edit task"
                         >
@@ -1602,7 +1575,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                           type="button"
                           onClick={event => { void withActionFeedback('Deleting task', () => handleDeleteTask(task.id), event.currentTarget); }}
                           className="v-circle-btn"
-                          style={{ width: 30, height: 30, color: 'var(--text-secondary)' }}
+                          style={{ color: 'var(--text-secondary)' }}
                           title="Delete Task"
                           aria-label="Delete task"
                         >
@@ -1662,7 +1635,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                                 type="button"
                                 onClick={pauseTimer}
                                 className="v-circle-btn"
-                                style={{ width: 28, height: 28 }}
+
                                 title="Pause"
                               >
                                 <Pause size={12} />
@@ -1672,7 +1645,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                                 type="button"
                                 onClick={resumeTimer}
                                 className="v-circle-btn"
-                                style={{ width: 28, height: 28 }}
+
                                 title="Resume"
                               >
                                 <Play size={12} />
@@ -1683,7 +1656,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                               type="button"
                               onClick={stopTimer}
                               className="v-circle-btn"
-                              style={{ width: 28, height: 28, color: 'var(--text-secondary)' }}
+                              style={{ color: 'var(--text-secondary)' }}
                               title="Stop & Log Time"
                             >
                               <StopIcon size={12} />
@@ -1718,27 +1691,27 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
       {/* ── 5. TIME & POMODORO SETUP MODAL ── */}
       {timeModalTask && (
         <div
+          className="v-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="todo-time-modal-title"
           style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(24, 32, 25, 0.42)',
             zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
           }}
           onClick={() => setTimeModalTask(null)}
         >
           <div
-            className="v-card"
+            className="v-card v-modal-dialog"
             style={{
               width: '100%',
               maxWidth: 520,
+              maxHeight: 'calc(100dvh - var(--space-8) - var(--safe-top) - var(--safe-bottom))',
               padding: isPhone ? '20px 18px' : '28px 32px',
               display: 'flex',
               flexDirection: 'column',
               gap: 18,
+              overflowY: 'auto',
+              paddingBottom: 'calc(var(--space-6) + var(--safe-bottom))',
             }}
             onClick={e => e.stopPropagation()}
           >
@@ -1747,6 +1720,7 @@ export function TodoScreen({ currentDate, onChangeDate, isPhone }: TodoScreenPro
                 SET TASK DEADLINE & POMODORO TARGET
               </div>
               <h2
+                id="todo-time-modal-title"
                 className="font-bloody"
                 style={{
                   fontSize: 22,

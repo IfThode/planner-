@@ -60,9 +60,7 @@ export function AutoPlanReviewModal({
   return (
     <div
       className="v-modal-backdrop"
-      style={{
-        zIndex: 60,
-      }}
+      style={{ zIndex: 60 }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="autoplan-title"
@@ -71,60 +69,67 @@ export function AutoPlanReviewModal({
         className="v-modal-dialog"
         style={{
           width: '100%',
-          maxWidth: 520,
-          maxHeight: '90vh',
+          maxWidth: 540,
           display: 'flex',
           flexDirection: 'column',
-          padding: 24,
+          padding: 'var(--space-6)',
           position: 'relative',
+          gap: 'var(--space-4)',
         }}
       >
         <button
+          type="button"
           onClick={onClose}
           className="g-icon-btn"
-          style={{ position: 'absolute', top: 16, right: 16, width: 30, height: 30 }}
+          style={{ position: 'absolute', top: 'var(--space-4)', right: 'var(--space-4)' }}
           aria-label="Close dialog"
         >
-          <X size={14} />
+          <X size={18} aria-hidden="true" />
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', paddingRight: 'var(--space-12)' }}>
           <div
             style={{
-              width: 38,
-              height: 38,
-              borderRadius: 12,
-              background: 'var(--sage-surface)',
-              border: '1px solid var(--sage-border-strong)',
+              width: 44,
+              height: 44,
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--accent-muted)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
-            <Sparkles size={18} style={{ color: 'var(--sage-text)' }} />
+            <Sparkles size={20} color="var(--accent)" aria-hidden="true" />
           </div>
           <div>
-            <h2 id="autoplan-title" className="font-bloody" style={{ fontSize: 20, margin: 0, color: 'var(--text-primary)' }}>
+            <h2
+              id="autoplan-title"
+              className="font-bloody"
+              style={{ fontSize: 'var(--text-xl)', lineHeight: 'var(--leading-tight)', margin: 0, color: 'var(--text-primary)' }}
+            >
               Auto-Plan from Yesterday
             </h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>
               <span>{previousDate}</span>
-              <ArrowRight size={11} style={{ color: 'var(--accent)' }} />
+              <ArrowRight size={12} color="var(--accent)" aria-hidden="true" />
               <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{targetDate}</span>
             </div>
           </div>
         </div>
 
-        <p style={{ margin: '0 0 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          Select tasks from yesterday to roll over into your plan for <b>{targetDate}</b>. You can adjust times, edit strategies, and refine each task.
+        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 'var(--leading-body)' }}>
+          Select tasks from yesterday to roll over into your plan for <strong>{targetDate}</strong>. You can adjust times, edit strategies, and refine each task.
         </p>
 
-        {/* Task List */}
-        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, margin: '8px 0', paddingRight: 4 }}>
+        <div
+          className="ui-stagger-list"
+          style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', paddingRight: 'var(--space-1)' }}
+        >
           {candidateTasks.length === 0 ? (
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-4)', color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>
               No tasks found from yesterday ({previousDate}).
-            </p>
+            </div>
           ) : (
             candidateTasks.map(task => {
               const sec = getSection(task.sectionId);
@@ -133,38 +138,39 @@ export function AutoPlanReviewModal({
                 <div
                   key={task.id}
                   onClick={() => toggleTask(task.id)}
-                  className="g-task-row"
+                  className="g-task-row v-card--interactive"
                   style={{
-                    padding: '10px 14px',
+                    padding: 'var(--space-3) var(--space-4)',
+                    minHeight: 'var(--tap-min)',
+                    borderRadius: 'var(--radius-md)',
                     display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 10,
+                    alignItems: 'center',
+                    gap: 'var(--space-3)',
                     cursor: 'pointer',
-                    background: isChecked ? 'var(--sage-bg)' : 'var(--surface)',
-                    borderColor: isChecked ? 'var(--sage-accent)' : 'var(--surface-border)',
+                    background: isChecked ? 'var(--accent-muted)' : 'var(--surface-2)',
+                    border: `1px solid ${isChecked ? 'var(--accent-border)' : 'transparent'}`,
                   }}
                 >
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => {}}
-                    style={{ marginTop: 2, cursor: 'pointer', accentColor: 'var(--accent)' }}
+                    aria-label={`Select ${task.title}`}
+                    style={{ width: 'var(--tap-min)', height: 'var(--tap-min)', cursor: 'pointer', accentColor: 'var(--accent)', flexShrink: 0 }}
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
-                      <span>{task.icon || sec?.icon || '📌'}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      <span aria-hidden="true">{task.icon || sec?.icon || '📌'}</span>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task.title}</span>
-                      {task.mustDo && <Star size={11} style={{ fill: 'var(--accent)', color: 'var(--accent)', flexShrink: 0 }} />}
+                      {task.mustDo && <Star size={12} style={{ fill: 'var(--accent)', color: 'var(--accent)', flexShrink: 0 }} aria-label="Must-do" />}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, fontSize: 11, color: 'var(--text-muted)' }}>
-                      <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{sec?.name || 'Section'}</span>
-                      <span>{task.estimatedMinutes}m est</span>
-                      <span>{task.priority} Priority</span>
-                      {task.isCompleted ? (
-                        <span style={{ color: 'var(--text-primary)' }}>(Completed)</span>
-                      ) : (
-                        <span style={{ color: 'var(--text-secondary)' }}>(Unfinished)</span>
-                      )}
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-1)', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                      <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{sec?.name || 'Section'}</span>
+                      <span>· {task.estimatedMinutes}m est</span>
+                      <span>· {task.priority}</span>
+                      <span style={{ color: task.isCompleted ? 'var(--success)' : 'var(--warning)' }}>
+                        · {task.isCompleted ? 'Completed' : 'Unfinished'}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -173,8 +179,17 @@ export function AutoPlanReviewModal({
           )}
         </div>
 
-        {/* Footer actions */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14, borderTop: '1px solid var(--surface-border)', marginTop: 8 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 'var(--space-3)',
+            paddingTop: 'var(--space-4)',
+            borderTop: '1px solid var(--border)',
+          }}
+        >
           <button
             type="button"
             onClick={() => {
@@ -184,30 +199,23 @@ export function AutoPlanReviewModal({
                 setSelectedTaskIds(new Set(candidateTasks.map(t => t.id)));
               }
             }}
-            style={{ background: 'none', border: 'none', fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', padding: 0 }}
+            className="v-pill-btn"
+            style={{ background: 'transparent', borderColor: 'transparent', color: 'var(--accent)', paddingInline: 'var(--space-2)' }}
           >
             {selectedTaskIds.size === candidateTasks.length ? 'Deselect All' : 'Select All'}
           </button>
 
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={onClose} className="g-btn" style={{ padding: '7px 14px', fontSize: 12 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+            <button type="button" onClick={onClose} className="g-btn">
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleConfirm}
               disabled={selectedTaskIds.size === 0 || isImporting}
               className="g-btn g-btn-primary"
-              style={{
-                padding: '7px 16px',
-                fontSize: 12,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                opacity: (selectedTaskIds.size === 0 || isImporting) ? 0.45 : 1,
-                cursor: isImporting ? 'wait' : selectedTaskIds.size === 0 ? 'not-allowed' : 'pointer',
-              }}
             >
-              <CheckSquare size={13} />
+              <CheckSquare size={15} aria-hidden="true" />
               <span>{isImporting ? 'Importing…' : `Import ${selectedTaskIds.size} Tasks`}</span>
             </button>
           </div>

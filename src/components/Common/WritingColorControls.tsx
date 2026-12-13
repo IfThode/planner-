@@ -57,20 +57,22 @@ function ColorSwatchButton({
         minHeight: size,
         borderRadius: rounded,
         backgroundColor: option.hex,
-        border: `1.5px solid ${isSelected ? '#182019' : option.borderColor}`,
+        border: `1.5px solid ${isSelected ? 'var(--text-primary)' : option.borderColor}`,
         color: option.checkColor,
         boxShadow: isSelected
-          ? '0 0 0 2px var(--surface), 0 0 0 4px var(--sage-accent)'
-          : 'inset 0 0 0 1px rgba(24, 32, 25, 0.08)',
+          ? '0 0 0 2px var(--surface), 0 0 0 4px var(--accent)'
+          : 'inset 0 0 0 1px var(--border)',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: 0,
         cursor: 'pointer',
         flexShrink: 0,
+        touchAction: 'manipulation',
+        transition: 'transform var(--dur-press) var(--ease-out)',
       }}
     >
-      {isSelected && <Check size={Math.max(11, Math.round(size * 0.48))} strokeWidth={3} />}
+      {isSelected && <Check size={Math.max(12, Math.round(size * 0.45))} strokeWidth={3} aria-hidden="true" />}
     </button>
   );
 }
@@ -91,7 +93,7 @@ export function WritingColorControls({
 }: WritingColorControlsProps) {
   const normalizedSelectedColor = normalizeColorToHex(selectedColor);
   const normalizedSelectedHighlight = normalizeColorToHex(selectedHighlight);
-  const swatchSize = compact ? 24 : 26;
+  const swatchSize = compact ? 30 : 34;
 
   return (
     <div
@@ -99,21 +101,20 @@ export function WritingColorControls({
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: compact ? 6 : 8,
-        padding: compact ? '4px 6px' : '6px 8px',
-        borderRadius: 10,
+        gap: compact ? 'var(--space-2)' : 'var(--space-3)',
+        padding: compact ? 'var(--space-2)' : 'var(--space-2) var(--space-3)',
+        borderRadius: 'var(--radius-md)',
         background: 'var(--surface)',
-        border: '1px solid var(--surface-border-bright)',
+        border: '1px solid var(--border)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: compact ? 5 : 6, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
         <span
           style={{
-            fontSize: 10.5,
-            fontWeight: 700,
+            fontSize: 'var(--text-xs)',
+            fontWeight: 600,
             color: 'var(--text-secondary)',
             letterSpacing: '0.03em',
-            marginRight: 2,
           }}
         >
           Color:
@@ -128,7 +129,7 @@ export function WritingColorControls({
               isSelected={isSelected}
               onSelect={() => onSelectColor(option.hex)}
               size={swatchSize}
-              rounded="50%"
+              rounded="var(--radius-pill)"
               preserveFocus={preserveFocus}
               prefix="Text color"
             />
@@ -149,25 +150,29 @@ export function WritingColorControls({
             title="Default text color"
             className="writing-color-swatch"
             style={{
-              height: swatchSize,
-              padding: '0 7px',
-              borderRadius: 999,
-              border: '1.5px solid var(--surface-border-bright)',
+              minHeight: swatchSize,
+              padding: '0 var(--space-3)',
+              borderRadius: 'var(--radius-pill)',
+              border: '1px solid var(--border-strong)',
               background:
                 normalizedSelectedColor === '' || selectedColor === 'inherit'
-                  ? 'var(--sage-surface)'
-                  : 'var(--surface-elevated)',
-              color: 'var(--text-primary)',
-              fontSize: 10.5,
+                  ? 'var(--accent-muted)'
+                  : 'var(--surface-2)',
+              color:
+                normalizedSelectedColor === '' || selectedColor === 'inherit'
+                  ? 'var(--accent)'
+                  : 'var(--text-primary)',
+              fontSize: 'var(--text-xs)',
               fontWeight: 600,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 3,
+              gap: 'var(--space-1)',
               cursor: 'pointer',
               flexShrink: 0,
+              touchAction: 'manipulation',
             }}
           >
-            <RotateCcw size={10} />
+            <RotateCcw size={12} aria-hidden="true" />
             <span>Auto</span>
           </button>
         )}
@@ -178,19 +183,18 @@ export function WritingColorControls({
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: compact ? 5 : 6,
+            gap: 'var(--space-2)',
             flexWrap: 'wrap',
-            paddingLeft: compact ? 0 : 6,
-            borderLeft: compact ? 'none' : '1px solid var(--surface-border)',
+            paddingLeft: compact ? 0 : 'var(--space-3)',
+            borderLeft: compact ? 'none' : '1px solid var(--border)',
           }}
         >
           <span
             style={{
-              fontSize: 10.5,
-              fontWeight: 700,
+              fontSize: 'var(--text-xs)',
+              fontWeight: 600,
               color: 'var(--text-secondary)',
               letterSpacing: '0.03em',
-              marginRight: 2,
             }}
           >
             Highlight:
@@ -207,7 +211,7 @@ export function WritingColorControls({
                 isSelected={isSelected}
                 onSelect={() => onSelectHighlight(option.hex)}
                 size={swatchSize - 2}
-                rounded={6}
+                rounded="var(--radius-sm)"
                 preserveFocus={preserveFocus}
                 prefix="Highlight"
               />
@@ -230,11 +234,11 @@ export function WritingColorControls({
               height: swatchSize - 2,
               minWidth: swatchSize - 2,
               minHeight: swatchSize - 2,
-              borderRadius: 6,
-              border: '1.5px dashed var(--surface-border-bright)',
-              background: 'var(--surface-elevated)',
+              borderRadius: 'var(--radius-sm)',
+              border: '1.5px dashed var(--border-strong)',
+              background: 'var(--surface-2)',
               color: 'var(--text-secondary)',
-              fontSize: 10,
+              fontSize: 'var(--text-xs)',
               fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
@@ -242,6 +246,7 @@ export function WritingColorControls({
               padding: 0,
               cursor: 'pointer',
               flexShrink: 0,
+              touchAction: 'manipulation',
             }}
           >
             ✕

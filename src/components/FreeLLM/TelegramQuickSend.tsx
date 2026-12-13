@@ -75,6 +75,7 @@ export function TelegramQuickSend({
       {open && <section
         role="dialog"
         aria-label="Send a message to the Telegram channel"
+        className="v-card v-modal-dialog ui-page-enter"
         style={{
           position: 'fixed',
           ...(anchor
@@ -84,14 +85,15 @@ export function TelegramQuickSend({
                   ? { bottom: Math.max(12, viewportHeight - anchor!.y + 8), maxHeight: Math.max(180, anchor!.y - 20) }
                   : { top: anchor.y + 60, maxHeight: Math.max(180, viewportHeight - anchor.y - 72) }),
               }
-            : { right: isPhone ? 12 : 20, bottom: isPhone ? 154 : 88 }),
+            : { right: isPhone ? 'calc(var(--space-3) + var(--safe-right))' : 'var(--space-5)', bottom: isPhone ? 'calc(154px + var(--safe-bottom))' : 'var(--space-16)' }),
           zIndex: 91,
           width: isPhone ? 'min(360px, calc(100vw - 24px))' : 'min(380px, calc(100vw - 40px))',
-          padding: 16,
+          padding: 'var(--space-4)',
+          paddingBottom: 'calc(var(--space-4) + var(--safe-bottom))',
           display: 'grid',
           overflowY: 'auto',
           gap: 12,
-          borderRadius: 20,
+          borderRadius: 'var(--radius-lg)',
           color: 'var(--text-primary)',
           background: 'var(--surface)',
           border: '1.5px solid var(--surface-border-bright)',
@@ -100,7 +102,7 @@ export function TelegramQuickSend({
       >
         <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <div><strong style={{ fontSize: 14 }}>Send to Telegram</strong><div style={{ color: 'var(--text-muted)', fontSize: 11, marginTop: 3 }}>Your bot posts text, images, and voice files to its configured channel.</div></div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close Telegram message" className="v-circle-btn" style={{ width: 26, height: 26 }}><X size={14} /></button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close Telegram message" className="v-circle-btn"><X size={14} /></button>
         </header>
 
         {/* Auto Brief Scheduling Trigger & 1-Click Task Digest Quick Actions */}
@@ -189,10 +191,11 @@ export function TelegramQuickSend({
           onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void sendMessage(); } }}
           placeholder={media ? 'Optional caption for the attachment…' : 'Type the exact message to post…'}
           aria-label={media ? 'Optional Telegram caption' : 'Telegram message text'}
-          style={{ width: '100%', minHeight: 118, maxHeight: 280, resize: 'vertical', borderRadius: 12, border: '1.5px solid var(--surface-border)', padding: 11, background: 'var(--surface-elevated)', color: 'var(--text-primary)', fontFamily: 'inherit', fontSize: 13, lineHeight: 1.5, outline: 'none' }}
+          className="v-input"
+          style={{ width: '100%', minHeight: 118, maxHeight: 280, resize: 'vertical', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--surface-border)', padding: 'var(--space-3)', background: 'var(--surface-elevated)', color: 'var(--text-primary)', fontFamily: 'inherit', fontSize: 'var(--text-sm)', lineHeight: 'var(--leading-body)' }}
         />
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 7 }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 11px', borderRadius: 10, border: '1px solid var(--sage-border)', background: 'var(--sage-bg)', color: 'var(--sage-text)', fontSize: 12, cursor: 'pointer' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--tap-min)', gap: 'var(--space-2)', padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--sage-border)', background: 'var(--sage-bg)', color: 'var(--sage-text)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
             <ImageIcon size={14} /> Add image
             <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden onChange={event => { setMedia(event.target.files?.[0] || null); setError(''); event.currentTarget.value = ''; }} />
           </label>
@@ -200,11 +203,11 @@ export function TelegramQuickSend({
             type="button"
             onClick={() => setIsCameraOpen(true)}
             disabled={sending}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 11px', borderRadius: 10, border: '1px solid var(--sage-border)', background: 'var(--sage-bg)', color: 'var(--sage-text)', fontSize: 12, cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--tap-min)', gap: 'var(--space-2)', padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--sage-border)', background: 'var(--sage-bg)', color: 'var(--sage-text)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}
           >
             <Camera size={14} /> Use Camera
           </button>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 11px', borderRadius: 10, border: '1px solid var(--sage-border)', background: 'var(--sage-bg)', color: 'var(--sage-text)', fontSize: 12, cursor: 'pointer' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', minHeight: 'var(--tap-min)', gap: 'var(--space-2)', padding: 'var(--space-2) var(--space-3)', borderRadius: 'var(--radius-md)', border: '1px solid var(--sage-border)', background: 'var(--sage-bg)', color: 'var(--sage-text)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
             <Mic size={14} /> Add voice
             <input type="file" accept="audio/ogg,audio/mpeg,audio/mp4,audio/x-m4a,.ogg,.mp3,.m4a" hidden onChange={event => { setMedia(event.target.files?.[0] || null); setError(''); event.currentTarget.value = ''; }} />
           </label>
@@ -212,7 +215,7 @@ export function TelegramQuickSend({
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{text.length}/{media ? 1024 : 3500} characters · Ctrl+Enter to send</span>
-          <button type="button" onClick={() => void sendMessage()} disabled={(!text.trim() && !media) || sending} className="v-pill-btn v-pill-btn-primary" style={{ padding: '7px 14px', minHeight: 36, fontSize: 12 }}><Send size={13} />{sending ? 'Sending…' : media?.type.startsWith('image/') ? 'Send image' : media ? 'Send voice' : 'Send'}</button>
+          <button type="button" onClick={() => void sendMessage()} disabled={(!text.trim() && !media) || sending} className="v-pill-btn v-pill-btn-primary" style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--text-xs)' }}><Send size={13} />{sending ? 'Sending…' : media?.type.startsWith('image/') ? 'Send image' : media ? 'Send voice' : 'Send'}</button>
         </div>
         {notice && <p role="status" style={{ margin: 0, color: 'var(--text-primary)', fontSize: 12 }}>{notice}</p>}
         {error && <p role="alert" style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 12 }}>{error}</p>}

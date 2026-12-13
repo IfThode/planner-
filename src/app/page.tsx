@@ -78,10 +78,10 @@ const TAB_LABELS: Record<TabType, string> = {
 
 const TABS_WITH_SCREEN_HEADING = new Set<TabType>(['diary', 'analytics', 'settings']);
 
-/* Spinner shown while a lazy chunk loads */
+/* Skeleton shown while a lazy chunk loads */
 function TabSpinner() {
   return (
-    <div style={{ padding: '32px 0' }}>
+    <div style={{ padding: 'var(--space-8) 0' }}>
       <ScreenSkeleton rows={3} showHeader={false} />
     </div>
   );
@@ -458,36 +458,47 @@ export default function SamsSpaceApp() {
   /* ── Loading Splash ── */
   if (!isMounted || isAuthenticated === null) {
     return (
-      <div style={{
-        position: 'fixed', inset: 0, zIndex: 100,
-        display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center',
-        background: 'var(--bg-void)', gap: 20,
-      }}>
-        <style>{`
-          @keyframes splashPulse {
-            0%,100% { opacity:1; transform:scale(1); }
-            50%      { opacity:.65; transform:scale(.94); }
-          }
-        `}</style>
-        <div style={{
-          width: 72, height: 72, borderRadius: '50%',
-          overflow: 'hidden', padding: 3,
-          background: 'var(--surface-elevated)',
-          border: '1px solid var(--surface-border-bright)',
-          boxShadow: '0 0 32px var(--accent-glow)',
-          animation: 'splashPulse 2s ease-in-out infinite',
-        }}>
+      <div
+        className="ui-page-enter"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 100,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'var(--bg)',
+          gap: 'var(--space-6)',
+        }}
+      >
+        <div
+          style={{
+            width: 72,
+            height: 72,
+            borderRadius: 'var(--radius-pill)',
+            overflow: 'hidden',
+            padding: 'var(--space-1)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border-strong)',
+            boxShadow: 'var(--shadow-md)',
+          }}
+        >
           <img
             src="/icons/icon-192.png"
             alt="Sam'Space"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-pill)' }}
           />
         </div>
-        <span style={{
-          color: 'var(--text-muted)', fontSize: 12,
-          fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase',
-        }}>
+        <span
+          style={{
+            color: 'var(--text-muted)',
+            fontSize: 'var(--text-xs)',
+            fontWeight: 600,
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+          }}
+        >
           Loading…
         </span>
       </div>
@@ -559,11 +570,10 @@ export default function SamsSpaceApp() {
               <button
                 type="button"
                 className="v-circle-btn"
-                style={{ width: 38, height: 38 }}
                 onClick={() => setIsMobileNavOpen(false)}
                 aria-label="Close navigation menu"
               >
-                <X size={16} aria-hidden="true" />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
@@ -639,10 +649,11 @@ export default function SamsSpaceApp() {
           {!TABS_WITH_SCREEN_HEADING.has(currentTab) && (
             <h1 className="app-screen-heading">{TAB_LABELS[currentTab]}</h1>
           )}
-          {/* Screen Content */}
+          {/* Screen Content (fade+slide route transition on tab switch) */}
           <div
+            key={currentTab}
             id="screen-content"
-            className="app-screen-content"
+            className="app-screen-content ui-page-enter"
           >
             <ErrorBoundary fallbackLabel={`${TAB_LABELS[currentTab]} encountered an error`}>
               <Suspense fallback={<TabSpinner />}>
@@ -769,29 +780,32 @@ export default function SamsSpaceApp() {
             position: 'fixed',
             ...(btnPos
               ? { left: btnPos.x, top: btnPos.y, right: 'auto', bottom: 'auto' }
-              : { right: isPhone ? 16 : 28, bottom: isPhone ? 84 : 28 }),
+              : {
+                  right: isPhone ? 'calc(var(--space-4) + var(--safe-right))' : 28,
+                  bottom: isPhone ? 'calc(84px + var(--safe-bottom))' : 28,
+                }),
             zIndex: 45,
-            width: 50, height: 50,
-            borderRadius: '50%',
+            width: 50,
+            height: 50,
+            borderRadius: 'var(--radius-pill)',
             padding: 2,
-            background: 'var(--sage-surface)',
-            border: '2px solid var(--action-primary)',
-            boxShadow: isDragging
-              ? 'var(--shadow-spatial), 0 0 0 4px var(--action-primary-glow)'
-              : 'var(--shadow-card)',
+            background: 'var(--accent-muted)',
+            border: '2px solid var(--accent)',
+            boxShadow: isDragging ? 'var(--shadow-lg)' : 'var(--shadow-md)',
             cursor: isDragging ? 'grabbing' : 'grab',
             touchAction: 'none',
             userSelect: 'none',
             WebkitUserSelect: 'none',
-            transition: isDragging ? 'none' : 'box-shadow 0.2s ease',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            outline: 'none',
+            transition: isDragging ? 'none' : 'transform var(--dur-press) var(--ease-out)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
           <img
             src={avatarUrl}
             alt="Sam's AI"
-            style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', pointerEvents: 'none' }}
+            style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-pill)', objectFit: 'cover', pointerEvents: 'none' }}
             onError={() => setAvatarUrl('/icons/icon-192.png')}
           />
         </button>

@@ -10,30 +10,20 @@ interface FormattedMessageProps {
   className?: string;
 }
 
-/**
- * Normalizes common LLM formatting artifacts and malformed sequences
- * such as escaped asterisks (**\*\*b), unclosed code blocks, or raw unclosed formatting.
- */
 function normalizeMarkdown(raw: string): string {
   if (!raw) return '';
   let text = raw;
 
-  // 1. Remove dangerous executable scripts/styles
   text = text.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
   text = text.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
-
-  // 2. Fix malformed escaped asterisks (e.g. "**\*\*b" -> "**b**" or "\*\*text\*\*" -> "**text**")
   text = text.replace(/\\\*/g, '*');
-  // Collapse 4+ consecutive asterisks into double asterisks
   text = text.replace(/\*{4,}/g, '**');
 
-  // 3. Gracefully close open code block if generation was stopped mid-stream
   const codeBlockCount = (text.match(/```/g) || []).length;
   if (codeBlockCount % 2 !== 0) {
     text += '\n```';
   }
 
-  // 4. Auto-close dangling bold tags at end of message if generation was stopped
   const boldCount = (text.match(/\*\*/g) || []).length;
   if (boldCount % 2 !== 0) {
     text += '**';
@@ -86,7 +76,7 @@ function ProtectedBookAssetImage({ src, alt }: { src: string; alt: string }) {
   if (failed || !resolvedSrc) return null;
 
   return (
-    <figure className="sage-media-frame" style={{ margin: '12px 0', padding: 6, borderRadius: 12 }}>
+    <figure className="sage-media-frame" style={{ margin: 'var(--space-3) 0', padding: 'var(--space-2)', borderRadius: 'var(--radius-md)' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={resolvedSrc}
@@ -95,7 +85,7 @@ function ProtectedBookAssetImage({ src, alt }: { src: string; alt: string }) {
         style={{
           maxWidth: '100%',
           height: 'auto',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-sm)',
           display: 'block',
         }}
       />
@@ -108,7 +98,7 @@ function AuthenticatedMarkdownImage({ src, alt }: { src: string; alt: string }) 
     return <ProtectedBookAssetImage key={src} src={src} alt={alt} />;
   }
   return (
-    <figure className="sage-media-frame" style={{ margin: '12px 0', padding: 6, borderRadius: 12 }}>
+    <figure className="sage-media-frame" style={{ margin: 'var(--space-3) 0', padding: 'var(--space-2)', borderRadius: 'var(--radius-md)' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -117,7 +107,7 @@ function AuthenticatedMarkdownImage({ src, alt }: { src: string; alt: string }) 
         style={{
           maxWidth: '100%',
           height: 'auto',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-sm)',
           display: 'block',
         }}
       />
@@ -139,11 +129,11 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   return (
     <div
       style={{
-        margin: '10px 0',
-        borderRadius: 10,
+        margin: 'var(--space-3) 0',
+        borderRadius: 'var(--radius-md)',
         overflow: 'hidden',
-        border: '1px solid var(--sage-border)',
-        background: 'var(--sage-bg)',
+        border: '1px solid var(--border)',
+        background: 'var(--surface-2)',
       }}
     >
       <div
@@ -151,12 +141,12 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '6px 12px',
-          background: 'var(--sage-surface)',
-          borderBottom: '1px solid var(--sage-border)',
-          fontSize: 11,
-          fontFamily: 'monospace',
-          color: 'var(--sage-text)',
+          padding: 'var(--space-2) var(--space-3)',
+          background: 'var(--surface)',
+          borderBottom: '1px solid var(--border)',
+          fontSize: 'var(--text-xs)',
+          fontFamily: 'var(--font-mono)',
+          color: 'var(--text-secondary)',
           fontWeight: 600,
         }}
       >
@@ -165,32 +155,33 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
           type="button"
           onClick={handleCopy}
           style={{
-            background: copied ? 'var(--action-primary)' : 'var(--action-primary-soft)',
-            border: '1px solid var(--action-primary-border)',
-            color: copied ? 'var(--action-ink)' : 'var(--action-primary-text)',
-            fontSize: 11,
+            minHeight: 'var(--tap-min)',
+            background: copied ? 'var(--accent)' : 'var(--accent-muted)',
+            border: '1px solid var(--accent-border)',
+            color: copied ? 'var(--accent-contrast)' : 'var(--accent)',
+            fontSize: 'var(--text-xs)',
             fontWeight: 600,
             cursor: 'pointer',
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: 4,
-            padding: '2px 8px',
-            borderRadius: 6,
+            gap: 'var(--space-1)',
+            padding: 'var(--space-1) var(--space-3)',
+            borderRadius: 'var(--radius-sm)',
           }}
           title="Copy code"
         >
-          {copied ? <Check size={12} /> : <Copy size={12} />}
+          {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
       <pre
         style={{
           margin: 0,
-          padding: '12px 14px',
+          padding: 'var(--space-3) var(--space-4)',
           overflowX: 'auto',
-          fontSize: 12.5,
-          lineHeight: 1.5,
-          fontFamily: 'monospace',
+          fontSize: 'var(--text-sm)',
+          lineHeight: 'var(--leading-body)',
+          fontFamily: 'var(--font-mono)',
           color: 'var(--text-primary)',
         }}
       >
@@ -203,7 +194,6 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
 export function FormattedMessage({ content, className }: FormattedMessageProps) {
   const normalized = normalizeMarkdown(content);
 
-  // Parse markdown AST into structured tokens
   const tokens = React.useMemo(() => {
     try {
       return marked.lexer(normalized, { gfm: true, breaks: true });
@@ -216,7 +206,7 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
     switch (token.type) {
       case 'strong':
         return (
-          <strong key={key} style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+          <strong key={key} style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
             {token.tokens ? token.tokens.map((sub: any, i: number) => renderInlineToken(sub, i)) : token.text}
           </strong>
         );
@@ -231,13 +221,13 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
           <code
             key={key}
             style={{
-              padding: '2px 6px',
-              borderRadius: 5,
-              background: 'var(--sage-surface)',
-              border: '1px solid var(--sage-border)',
-              fontFamily: 'monospace',
+              padding: '2px var(--space-2)',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border)',
+              fontFamily: 'var(--font-mono)',
               fontSize: '0.9em',
-              color: 'var(--sage-text)',
+              color: 'var(--accent)',
             }}
           >
             {token.text}
@@ -253,7 +243,7 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
             target="_blank"
             rel="noopener noreferrer"
             style={{
-              color: 'var(--accent-color)',
+              color: 'var(--accent)',
               textDecoration: 'underline',
               textUnderlineOffset: 3,
             }}
@@ -280,7 +270,6 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
           </del>
         );
       case 'html': {
-        // Strip raw HTML tags so they are not executed or displayed as ugly markup
         const cleanText = token.text ? token.text.replace(/<[^>]*>/g, '') : '';
         return cleanText ? <span key={key}>{cleanText}</span> : null;
       }
@@ -299,18 +288,25 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
     switch (token.type) {
       case 'heading': {
         const level = token.depth || 1;
-        const fontSizes: Record<number, number> = { 1: 18, 2: 16, 3: 14.5, 4: 13.5, 5: 13, 6: 12.5 };
+        const fontSizes: Record<number, string> = {
+          1: 'var(--text-lg)',
+          2: 'var(--text-base)',
+          3: 'var(--text-sm)',
+          4: 'var(--text-sm)',
+          5: 'var(--text-xs)',
+          6: 'var(--text-xs)',
+        };
         return (
           <div
             key={index}
             role="heading"
             aria-level={level}
             style={{
-              fontSize: fontSizes[level] || 15,
-              fontWeight: 700,
-              margin: '12px 0 6px',
+              fontSize: fontSizes[level] || 'var(--text-base)',
+              fontWeight: 600,
+              margin: 'var(--space-3) 0 var(--space-2)',
               color: 'var(--text-primary)',
-              lineHeight: 1.3,
+              lineHeight: 'var(--leading-tight)',
             }}
           >
             {token.tokens ? renderInline(token.tokens) : token.text}
@@ -320,7 +316,7 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
 
       case 'paragraph':
         return (
-          <p key={index} style={{ margin: '6px 0', lineHeight: 1.6, color: 'var(--text-primary)' }}>
+          <p key={index} style={{ margin: 'var(--space-2) 0', lineHeight: 'var(--leading-body)', color: 'var(--text-primary)' }}>
             {token.tokens ? renderInline(token.tokens) : token.text}
           </p>
         );
@@ -332,14 +328,14 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
           <ListTag
             key={index}
             style={{
-              margin: '8px 0',
+              margin: 'var(--space-2) 0',
               paddingLeft: isOrdered ? 22 : 18,
               listStyleType: isOrdered ? 'decimal' : 'disc',
               color: 'var(--text-primary)',
             }}
           >
             {token.items?.map((item: any, itemIdx: number) => (
-              <li key={itemIdx} style={{ margin: '4px 0', lineHeight: 1.5 }}>
+              <li key={itemIdx} style={{ margin: 'var(--space-1) 0', lineHeight: 'var(--leading-body)' }}>
                 {item.tokens ? renderInline(item.tokens) : item.text}
               </li>
             ))}
@@ -354,21 +350,21 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
             style={{
               width: '100%',
               overflowX: 'auto',
-              margin: '12px 0',
-              borderRadius: 10,
-              border: '1px solid var(--sage-border)',
+              margin: 'var(--space-3) 0',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border)',
               background: 'var(--surface)',
             }}
           >
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)', textAlign: 'left' }}>
               <thead>
-                <tr style={{ borderBottom: '1.5px solid var(--sage-border)', background: 'var(--sage-surface)' }}>
+                <tr style={{ borderBottom: '1px solid var(--border-strong)', background: 'var(--surface-2)' }}>
                   {token.header?.map((cell: any, hIdx: number) => (
                     <th
                       key={hIdx}
                       style={{
-                        padding: '8px 12px',
-                        fontWeight: 700,
+                        padding: 'var(--space-2) var(--space-3)',
+                        fontWeight: 600,
                         color: 'var(--text-primary)',
                         textAlign: cell.align || 'left',
                         whiteSpace: 'nowrap',
@@ -384,15 +380,15 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
                   <tr
                     key={rIdx}
                     style={{
-                      borderBottom: rIdx === token.rows.length - 1 ? 'none' : '1px solid var(--sage-border)',
-                      background: rIdx % 2 === 1 ? 'var(--sage-bg)' : 'var(--surface)',
+                      borderBottom: rIdx === token.rows.length - 1 ? 'none' : '1px solid var(--border)',
+                      background: rIdx % 2 === 1 ? 'var(--surface-2)' : 'var(--surface)',
                     }}
                   >
                     {row.map((cell: any, cIdx: number) => (
                       <td
                         key={cIdx}
                         style={{
-                          padding: '8px 12px',
+                          padding: 'var(--space-2) var(--space-3)',
                           color: 'var(--text-secondary)',
                           textAlign: cell.align || 'left',
                         }}
@@ -415,11 +411,11 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
           <blockquote
             key={index}
             style={{
-              margin: '8px 0',
-              padding: '8px 14px',
-              borderLeft: '3px solid var(--sage-accent)',
-              background: 'var(--sage-bg)',
-              borderRadius: '0 8px 8px 0',
+              margin: 'var(--space-2) 0',
+              padding: 'var(--space-2) var(--space-4)',
+              borderLeft: '3px solid var(--accent)',
+              background: 'var(--surface-2)',
+              borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
               fontStyle: 'italic',
               color: 'var(--text-secondary)',
             }}
@@ -438,8 +434,8 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
             key={index}
             style={{
               border: 'none',
-              borderTop: '1px solid var(--sage-border)',
-              margin: '12px 0',
+              borderTop: '1px solid var(--border)',
+              margin: 'var(--space-3) 0',
             }}
           />
         );
@@ -454,14 +450,14 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
               key={index}
               id={`md-page-${pageNumber}`}
               style={{
-                margin: '18px 0 6px',
-                paddingBottom: 4,
-                borderBottom: '1px solid var(--sage-border)',
-                fontSize: 11,
-                fontWeight: 700,
+                margin: 'var(--space-4) 0 var(--space-2)',
+                paddingBottom: 'var(--space-1)',
+                borderBottom: '1px solid var(--border)',
+                fontSize: 'var(--text-xs)',
+                fontWeight: 600,
                 letterSpacing: '0.06em',
                 textTransform: 'uppercase',
-                color: 'var(--sage-text)',
+                color: 'var(--accent)',
               }}
             >
               Page {pageNumber}
@@ -469,7 +465,7 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
           );
         }
         const clean = token.text ? token.text.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').trim() : '';
-        return clean ? <p key={index} style={{ margin: '4px 0' }}>{clean}</p> : null;
+        return clean ? <p key={index} style={{ margin: 'var(--space-1) 0' }}>{clean}</p> : null;
       }
 
       case 'space':
@@ -477,14 +473,13 @@ export function FormattedMessage({ content, className }: FormattedMessageProps) 
 
       default:
         return (
-          <div key={index} style={{ margin: '4px 0' }}>
+          <div key={index} style={{ margin: 'var(--space-1) 0' }}>
             {token.tokens ? renderInline(token.tokens) : token.text}
           </div>
         );
     }
   };
 
-  // If marked didn't produce tokens or empty string, fallback to clean text
   if (!tokens || tokens.length === 0) {
     return <span className={className}>{content}</span>;
   }
